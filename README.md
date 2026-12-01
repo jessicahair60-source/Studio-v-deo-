@@ -17,7 +17,18 @@
    (claude.ai → Configurações → Conectores → VIDEOAPI). A chave é a do painel da VIDEOAPI.
    Use uma chave nova: a que foi colada no chat antes deve ser trocada.
 
-## Instalação
+## Instalação pelo deploy (painel)
+
+1. No painel de deploy, crie um app novo a partir deste repositório do GitHub (ramo `main`).
+   O painel usa o `Dockerfile` ou o `docker-compose.yml` sozinho.
+2. Nas **variáveis de ambiente** do painel, preencha:
+   - `APP_USUARIO` e `APP_SENHA` (o login do app)
+   - `ANTHROPIC_API_KEY` (IA das histórias)
+   - `VIDEOAPI_MCP_URL` e `VIDEOAPI_KEY` (VIDEOAPI)
+3. Porta do app: **3000**. Se o painel pedir, ligue o seu domínio nele.
+4. Clique em Deploy. Toda vez que o repositório mudar, é só fazer Deploy de novo.
+
+## Instalação pelo terminal (alternativa)
 
 1. Envie a pasta `estudio-vps` para a VPS (por exemplo com FileZilla ou WinSCP, entrando com o IP, usuário `root` e a senha), dentro de `/root/`.
 2. Abra o terminal da VPS (no painel da Hostinger: **Terminal do navegador**) e digite:

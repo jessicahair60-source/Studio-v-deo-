@@ -1,0 +1,18 @@
+# Deploy pelo painel (Hostinger Docker Manager, Coolify, EasyPanel...).
+# Preencha as variáveis no painel. Nunca escreva as chaves aqui.
+services:
+  estudio-videos:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      APP_USUARIO: ${APP_USUARIO:-jessica}
+      APP_SENHA: ${APP_SENHA}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      VIDEOAPI_MCP_URL: ${VIDEOAPI_MCP_URL}
+      VIDEOAPI_KEY: ${VIDEOAPI_KEY}
+    volumes:
+      - dados:/app/dados
+volumes:
+  dados:
