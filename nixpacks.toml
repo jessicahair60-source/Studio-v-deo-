@@ -1,0 +1,6 @@
+# Se o painel montar com Nixpacks em vez do Dockerfile, instala o ffmpeg mesmo assim.
+[phases.setup]
+aptPkgs = ["ffmpeg"]
+
+[start]
+cmd = "node server.js"

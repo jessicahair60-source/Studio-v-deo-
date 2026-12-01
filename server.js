@@ -34,6 +34,9 @@ const app = express();
 app.disable("x-powered-by");
 app.use(express.json({ limit: "25mb" }));
 
+// Checagem de saúde para o painel de deploy (sem senha, não mostra nada).
+app.get(["/health", "/healthz"], (req, res) => res.json({ ok: true }));
+
 // ---------- senha de acesso (protege seus créditos) ----------
 app.use((req, res, next) => {
   if (!SENHA) return next();
