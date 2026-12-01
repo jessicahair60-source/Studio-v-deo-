@@ -265,7 +265,7 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
       <span class="ai-tag off" id="aiTag">Verificando IA…</span>
     </div>
     <div class="pills" id="modePills" style="margin-bottom:10px">
-      <button class="pill on" data-mode="tema">✨ Criar a partir de um tema</button><button class="pill" data-mode="pronta">📋 Já tenho a história pronta</button>
+      <button class="pill on" data-mode="pronta">📋 História do ChatGPT</button>
     </div>
     <textarea id="idea" rows="3" placeholder="Ex.: Kore, cadeirante, é humilhada pela sogra Leda na mansão, mas grava tudo e expõe a vilã diante do marido Orus."></textarea>
     <p class="note" id="modeNote" hidden>Cole aqui a história inteira (do ChatGPT ou escrita por você). O app mantém o texto do jeito que está, calcula quantas cenas a história precisa e escolhe a duração que gasta menos crédito.<br>Quer as falas prontas do ChatGPT? <button class="ghost" type="button" data-a="gptCopy" style="margin-top:6px">📋 Copiar pedido para o ChatGPT</button> Cole no ChatGPT, troque o tema, e cole a resposta aqui.</p>
@@ -546,7 +546,16 @@ function mergeCast(ai){const mine=named();const out=mine.slice();
 function setMode(m){S.mode=m;document.querySelectorAll("#modePills .pill").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));const pr=m==="pronta";
   $("modeNote").hidden=!pr;$("idea").rows=pr?10:3;$("idea").placeholder=pr?"Cole a história completa aqui…":"Ex.: Kore, cadeirante, é humilhada pela sogra Leda na mansão, mas grava tudo e expõe a vilã diante do marido Orus.";
   $("writeBtn").textContent=pr?"Usar minha história":"Escrever a história";$("durPills").parentElement.hidden=pr;if(!pr){S.need=0;refreshHeader()}$("viralBtn").hidden=pr;$("stylePills").previousElementSibling.hidden=pr;$("stylePills").hidden=pr}
-async function usePasted(){const text=$("idea").value.trim();if(!S.busy&&useFalas(text))return;if(text.split(/\s+/).length<40){toast("Cole a história completa (pelo menos algumas frases).","err");$("idea").focus();return}
+function localFalas(text){const T=text.replace(/\r/g,"");const title=((T.match(/T[ÍI]TULO:\s*(.+)/i)||[])[1]||"").replace(/\*/g,"").trim();
+  const skip=/^(t[íi]tulo|elenco|cenas?|hist[óo]ria|cena \d+|parte \d+|narra[çc][ãa]o)$/i;const out=[];
+  for(const l of T.split("\n")){const m=l.replace(/\*/g,"").match(/^\s*[-•]?\s*([A-ZÀ-Ú][\wÀ-ú ]{0,24}?)\s*(\(([^)]*)\))?\s*[:—–]\s*(.+)$/);
+    if(m&&!skip.test(m[1].trim())&&m[4].trim())out.push({speaker:m[1].trim(),emotion:(m[3]||"").trim(),dialogue:m[4].replace(/\|/g,",").replace(/^["“]|["”]$/g,"").trim()})}
+  let sc=out;if(sc.length<2){const body=T.replace(/T[ÍI]TULO:.*\n?/i,"").replace(/\s+/g," ").trim();const sent=body.match(/[^.!?…]+[.!?…]*/g)||[];const max=Math.round(S.sec*2.2);sc=[];let cur="";
+    for(const x of sent){if(cur&&(cur+" "+x).split(/\s+/).length>max){sc.push(cur.trim());cur=x}else cur+=" "+x}if(cur.trim())sc.push(cur.trim());
+    sc=sc.map(d=>({speaker:"Narrador",emotion:"",dialogue:d.replace(/\|/g,",")}))}
+  if(sc.length<2)return false;
+  return useFalas((title?"TÍTULO: "+title+"\n":"")+sc.map((c,i)=>`${i+1} | ${c.speaker} | ${c.emotion} | ${c.dialogue} | `).join("\n"))}
+async function usePasted(){const text=$("idea").value.trim();if(!text){toast("Cole a resposta do ChatGPT aqui.","err");$("idea").focus();return}if(!S.busy&&useFalas(text))return;if(!S.busy&&!S.sample){if(!localFalas(text))toast("Não achei as falas. Toque em “Copiar pedido para o ChatGPT”, cole no ChatGPT e traga a resposta.","err");return}if(text.split(/\s+/).length<40){toast("Cole a história completa (pelo menos algumas frases).","err");$("idea").focus();return}
   if(S.busy||!needAI())return;S.busy=true;stopAll();const prev=S.story;prog(true,"Lendo a sua história…","Identificando título e personagens");
   $("secStory").hidden=false;$("secScenes").hidden=true;$("storyTitle").textContent="Lendo…";$("titleIn").value="";$("storyIn").value=text;$("castStory").innerHTML=waitBox("Encontrando os personagens da história…");$("castHome").hidden=true;setStep(2);go($("secStory"));
   let ok=false;
@@ -854,7 +863,7 @@ document.addEventListener("change",e=>{const t=e.target;const d=t.dataset||{};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".modal").forEach(m=>m.classList.remove("on"))});
 
 function showView(v){document.body.dataset.view=v==="home"?"home":"tool";scrollTo({top:0})}
-showView("home");refreshHeader();setFmt("9:16");setStep(1);renderCast();renderResults();requestAnimationFrame(loop);
+showView("home");setMode("pronta");refreshHeader();setFmt("9:16");setStep(1);renderCast();renderResults();requestAnimationFrame(loop);
 const C=window.claude;
 if(C&&C.use){
   C.use("sample").then(s=>{S.sample=s;const t=$("aiTag");t.textContent=s?"IA ativa":"Use as falas do ChatGPT";t.classList.toggle("off",!s);if(!s)setMode("pronta")});
