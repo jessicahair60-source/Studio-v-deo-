@@ -4,6 +4,6 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY . .
-ENV PORTA=3000 HOST=0.0.0.0 PASTA_DADOS=/app/dados
+ENV HOST=0.0.0.0 PASTA_DADOS=/app/dados
 EXPOSE 3000
 CMD ["node", "server.js"]

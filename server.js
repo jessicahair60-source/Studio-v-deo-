@@ -18,7 +18,7 @@ const FINAIS = path.join(DATA, "finais");
 const TMP = path.join(DATA, "tmp");
 for (const d of [VIDEOS, FINAIS, TMP]) fs.mkdirSync(d, { recursive: true });
 
-const PORTA = +process.env.PORTA || 3000;
+const PORTA = +process.env.PORTA || +process.env.PORT || 3000;
 const USUARIO = process.env.APP_USUARIO || "jessica";
 const SENHA = process.env.APP_SENHA || "";
 const IA_MODELO = process.env.IA_MODELO || "claude-opus-5-5";
