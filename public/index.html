@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Estúdio Vídeos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: estúdio de novela, caloroso e direto
+   IDEA uma claquete + roteiro de novela: passos numerados, falas como páginas de roteiro
+   PICTURE o monitor à direita: prévia viva da cena no formato escolhido
+   COLOUR creme quente, tinta quase preta, terracota de destaque, verde para pronto
+   TYPE Fraunces (títulos) + Inter (texto)
+   LAYOUT laptop: passos à esquerda, monitor fixo à direita; celular: monitor logo após o passo 1 */
+:root{color-scheme:light;
+--bg:light-dark(#FFFFFF,#1A1016);--card:light-dark(#FFFFFF,#241820);--subtle:light-dark(#FFF4F9,#2F1F29);--line:light-dark(#F7DCE8,#43303B);
+--ink:light-dark(#2A1622,#F8EEF3);--muted:light-dark(#7C6170,#C7B2BD);--accent:light-dark(#DB2777,#F472B6);--accent-h:light-dark(#BE185D,#F9A8D4);
+--accent-soft:light-dark(#FDF0F6,#3A1C2D);--ok:light-dark(#0F766E,#2DD4BF);--ok-soft:light-dark(#E8F7F4,#11302C);--danger:light-dark(#B91C1C,#F87171);--stage:#1B0E16;
+--pink:light-dark(#DB2777,#F472B6);--pink2:light-dark(#F9A8D4,#9D174D);--blush:light-dark(#FFF4F9,#2F1F29);--rose-ink:light-dark(#9D174D,#FBCFE8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 13px;width:100%}
+textarea{resize:vertical}
+input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-block:10px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--card);z-index:31}
+.top-in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:800 15px "Plus Jakarta Sans",Inter,sans-serif}
+.brand h1{margin:0;font:800 22px/1.05 "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.02em}
+.brand h1 span{color:var(--accent)}
+.brand p{margin:0;font-size:13px;color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font-weight:600;font-size:13px;min-height:40px}
+.chip:hover{border-color:var(--accent)}
+.chip b{color:var(--accent)}
+.wrap{max-width:1240px;margin:0 auto;padding-block:22px 60px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:22px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px}
+.card[hidden]{display:none}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.step{font-size:13px;font-weight:700;color:var(--accent)}
+.card h2{margin:2px 0 0;font:700 26px/1.1 "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.02em}
+.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 6px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{border:1px solid var(--line);background:var(--subtle);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;min-height:40px}
+.pill.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 16px}
+.info{margin-top:14px;background:var(--accent-soft);border-radius:12px;padding:10px 13px;font-size:13px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.btn{width:100%;margin-top:16px;border:0;border-radius:14px;padding:14px 18px;font-weight:700;font-size:15px;min-height:50px;color:#fff;background:var(--accent)}
+.btn:hover{background:var(--accent-h)}
+.btn.dark{background:var(--ink);color:var(--bg)}
+.btn.green{background:var(--ok);color:#fff}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn.confirm{background:var(--danger)}
+.ghost{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;min-height:38px}
+.ghost:hover{border-color:var(--accent);color:var(--accent)}
+.ai-tag{font-size:12px;font-weight:700;color:var(--ok);background:var(--ok-soft);padding:4px 9px;border-radius:8px}
+.ai-tag.off{color:var(--muted);background:var(--subtle)}
+.cast{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin-top:8px}
+.actor{display:flex;gap:10px;background:var(--subtle);border-radius:14px;padding:10px}
+.actor img{width:64px;height:64px;border-radius:12px;flex:none}
+.actor .nm{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.actor .nm input{font-weight:700;color:var(--accent);padding:4px 8px;width:auto;max-width:150px;font-size:15px}
+.actor .role{font-size:12px;color:var(--muted)}
+.actor textarea{font-size:14px;padding:7px 9px}
+.scenes{display:flex;flex-direction:column;gap:10px}
+.scene{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.scene.on{border-left-color:var(--accent);background:var(--accent-soft)}
+.scene .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tag{font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px;background:var(--subtle);white-space:nowrap}
+.tag.sp{background:var(--ink);color:var(--bg)}
+.scene .act{font-size:13px;color:var(--muted);margin-top:6px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.side{position:sticky;top:80px}
+.monitor{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.stage{position:relative;margin:10px auto 0;background:var(--stage);border-radius:14px;overflow:hidden;aspect-ratio:9/16;max-height:62vh}
+.stage.w{aspect-ratio:16/9}.stage.s{aspect-ratio:1/1}
+.stage canvas,.stage video{position:absolute;inset:0;width:100%;height:100%}
+.stage video{object-fit:contain;background:#000}
+.stage .pill-ov{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:6px;pointer-events:none}
+.stage .pill-ov span{background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:7px}
+.bar{height:5px;background:var(--subtle);border-radius:5px;margin-top:10px;overflow:hidden;cursor:pointer}
+.bar i{display:block;height:100%;width:0;background:var(--accent)}
+.ctrls{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.ctrls .ghost{flex:1}
+.vids{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.vid{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--ok-soft);border-radius:10px;padding:8px 10px;font-size:13px}
+.vid a{color:var(--ok);font-weight:700}
+.prog{display:none;max-width:1240px;margin:10px auto 0;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:13px}
+.prog.on{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.steps span{font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px;background:color-mix(in srgb,var(--bg) 14%,transparent);opacity:.6}
+.steps span.on{background:var(--accent);color:#fff;opacity:1}.steps span.ok{opacity:1}
+.wait{display:flex;align-items:center;gap:10px;padding:14px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:14px;margin-top:8px}
+.wait .spin{border-color:color-mix(in srgb,var(--accent) 25%,transparent);border-top-color:var(--accent)}
+.stepnav{display:flex;gap:6px;flex-wrap:wrap}
+.stepnav button{border:1px solid var(--line);background:var(--subtle);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;min-height:36px}
+.stepnav button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.stepnav button.ok{color:var(--ok);background:var(--ok-soft);border-color:transparent}
+.actor{position:relative}
+.actor .rm{position:absolute;top:6px;right:6px;border:0;background:transparent;color:var(--muted);font-size:16px;width:32px;height:32px;border-radius:8px}
+.actor .rm:hover{background:var(--card);color:var(--danger)}
+.actor .fields{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:0 30px 6px 0}
+.actor .fields [data-cn]{grid-column:1/-1;font-weight:700;color:var(--accent)}
+.actor .fields input,.actor .fields select{font-size:15px;padding:7px 9px;border-radius:9px}
+select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.spk{font-weight:700;font-size:13px;padding:4px 8px;min-height:32px}
+pre.prompt{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--subtle);border-radius:10px;padding:10px;font-size:13px;max-height:40vh;overflow:auto}
+.photo{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.actor .pic{position:relative;flex:none;width:max-content}
+.actor .pic small{position:absolute;bottom:2px;left:2px;right:2px;text-align:center;font-size:10px;font-weight:700;background:var(--ok);color:#fff;border-radius:6px}
+.spin{width:18px;height:18px;border:3px solid color-mix(in srgb,var(--bg) 30%,transparent);border-top-color:var(--bg);border-radius:50%;animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;z-index:50;padding:16px}
+.modal.on{display:grid}
+.box{background:var(--card);border-radius:18px;padding:20px;width:min(640px,100%);max-height:86vh;overflow:auto}
+.box h3{margin:0 0 4px;font:700 22px "Plus Jakarta Sans",Inter,sans-serif}
+.opt{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;margin-top:10px}
+.opt.on{border-color:var(--accent);background:var(--accent-soft)}
+.opt b{display:block}.opt small{color:var(--muted);font-size:13px}
+.hist{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.hrow{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}
+.hrow b{display:block;font-size:14px}
+.hrow a{color:var(--accent);font-weight:600;margin-right:10px}
+.toasts{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:16px;left:16px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:60;pointer-events:none}
+.toast{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;font-size:14px;font-weight:600;max-width:420px}
+.toast.err{background:var(--danger);color:#fff}.toast.ok{background:#BE185D;color:#fff}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:static;order:2}.stage{max-height:56vh}}
+/* ---- visual branco e rosa ---- */
+.top{background:color-mix(in srgb,var(--card) 96%,transparent);border-bottom:1px solid var(--line)}
+.logo{background:linear-gradient(135deg,#F472B6,#DB2777);color:#fff;border-radius:14px;width:42px;height:42px;font-size:16px}
+.brand h1{font-size:24px}.brand h1 span{color:var(--pink)}
+.top .chip{background:var(--blush);border-color:var(--line)}
+.top .chip b{color:var(--pink)}
+.stepnav button{background:var(--card);border-color:var(--line);color:var(--muted)}
+.stepnav button.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.stepnav button.ok{background:var(--blush);border-color:var(--line);color:var(--rose-ink)}
+.prog{background:var(--pink);color:#fff}
+.prog .spin{border-color:rgba(255,255,255,.35);border-top-color:#fff}
+.wrap{background:radial-gradient(1200px 400px at 15% -10%,var(--blush),transparent 70%)}
+.card{border-radius:24px;padding:24px;border-color:var(--line);box-shadow:0 1px 0 var(--line)}
+.card h2{font-size:28px}
+.step{display:inline-flex;align-items:center;gap:8px;color:var(--pink)}
+.step::before{content:attr(data-n);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--pink);color:#fff;font-size:13px}
+.pill{background:var(--card);border-color:var(--line)}
+.pill:hover{border-color:var(--pink2)}
+.pill.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.info{background:var(--blush);color:var(--ink);border:1px solid var(--line)}
+.btn{border-radius:16px;letter-spacing:.01em;background:var(--pink)}
+.btn:hover{background:var(--accent-h)}
+.btn.dark{background:var(--blush);color:var(--rose-ink);border:1px solid var(--pink2)}
+.btn.dark:hover{background:var(--accent-soft);border-color:var(--pink)}
+.btn.green{background:linear-gradient(135deg,#EC4899,#BE185D)}
+.ghost:hover{border-color:var(--pink);color:var(--pink)}
+.actor{background:var(--blush);border:1px solid var(--line);padding:12px}
+.actor .pic img{border:2px solid var(--card);box-shadow:0 0 0 2px var(--pink2)}
+.scene{border-radius:16px}
+.scene.on{border-left-color:var(--pink);background:var(--accent-soft)}
+.spk{background:var(--pink);color:#fff;border-color:var(--pink);border-radius:8px}
+.tag{background:var(--blush);color:var(--rose-ink)}
+.monitor{background:var(--blush);border:1px solid var(--line);border-radius:24px;padding:16px}
+.monitor .pill.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.monitor .bar{background:var(--line)}
+.monitor .bar i{background:var(--pink)}
+.stage{border:4px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+.vid{background:var(--card);border:1px solid var(--line)}.vid a{color:var(--pink)}
+.ai-tag{color:var(--rose-ink);background:var(--accent-soft)}
+.rlist{display:flex;flex-direction:column;gap:10px;margin-top:12px;max-height:calc(100vh - 220px);overflow:auto}
+.ritem{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;cursor:pointer}
+.ritem:hover{border-color:var(--pink)}
+.ritem .rh{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;font-weight:700}
+.ritem video{width:100%;max-height:280px;border-radius:10px;background:#000;margin-top:8px}
+.ritem .rempty{margin-top:8px;height:64px;border-radius:10px;background:var(--subtle);display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:13px}
+.ritem .rempty .spin{border-color:color-mix(in srgb,var(--accent) 25%,transparent);border-top-color:var(--accent)}
+.vtit{font-size:13px;color:var(--pink-d,#c2185b)}
+.vbox{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.vbox .vrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.vbox video{width:100%;max-height:320px;background:#000;border-radius:12px}
+.vst{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--subtle);color:var(--muted)}
+.vst.ok{background:var(--ok-soft);color:var(--ok)}.vst.bad{background:#FDECEC;color:var(--danger)}.vst.run{background:var(--accent-soft);color:var(--pink)}
+.okbtn{border:1px solid var(--ok);color:var(--ok);background:var(--card);border-radius:10px;padding:7px 12px;font-weight:700;font-size:13px;min-height:38px}
+.okbtn.on{background:var(--ok);color:#fff}
+.badbtn{border:1px solid var(--danger);color:var(--danger);background:var(--card);border-radius:10px;padding:7px 12px;font-weight:700;font-size:13px;min-height:38px}
+.badbtn.on{background:var(--danger);color:#fff}
+.trim{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.trim input{width:84px;padding:6px 8px;font-size:14px}
+.filebtn{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.ai-tag{border-radius:999px}
+.tag{display:inline-flex;align-items:center;min-height:32px}
+@media(max-width:600px){.top{position:static}body::before{display:none}.brand p{display:none}.top-in{gap:8px}
+ .stepnav{order:3;width:100%}.stepnav button{flex:1;padding:5px 6px;font-size:12px}
+ .chip{min-height:36px;padding:5px 11px}.prog.on{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;z-index:45;margin:0}
+ .card{padding:18px;border-radius:18px}.card h2{font-size:24px}.actor{flex-direction:column}.actor .pic img{width:56px!important;height:56px!important}}
+
+/* ---- Estúdio Vídeos: app profissional, branco e rosa ---- */
+body{background:#FFFFFF}
+body[data-view=home] .tool-only,body[data-view=tool] .home-only{display:none!important}
+.wrap{background:none}
+.top{background:rgba(255,255,255,.96);border-bottom:1px solid #F6E3EC}
+.logo{border:0;cursor:pointer;width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#F472B6,#DB2777);box-shadow:0 4px 12px rgba(219,39,119,.25)}
+.brand h1{font:800 21px/1.1 "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.02em}
+.brand p{font-size:12.5px}
+.back{border:0;background:none;padding:0;color:var(--muted);font-size:13px;font-weight:600;min-height:24px}
+.back b{color:var(--pink)}.back:hover{color:var(--pink)}
+.card{border:1px solid #F6E3EC;box-shadow:0 1px 2px rgba(157,23,77,.04),0 10px 30px rgba(219,39,119,.05)}
+.card h2{font-weight:800;font-size:24px}
+.monitor{background:#FFFFFF;border:1px solid #F6E3EC;box-shadow:0 10px 30px rgba(219,39,119,.06)}
+.toast{background:#9D174D;color:#fff}
+.home{max-width:1040px;margin:0 auto;padding:48px max(4vw,16px) 80px}
+.hero{text-align:center;margin-bottom:32px}
+.kicker{display:inline-block;font-size:12.5px;font-weight:700;color:var(--pink);background:#FDF0F6;border:1px solid #F9D3E4;padding:5px 12px;border-radius:999px}
+.hero h2{margin:14px 0 6px;font:800 clamp(28px,5vw,40px)/1.1 "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.03em}
+.hero p{margin:0;color:var(--muted);font-size:16px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.tool{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;background:#fff;color:var(--ink);border:1px solid #F6E3EC;border-radius:22px;padding:24px;box-shadow:0 1px 2px rgba(157,23,77,.04),0 12px 32px rgba(219,39,119,.07);transition:transform .15s,box-shadow .15s,border-color .15s}
+button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 16px 40px rgba(219,39,119,.14)}
+.tool .ti{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#F472B6,#DB2777);color:#fff;margin-bottom:6px}
+.tool b{font:800 20px/1.2 "Plus Jakarta Sans",Inter,sans-serif}
+.tool small{color:var(--muted);font-size:14px;line-height:1.5}
+.tool .go{margin-top:auto;padding-top:10px;font-weight:700;color:var(--pink);font-size:14px}
+.tool.soon{background:#FFF9FC;border-style:dashed;box-shadow:none}
+.tool.soon .ti{background:#FDF0F6;color:#F472B6}
+.tool.soon .go{color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.tool{transition:none}}
+.grid2{grid-template-columns:minmax(0,1fr)}
+#durPills{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+#durPills .pill{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px}
+#durPills .pill b{font-size:15px}#durPills .pill small{font-size:11.5px;opacity:.8;font-weight:500}
+@media(max-width:600px){.home{padding-top:28px}.hero{margin-bottom:22px}}
+</style>
+
+<header class="top"><div class="top-in">
+  <div class="brand"><button class="logo" data-a="home" aria-label="Menu inicial"><svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button><div><h1>Estúdio <span>Vídeos</span></h1><p class="home-only">Crie vídeos com inteligência artificial</p><button class="back tool-only" data-a="home">‹ Menu · <b>Novelinhas</b></button></div></div>
+  <nav class="stepnav tool-only" aria-label="Passos"><button data-go="1" id="sn1">1 História</button><button data-go="2" id="sn2">2 Revisar</button><button data-go="3" id="sn3">3 Falas e vídeo</button></nav>
+  <div class="chips">
+    <button class="chip" data-a="open-motor">Saldo <b id="motorTxt">VIDEOAPI</b></button>
+    <button class="chip" data-a="open-hist">Histórico (<span id="histTxt">0</span>)</button>
+  </div>
+</div>
+<div class="prog" id="prog"><div class="spin"></div><div><b id="progT">Processando…</b><div id="progS" style="opacity:.8"></div></div></div>
+</header>
+
+<section class="home home-only" id="home">
+  <div class="hero"><span class="kicker">Bem-vinda ao seu estúdio</span><h2>O que vamos criar hoje?</h2><p>Escolha uma ferramenta para começar.</p></div>
+  <div class="tools">
+    <button class="tool" data-a="open-novela">
+      <span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M3 11h18M7 7l2.5-4M13 7l2.5-4"/></svg></span>
+      <b>Novelinhas</b><small>Histórias curtas de novela, com personagens que falam, prontas para Reels, TikTok e YouTube.</small><span class="go">Abrir <span aria-hidden="true">→</span></span>
+    </button>
+    <div class="tool soon" aria-disabled="true">
+      <span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+      <b>Novas ferramentas</b><small>Em breve aparecem aqui outras formas de criar vídeos.</small><span class="go">Em breve</span>
+    </div>
+  </div>
+</section>
+<main class="wrap tool-only">
+<div>
+  <section class="card">
+    <div class="head">
+      <div><span class="step" data-n="1">Passo 1 de 3</span><h2>Tema e elenco</h2></div>
+      <span class="ai-tag off" id="aiTag">Verificando IA…</span>
+    </div>
+    <div class="pills" id="modePills" style="margin-bottom:10px">
+      <button class="pill on" data-mode="tema">✨ Criar a partir de um tema</button><button class="pill" data-mode="pronta">📋 Já tenho a história pronta</button>
+    </div>
+    <textarea id="idea" rows="3" placeholder="Ex.: Kore, cadeirante, é humilhada pela sogra Leda na mansão, mas grava tudo e expõe a vilã diante do marido Orus."></textarea>
+    <p class="note" id="modeNote" hidden>Cole aqui a história inteira (do ChatGPT ou escrita por você). O app mantém o texto do jeito que está, calcula quantas cenas a história precisa e escolhe a duração que gasta menos crédito.</p>
+    <div class="grid2">
+      <div><span class="lbl">Duração</span><div class="pills" id="durPills">
+        <button class="pill" data-n="3"></button><button class="pill on" data-n="4"></button><button class="pill" data-n="5"></button><button class="pill" data-n="6"></button><button class="pill" data-n="8"></button></div></div>
+      <div><span class="lbl">Modo</span><div class="pills" id="secPills">
+        <button class="pill" data-sec="20" data-per="3">Econômico ★ · 3 cenas por vídeo</button><button class="pill" data-sec="20" data-per="1">Cena por cena · 20s</button><button class="pill" data-sec="10" data-per="1">Cena por cena · 10s</button></div></div>
+      <div><span class="lbl">Formato</span><div class="pills" id="fmtPills">
+        <button class="pill on" data-fmt="9:16">Vertical 9:16</button><button class="pill" data-fmt="16:9">Horizontal 16:9</button><button class="pill" data-fmt="1:1">Quadrado 1:1</button></div></div>
+    </div>
+    <span class="lbl">Estilo</span>
+    <div class="pills" id="stylePills">
+      <button class="pill on" data-style="drama">Drama de novela</button><button class="pill" data-style="vinganca">Vingança</button>
+      <button class="pill" data-style="romance">Romance</button><button class="pill" data-style="comedia">Comédia</button><button class="pill" data-style="suspense">Suspense</button>
+    </div>
+    <div id="castHome"><div id="castBlock">
+      <span class="lbl">Elenco <span style="font-weight:500">· foto e aparência são opcionais</span></span>
+      <div class="cast" id="cast"></div>
+      <button class="ghost" data-a="add-actor" style="margin-top:8px" id="addActor">+ Adicionar personagem</button>
+      <p class="note" id="castWarn" hidden>⚠️ Com mais de 4 personagens, a VIDEOAPI erra mais rosto e roupa. Se der, deixe os figurantes sem fala.</p>
+    </div></div>
+    <div class="info"><span id="planTxt"></span><span id="costTxt"></span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" style="flex:2" data-a="write" id="writeBtn">Escrever a história</button>
+      <button class="btn dark" style="flex:1" data-a="viral" id="viralBtn">Deixar viral ✨</button>
+    </div>
+  </section>
+
+  <section class="card" id="secStory" hidden>
+    <div class="head"><div><span class="step" data-n="2">Passo 2 de 3 · Revise a história e o elenco</span><h2 id="storyTitle">Título</h2></div>
+      <span class="note" style="margin:0">Tudo aqui é editável. Nada gasta crédito.</span></div>
+    <span class="lbl">Título</span><input id="titleIn">
+    <span class="lbl">Texto completo (começo, virada e fim)</span>
+    <textarea id="storyIn" rows="9"></textarea>
+    <div class="info" id="autoPlan" hidden></div>
+    <div id="castStory"></div>
+    <button class="btn dark" data-a="script">Gerar as falas das cenas</button>
+  </section>
+
+  <section class="card" id="secScenes" hidden>
+    <div class="head"><div><span class="step" data-n="3">Passo 3 de 3 · Falas e vídeo</span><h2>Falas por cena</h2></div><span class="ai-tag" id="syncTxt"></span></div>
+    <div class="toolbar">
+      <button class="ghost" data-a="play-all">🔊 Ouvir todas as falas</button>
+      <button class="ghost" data-a="stop">⏹ Parar</button>
+    </div>
+    <div class="scenes" id="scenes"></div>
+    <button class="ghost" data-a="preview-prompt" style="width:100%;margin-top:14px;min-height:46px">👁 Ver o roteiro que vai para a VIDEOAPI (grátis)</button>
+    <button class="btn green" id="genBtn" data-a="gen">Gerar todas as cenas</button>
+    <p class="note" id="genNote"></p>
+  </section>
+
+  <section class="card" id="secEdit">
+    <div class="head"><div><span class="step" data-n="4">Juntar e baixar</span><h2>Vídeo final</h2></div></div>
+    <span class="lbl" style="margin-top:0">Formato do vídeo final</span>
+    <div class="pills" id="outPills"><button class="pill on" data-out="9:16">Vertical 9:16 (Reels, TikTok, Shorts)</button><button class="pill" data-out="16:9">Horizontal 16:9 (YouTube)</button><button class="pill" data-out="1:1">Quadrado 1:1</button></div>
+    <div class="info" id="joinInfo"></div>
+    <button class="btn" data-a="join" id="joinBtn">Juntar cenas e baixar</button>
+    <p class="note">Deixe esta aba aberta enquanto o vídeo é montado.</p>
+  </section>
+</div>
+
+<aside class="side">
+  <div class="monitor" id="results">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">Seus vídeos</b><span class="note" style="margin:0" id="resSum"></span></div>
+    <div id="resList" class="rlist"></div>
+    <button class="btn" data-a="join" style="margin-top:12px" id="joinBtn2" hidden>Juntar e baixar o vídeo final</button>
+  </div>
+  <div class="monitor" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <b style="font-size:14px">Monitor</b><span class="note" style="margin:0" id="monCount">Aguardando</span>
+    </div>
+    <div class="pills" id="rsPills" style="margin-top:8px">
+      <button class="pill on" data-rs="9:16">9:16</button><button class="pill" data-rs="16:9">16:9</button><button class="pill" data-rs="1:1">1:1</button>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <video id="vid" playsinline controls hidden></video>
+      <div class="pill-ov"><span id="ovScene">PRÉVIA</span><span id="ovFmt">9:16</span></div>
+    </div>
+    <div class="bar" id="seek"><i id="barFill"></i></div>
+    <div class="ctrls">
+      <button class="ghost" id="playBtn" data-a="toggle">▶ Play</button>
+      <button class="ghost" data-a="restart">↺ Reiniciar</button>
+      <button class="ghost" data-a="export">⬇ Baixar prévia</button>
+    </div>
+    <div class="vids" id="vids"></div>
+  </div>
+</aside>
+</main>
+
+<div class="modal" id="mMotor"><div class="box">
+  <h3>Motor de vídeo</h3>
+  <p class="note">A VIDEOAPI usa o conector já ligado à sua conta Claude. Não precisa colar chave.</p>
+  <button class="opt" data-motor="local" hidden><b>Modo Grátis (0 créditos)</b><small>Prévia ilustrada com legendas e vozes no navegador. Baixa um .webm sem áudio.</small></button>
+  <button class="opt" data-motor="videoapi"><b>VIDEOAPI (vídeo realista com IA)</b><small>Até 60s por bloco, 100 créditos cada. Blocos da mesma história seguem a mesma conversa, para manter os rostos.</small></button>
+  <div id="balBox" class="info" style="display:none"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap">
+    <button class="ghost" data-a="balance">Ver saldo</button>
+    <button class="ghost" data-a="close">Fechar</button>
+  </div>
+</div></div>
+
+<div class="modal" id="mHist"><div class="box">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Histórico</h3>
+    <div style="display:flex;gap:6px"><button class="ghost" data-a="clear-hist">Limpar</button><button class="ghost" data-a="close">✕</button></div></div>
+  <p class="note" id="histSum"></p>
+  <span class="lbl">Vídeos salvos (para baixar de novo ou redimensionar sem gastar crédito)</span>
+  <div class="hist" id="savedList"></div>
+  <p class="note">Os vídeos ficam guardados neste navegador. Se limpar os dados do navegador, eles somem; baixe os importantes.</p>
+  <span class="lbl">Produções</span>
+  <div class="hist" id="histList"></div>
+</div></div>
+
+<div class="modal" id="mPrompt"><div class="box">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Roteiro para a VIDEOAPI</h3><button class="ghost" data-a="close">✕</button></div>
+  <p class="note" id="promptSum"></p>
+  <div id="promptList"></div>
+</div></div>
+
+<div class="toasts" id="toasts"></div>
+
+<script src="servidor.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const SERVER="F";
+const VOICES=["buttery","airy","glassy","rounded"];
+const STYLES={drama:"drama familiar de novela: um segredo ou injustiça entre pessoas próximas, emoção verdadeira, consequências reais e um final que emociona",vinganca:"vingança: alguém injustiçado planeja com calma, junta provas e vira o jogo de forma inteligente, sem violência gratuita",romance:"romance de novela: duas pessoas que se amam enfrentam um obstáculo concreto (família, mentira, distância) e superam",comedia:"comédia de novela: um mal-entendido que cresce de forma divertida e se resolve com um final engraçado",suspense:"suspense: um mistério com pistas plantadas desde o início e uma revelação final que faz sentido"};
+
+const blank=g=>({name:"",role:"",gender:g,appearance:"",voice:""});
+const S={out:"9:16",fill:"blur",n:4,sec:[10,20].includes(+store.get("sn_sec2",20))?+store.get("sn_sec2",20):20,cast:[blank("F"),blank("M")],step:1,dur:60,fmt:"9:16",style:"drama",motor:"videoapi",per:[1,3].includes(+store.get("sn_per",3))?+store.get("sn_per",3):3,story:null,cur:0,playing:false,playToken:0,hist:store.get("sn_hist",[]),sample:null,tts:null,mcp:null,dl:null,confirmAt:0,busy:false,videos:[]};
+
+function toast(m,t=""){const e=document.createElement("div");e.className="toast "+t;e.textContent=m;$("toasts").appendChild(e);setTimeout(()=>e.remove(),4500)}
+function prog(on,t="",s=""){$("prog").classList.toggle("on",on);if(on){$("progT").textContent=t;$("progS").textContent=s}}
+function setStep(n){S.step=n;[1,2,3].forEach(k=>{const e=$("sn"+k);e.className=k===n?"on":k<n?"ok":"";e.textContent=(k<n?"✓ ":k+" ")+["","História","Revisar","Falas e vídeo"][k]})}
+const SEC={1:()=>document.querySelector(".card"),2:()=>$("secStory"),3:()=>$("secScenes")};
+function waitBox(msg){return `<div class="wait"><div class="spin"></div><span>${esc(msg)}</span></div>`}
+function go(el){el.scrollIntoView({behavior:"smooth",block:"start"})}
+function per(){return S.per===3&&S.sec===20?3:1}
+function plan(n){n=n||S.n;const q=S.sec,k=per();const blocks=[];for(let i=0;i<n;i+=k){const m=Math.min(k,n-i);blocks.push({dur:m*q,n:m,start:i})}return{total:n*q,scenes:n,blocks,credits:blocks.length*100}}
+function lead(i){return i-(i%per())}
+function units(){const sc=S.story&&S.story.scenes||[];const k=per();const u=[];for(let i=0;i<sc.length;i+=k)u.push(i);return u}
+function uLen(i){return Math.min(per(),(S.story?S.story.scenes.length:S.n)-i)}
+function uName(i,cap){const k=per();if(k===1)return(cap?"Cena ":"cena ")+(i+1);const m=uLen(i);return(cap?"Bloco ":"bloco ")+(i/k+1)+` (cenas ${i+1}${m>1?"–"+(i+m):""})`}
+function nOpts(){return per()===3?[3,6,9,12]:[3,4,5,6,8]}
+function words(){return S.sec>=20?"16 a 26":"8 a 14"}
+function mmss(t){return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}
+function refreshHeader(){const opts=nOpts();if(!S.need&&!opts.includes(S.n))S.n=opts.reduce((a,b)=>Math.abs(b-S.n)<Math.abs(a-S.n)?b:a);
+  $("durPills").innerHTML=opts.map(n=>`<button class="pill${n===S.n?" on":""}" data-n="${n}"><b>${mmss(n*S.sec).replace(/:00$/," min")}</b><small>${n} cenas · ${plan(n).credits} créd.</small></button>`).join("");
+  document.querySelectorAll("#secPills .pill").forEach(b=>b.classList.toggle("on",+b.dataset.sec===S.sec&&+b.dataset.per===per()));
+  const p=plan();$("planTxt").textContent=per()===3?`${p.scenes} cenas de ${S.sec}s = ${mmss(p.total)} de novela · ${p.blocks.length} vídeo${p.blocks.length>1?"s":""} de até 60s com 3 cenas cada (100 créd. por vídeo)`:`${p.scenes} cenas de ${S.sec}s = ${mmss(p.total)} de novela · cada cena é gerada separada (100 créd. cada)`;
+  $("costTxt").textContent=S.motor==="videoapi"?`VIDEOAPI: ${p.credits} créditos`:"Modo Grátis: 0 créditos";
+  $("motorTxt").textContent=S.motor==="videoapi"?"VIDEOAPI":"Modo Grátis";$("histTxt").textContent=S.hist.length;
+  $("genNote").textContent=S.motor==="videoapi"?(per()===3?`Gera ${p.blocks.length} vídeo${p.blocks.length>1?"s":""} de 60s, cada um com 3 cenas (${p.credits} créditos no total, 100 por vídeo). Cada vídeo leva uns 3 a 7 minutos. Depois você aprova ou refaz cada bloco.`:`Gera as ${p.scenes} cenas uma por uma (${p.credits} créditos no total, 100 por cena). Cada cena leva uns 2 a 4 minutos. Depois você aprova ou refaz cada uma.`):"Modo Grátis: monta a prévia ilustrada com legendas. Troque para VIDEOAPI em “Motor” para vídeo realista.";
+  document.querySelectorAll("#mMotor .opt").forEach(b=>b.classList.toggle("on",b.dataset.motor===S.motor))}
+
+/* ---------- IA (Claude) ---------- */
+async function ask(prompt){if(!S.sample)return null;return S.sample.json(prompt,{modelTier:"default",cache:false})}
+function tryParse(v){if(typeof v==="string"){try{return JSON.parse(v)}catch(e){return null}}return v}
+
+function named(){return S.cast.filter(c=>c.name.trim())}
+function castBrief(){const n=named();if(!n.length)return"Defina de 2 a 4 personagens. Use os nomes do tema; invente só os que faltarem.";
+  return "Elenco definido pela usuária. Use TODOS estes personagens, com estes nomes, e dê papel importante a cada um. Quando a aparência já vier escrita, devolva-a igual. Só crie outro personagem se a história realmente precisar (máximo 6 no total).\n"+n.map(c=>`- ${c.name}${c.role?` (${c.role})`:""}${c.gender?`, ${c.gender==="F"?"mulher":"homem"}`:""}${c.appearance?`: ${c.appearance}`:""}`).join("\n")}
+async function stream(prompt,onText){const r=await S.sample(prompt,{modelTier:"default",cache:false,onText:o=>{try{onText(o.text||"")}catch(e){}}});return(r&&r.text)||""}
+function parseStory(t){const T=t.replace(/\r/g,"");const title=(T.match(/T[ÍI]TULO:\s*(.+)/i)||[])[1]||"";
+  const hs=T.search(/HIST[ÓO]RIA:/i);const es=T.search(/\n\s*ELENCO:/i);const body=hs<0?"":T.slice(T.indexOf(":",hs)+1,es<0?undefined:es).trim();
+  const cast=es<0?[]:T.slice(es).split("\n").slice(1).map(l=>l.replace(/^\s*[-*•]\s*/,"").split("|").map(x=>x.trim())).filter(a=>a.length>=4&&a[0]).map(a=>({name:a[0].replace(/\*/g,""),gender:/^f/i.test(a[1])?"F":"M",role:a[2],appearance:a.slice(3).join(", ")}));
+  return{title:title.replace(/\*/g,"").trim(),fullText:body,cast}}
+function parseScenes(t,done){const lines=t.replace(/\r/g,"").split("\n");if(!done)lines.pop();
+  return lines.map(l=>l.replace(/^\s*[-*•]\s*/,"").split("|").map(x=>x.trim())).filter(a=>a.length>=5&&/^\d+$/.test(a[0].replace(/\D/g,""))&&a[3]).map(a=>({speaker:a[1].replace(/\*/g,""),emotion:a[2],dialogue:a[3].replace(/^["“]|["”]$/g,""),action:a[4]||"",visual:a.slice(5).join(", ")}))}
+function beats(n){return Array.from({length:n},(_,i)=>{if(i===0)return"Gancho: a primeira fala já deixa claro quem são essas pessoas e qual é o conflito";if(i===n-1)return"Desfecho: o conflito se resolve com uma frase marcante";if(i===n-2)return"Virada: a prova, o segredo ou a decisão que muda tudo aparece";
+  const mid=["Provocação: o conflito esquenta","Reação: o outro lado responde e a tensão sobe","Complicação: surge um fato novo que piora a situação","Confronto: alguém enfrenta de frente"];return mid[(i-1)%4]}).map((b,i)=>`${i+1}. ${b}`).join("\n")}
+async function aiStory(idea,p,onText){
+  return stream(`Você é roteirista-chefe de novelas brasileiras curtas para Reels e TikTok. Escreva uma história curta, COERENTE e bem amarrada, em português do Brasil.
+Tema da usuária (respeite fielmente nomes, fatos e conflito): """${idea}"""
+Gênero: ${STYLES[S.style]}.
+O vídeo terá ${p.total} segundos, divididos em ${p.scenes} cenas de ${S.sec} segundos. Use no máximo 4 personagens, a não ser que a usuária tenha cadastrado mais.
+${castBrief()}
+
+Regras de qualidade:
+- Uma única linha de causa e efeito: cada acontecimento é consequência do anterior. Nada surge do nada e não sobram pontas soltas.
+- Estrutura: a primeira frase já mostra o conflito; depois a complicação; o clímax com uma virada que faz sentido; e um desfecho que resolve o conflito.
+- Cada personagem tem motivo claro (o que quer e por quê) e um papel concreto na trama.
+- Fatos concretos (o que foi feito, dito, descoberto), não frases vagas como "tudo mudou" ou "a verdade sempre aparece".
+- NÃO há narrador no vídeo: tudo precisa poder ser mostrado em cenas e dito pelos próprios personagens. Quem assiste do zero deve entender só pelas falas e pelas ações.
+- Linguagem simples e natural de novela brasileira. Texto de 150 a 220 palavras, em 3 a 5 parágrafos curtos.
+
+Antes de escrever, planeje. Responda EXATAMENTE neste formato, sem markdown e sem nada antes ou depois:
+TÍTULO: título curto e chamativo
+PLANO:
+Conflito central: (1 frase: quem quer o quê, quem impede e por quê)
+Prova ou segredo: (o fato concreto que vai virar o jogo e como ele foi plantado antes)
+Desfecho: (como termina e o que cada personagem ganha ou perde)
+HISTÓRIA:
+o texto da história
+ELENCO:
+Nome | F ou M | papel | aparência física fixa (idade, rosto, olhos, cabelo, pele) e no final "usa" + UMA roupa simples de cor forte, diferente da cor dos outros personagens, sem casaco nem camadas (ex.: usa vestido vermelho de seda e brincos de pérola)
+(uma linha por personagem)`,onText).then(parseStory)}
+
+async function aiScenes(story,p,onText){
+  const cast=story.cast.map(c=>`- ${c.name} (${c.role||"personagem"}, ${c.gender==="F"?"mulher":"homem"})`).join("\n");
+  const t=await stream(`Transforme esta história em um roteiro de EXATAMENTE ${p.scenes} cenas de ${S.sec} segundos, em português do Brasil, como uma cena contínua de novela.
+Título: ${story.title}
+História:
+"""${story.fullText}"""
+Elenco:
+${cast}
+
+O que cada cena precisa fazer, em ordem:
+${beats(p.scenes)}
+
+Regras:
+- NÃO existe narrador. Só os personagens do elenco falam. A situação tem que ficar clara para quem assiste do zero só pelas falas: os personagens dizem o nome um do outro, a relação entre eles (sogra, marido, irmã…) e o fato que está acontecendo.
+- As falas formam UM diálogo encadeado: cada fala responde ou reage diretamente à fala anterior e prepara a próxima. Lendo só as falas, em ordem, dá para entender a história inteira.
+- Siga a ordem dos fatos da história. Não invente outro enredo nem pule acontecimentos importantes.
+- Cena 1: gancho forte que já mostra o conflito. Última cena: resolve o conflito com uma frase marcante.
+- Cada fala tem de ${words()} palavras (precisa caber com calma em ${S.sec} segundos), com frases curtas e palavras simples de pronunciar, números escritos por extenso, natural e emocionada, cita fatos concretos da história e não repete ideia de outra fala.
+- No prompt visual, chame os personagens SÓ pelo nome (ex.: "Lúcia points at Fernanda"). Nunca descreva roupa, idade ou aparência ali, e nunca use termos genéricos como "elderly woman" ou "elegant dress": a aparência fixa é colocada automaticamente.
+- Todos os personagens do elenco falam pelo menos uma vez.
+- A fala é só o que a pessoa diz: sem o nome dela na frente e sem aspas.
+
+Responda EXATAMENTE com uma linha por cena, sem markdown, sem cabeçalho, neste formato:
+número | quem fala (nome exato do elenco) | emoção em 1 palavra | fala | ação visível na cena, 1 frase em português | prompt visual em inglês (enquadramento, personagem, cenário, luz)`,onText);
+  return parseScenes(t,true)}
+
+async function aiViral(idea){
+  if(!S.sample)return null;
+  const r=await S.sample(`Reescreva este tema de novela curta para ficar mais viral (gancho chocante nos primeiros segundos, tensão crescente, virada inesquecível), mantendo 100% dos nomes, fatos e conflito originais. Máximo 70 palavras, português do Brasil. Responda só com o texto, sem aspas.\n\nTema: ${idea}`,{modelTier:"default",cache:false});
+  return (r&&r.text||"").trim()}
+
+/* ---------- Passo 1 ---------- */
+function needAI(){if(S.sample)return true;toast("A IA não está liberada. Abra o app no Claude e permita o uso da IA quando ele pedir.","err");return false}
+async function writeStory(){const idea=$("idea").value.trim();if(!idea){toast("Escreva primeiro o tema da história.","err");$("idea").focus();return}
+  if(S.busy||!needAI())return;S.busy=true;stopAll();const p=plan();const prev=S.story;prog(true,"Escrevendo a história…","O texto aparece abaixo enquanto é escrito");
+  $("secStory").hidden=false;$("secScenes").hidden=true;$("storyTitle").textContent="Escrevendo…";$("storyIn").value="";$("titleIn").value="";$("castStory").innerHTML=waitBox("O elenco aparece quando a história terminar…");$("castHome").hidden=true;setStep(2);go($("secStory"));
+  let ok=false;
+  try{const st=await aiStory(idea,p,t=>{const o=parseStory(t);if(!o.fullText&&/PLANO:/i.test(t))$("progS").textContent="Planejando o conflito, a virada e o final…";else if(o.fullText)$("progS").textContent="O texto aparece abaixo enquanto é escrito";if(o.title){$("storyTitle").textContent=o.title;$("titleIn").value=o.title}if(o.fullText){$("storyIn").value=o.fullText;$("storyIn").scrollTop=1e6}});
+    if(!st.fullText)throw new Error("vazio");mergeCast(st.cast);
+    S.story={title:st.title||"Minha novela",fullText:st.fullText,cast:S.cast,scenes:[],convo:"novela_"+Date.now()};ok=true;
+    renderStory();toast("História pronta! Leia e ajuste se quiser.","ok")}
+  catch(e){toast(e&&e.code==="rate_limited"?"A IA está ocupada. Tente de novo em instantes.":"A IA não conseguiu escrever agora. Tente de novo.","err");S.story=prev}
+  finally{prog(false);S.busy=false;$("castStory").innerHTML="";$("castStory").appendChild($("castBlock"));$("castHome").hidden=false;renderCast();
+    if(!S.story){$("castHome").appendChild($("castBlock"));$("secStory").hidden=true;setStep(1)}else if(!ok)renderStory()}}
+function mergeCast(ai){const mine=named();const out=mine.slice();
+  for(const c of ai){const nm=String(c.name||"").trim();if(!nm)continue;const m=out.find(x=>x.name.trim().toLowerCase()===nm.toLowerCase());
+    if(m){if(!m.appearance.trim())m.appearance=String(c.appearance||"");if(!m.role.trim())m.role=String(c.role||"");if(!m.gender)m.gender=/^f/i.test(c.gender)?"F":"M"}
+    else if(out.length<6)out.push({name:nm,role:String(c.role||""),gender:/^f/i.test(c.gender)?"F":"M",appearance:String(c.appearance||"")})}
+  out.forEach((c,i)=>{c.voice=VOICES[i%4];if(!c.role)c.role=i===0?"Protagonista":"Personagem"});S.cast=out}
+function setMode(m){S.mode=m;document.querySelectorAll("#modePills .pill").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));const pr=m==="pronta";
+  $("modeNote").hidden=!pr;$("idea").rows=pr?10:3;$("idea").placeholder=pr?"Cole a história completa aqui…":"Ex.: Kore, cadeirante, é humilhada pela sogra Leda na mansão, mas grava tudo e expõe a vilã diante do marido Orus.";
+  $("writeBtn").textContent=pr?"Usar minha história":"Escrever a história";$("durPills").parentElement.hidden=pr;if(!pr){S.need=0;refreshHeader()}$("viralBtn").hidden=pr;$("stylePills").previousElementSibling.hidden=pr;$("stylePills").hidden=pr}
+async function usePasted(){const text=$("idea").value.trim();if(text.split(/\s+/).length<40){toast("Cole a história completa (pelo menos algumas frases).","err");$("idea").focus();return}
+  if(S.busy||!needAI())return;S.busy=true;stopAll();const prev=S.story;prog(true,"Lendo a sua história…","Identificando título e personagens");
+  $("secStory").hidden=false;$("secScenes").hidden=true;$("storyTitle").textContent="Lendo…";$("titleIn").value="";$("storyIn").value=text;$("castStory").innerHTML=waitBox("Encontrando os personagens da história…");$("castHome").hidden=true;setStep(2);go($("secStory"));
+  let ok=false;
+  try{const o=tryParse(await S.sample.json(`Leia esta história de novela curta e extraia os dados. NÃO reescreva a história.
+${named().length?"Personagens que a usuária já cadastrou (use estes nomes):\n"+named().map(c=>"- "+c.name+(c.appearance?": "+c.appearance:"")).join("\n"):""}
+História:
+"""${text}"""
+Responda só JSON: {"title":"título curto e chamativo (use o da história se houver)","cast":[{"name":"","gender":"F ou M","role":"papel na trama","appearance":"aparência física fixa: use o que a história descreve e complete idade, rosto, olhos, cabelo e pele; termine com usa + UMA roupa simples de cor forte, diferente dos outros, sem casaco nem camadas"}]}
+Inclua todos os personagens que falam ou agem na história (máximo 6).
+Inclua também "scenes": quantas cenas de 10 segundos (cada uma com uma fala de um personagem) são necessárias para contar TODA a história sem pular nada importante e sem enrolar. Responda o JSON com as chaves title, cast e scenes.`,{modelTier:"quick",cache:false}));
+    if(!o||!Array.isArray(o.cast))throw new Error("vazio");mergeCast(o.cast);
+    const need=Math.max(3,Math.round(+o.scenes||Math.ceil(text.split(/\s+/).length/22)));S.need=need*10;S.n=Math.max(2,Math.min(12,Math.round(S.need/S.sec)));if(per()===3)S.n=Math.max(3,Math.min(12,Math.ceil(S.n/3)*3));refreshHeader();
+    S.story={title:String(o.title||"Minha novela"),fullText:text,cast:S.cast,scenes:[],convo:"novela_"+Date.now()};ok=true;renderStory();const pl=plan();toast(`História carregada! Vou fazer ${pl.scenes} cenas (${mmss(pl.total)}, ${pl.credits} créditos).`,"ok")}
+  catch(e){toast("Não consegui ler a história agora. Tente de novo.","err");S.story=prev}
+  finally{prog(false);S.busy=false;$("castStory").innerHTML="";$("castStory").appendChild($("castBlock"));$("castHome").hidden=false;renderCast();
+    if(!S.story){$("castHome").appendChild($("castBlock"));$("secStory").hidden=true;setStep(1)}else if(!ok)renderStory()}}
+async function viral(){const idea=$("idea").value.trim();if(!idea){toast("Escreva primeiro o tema.","err");return}
+  if(S.busy)return;S.busy=true;prog(true,"Deixando o tema mais viral…","");
+  try{let t=null;try{t=await aiViral(idea)}catch(e){}
+    if(t){$("idea").value=t;toast("Tema turbinado, mantendo seus personagens.","ok")}else toast("A IA não respondeu. Tente de novo.","err")}
+  finally{prog(false);S.busy=false}}
+
+function thumb(c,i){const cv=document.createElement("canvas");cv.width=cv.height=160;const x=cv.getContext("2d");
+  const bg=[["#9A3412","#431407"],["#0369A1","#0C4A6E"],["#047857","#064E3B"],["#7E22CE","#3B0764"]][i%4];const g=x.createLinearGradient(0,0,160,160);g.addColorStop(0,bg[0]);g.addColorStop(1,bg[1]);x.fillStyle=g;x.fillRect(0,0,160,160);
+  const skin=["#F3C6A5","#D99B72","#F7D7C4","#A96E4B"][i%4],hair=["#1C1917","#3B2314","#C9A227","#4A2511"][i%4];
+  if(c.gender==="F"){x.fillStyle=hair;x.beginPath();x.ellipse(80,74,38,48,0,0,7);x.fill()}
+  x.fillStyle=i%2?"#F5F5F4":"#1C1917";x.beginPath();x.moveTo(26,160);x.quadraticCurveTo(32,116,80,116);x.quadraticCurveTo(128,116,134,160);x.fill();
+  x.fillStyle=skin;x.fillRect(70,94,20,26);x.beginPath();x.ellipse(80,70,28,35,0,0,7);x.fill();
+  x.fillStyle=hair;x.beginPath();x.arc(80,62,29,Math.PI,0);x.fill();
+  x.fillStyle="#292524";x.beginPath();x.arc(70,70,3,0,7);x.arc(90,70,3,0,7);x.fill();x.strokeStyle="#7C2D12";x.lineWidth=2;x.beginPath();x.moveTo(73,86);x.quadraticCurveTo(80,90,87,86);x.stroke();
+  return cv.toDataURL()}
+function renderStory(){const s=S.story;const ap=$("autoPlan");if(S.mode==="pronta"&&S.need){const pl=plan();ap.hidden=false;ap.textContent=`Sua história pede cerca de ${S.need} segundos. Vou usar ${pl.scenes} cenas de ${S.sec}s = ${mmss(pl.total)} (${pl.credits} créditos, ${per()===3?pl.blocks.length+" vídeo"+(pl.blocks.length>1?"s":"")+" de 60s com 3 cenas cada":"100 por cena"}).`}else ap.hidden=true;$("storyTitle").textContent=s.title;$("titleIn").value=s.title;$("storyIn").value=s.fullText;renderCast()}
+function renderCast(){$("cast").innerHTML=S.cast.map((c,i)=>`<div class="actor"><button class="rm" data-a="rm-actor" data-i="${i}" aria-label="Remover personagem" title="Remover">✕</button><div class="pic"><img alt="" src="${c.photo||thumb(c,i)}" style="width:64px;height:64px;border-radius:12px;object-fit:cover">${c.photo?"<small>Foto</small>":""}</div><div style="flex:1"><div class="fields"><input data-cn="${i}" value="${esc(c.name)}" placeholder="Nome (ex.: Kore)" aria-label="Nome"><input data-cr="${i}" value="${esc(c.role)}" placeholder="Papel (ex.: Vilã)" aria-label="Papel"><select data-cg="${i}" aria-label="Gênero"><option value="F"${c.gender==="F"?" selected":""}>Mulher</option><option value="M"${c.gender==="M"?" selected":""}>Homem</option></select></div><textarea rows="2" data-ca="${i}" placeholder="Aparência fixa (opcional). Dica: 1 roupa de cor forte e diferente para cada personagem, ex.: usa vestido vermelho" aria-label="Aparência">${esc(c.appearance)}</textarea><label class="ghost photo" style="margin-top:6px">📷 ${c.photo?"Trocar foto":"Enviar foto"}<input type="file" accept="image/*" data-cp="${i}" hidden></label></div></div>`).join("");
+  $("addActor").hidden=S.cast.length>=6;const nn=S.cast.filter(c=>c.name.trim()).length;$("castWarn").hidden=nn<=4;if(S.story&&S.story.scenes.length)renderScenes()}
+
+async function setPhoto(i,file){const c=S.cast[i];if(!c||!file)return;if(!/^image\//.test(file.type)){toast("Escolha um arquivo de imagem.","err");return}
+  if(c.photo)URL.revokeObjectURL(c.photo);c.photo=URL.createObjectURL(file);const im=new Image();im.src=c.photo;c.img=im;renderCast();
+  if(!S.sample){toast("Foto adicionada. Escreva a aparência dela no campo ao lado.");return}
+  let lim=null;try{lim=await S.sample.limits()}catch(e){}if(!lim||!lim.images){toast("Foto adicionada. A IA não lê imagens aqui; descreva a aparência no campo.");return}
+  if(file.size>lim.images.maxInputBytes){toast("Foto grande demais; use uma menor.","err");return}
+  prog(true,`Lendo a foto de ${c.name||"personagem"}…`,"A IA descreve o rosto para o vídeo manter a mesma aparência");
+  try{const r=await S.sample(`Esta é a foto de referência do personagem "${c.name}" (${c.role}) de uma novela curta gerada por IA. Descreva a aparência física da pessoa para que um gerador de vídeo recrie a MESMA aparência em todas as cenas: idade aparente, formato do rosto, olhos, sobrancelhas, nariz e boca, cabelo (cor, comprimento, textura, penteado), tom de pele, barba ou maquiagem, traços marcantes e a roupa visível. Não diga quem a pessoa é. Uma frase corrida em português, de 45 a 70 palavras, sem aspas.`,{images:[file],modelTier:"default",cache:false});
+    const t=(r&&r.text||"").trim();if(t){c.appearance=t;renderCast();toast(`Aparência de ${c.name} atualizada pela foto.`,"ok")}}
+  catch(e){toast(e&&e.code==="not_granted"?"Permita a IA para ler a foto.":"Não consegui ler a foto. Descreva a aparência no campo.","err")}finally{prog(false)}}
+
+/* ---------- Passo 2 ---------- */
+async function buildScript(){if(!S.story)return;const txt=$("storyIn").value.trim();if(!txt){toast("O texto da história está vazio.","err");return}
+  if(!named().length){toast("Coloque pelo menos um personagem com nome.","err");return}
+  if(S.busy||!needAI())return;S.busy=true;stopAll();S.story.fullText=txt;S.story.title=$("titleIn").value.trim()||S.story.title;$("storyTitle").textContent=S.story.title;
+  S.cast=S.cast.filter(c=>c.name.trim());S.story.cast=S.cast;renderCast();
+  const p=plan();const old=S.story.scenes;prog(true,`Escrevendo as falas (0 de ${p.scenes})…`,"Cada cena aparece assim que fica pronta");
+  $("secScenes").hidden=false;S.story.scenes=[];$("scenes").innerHTML=waitBox("Escrevendo a cena 1…");$("syncTxt").textContent="";setStep(3);go($("secScenes"));
+  const norm=sc=>sc.slice(0,p.scenes).map((c,i)=>({n:i+1,speaker:(actor(c.speaker)||S.cast[i%S.cast.length]||{name:""}).name,emotion:c.emotion,dialogue:c.dialogue,action:c.action,visual:c.visual}));
+  let shown=0;
+  try{const sc=await aiScenes(S.story,p,t=>{const part=parseScenes(t,false);if(part.length>shown){shown=part.length;S.story.scenes=norm(part);renderScenes();
+        if(shown<p.scenes)$("scenes").insertAdjacentHTML("beforeend",waitBox(`Escrevendo a cena ${shown+1}…`));prog(true,`Escrevendo as falas (${shown} de ${p.scenes})…`,"Cada cena aparece assim que fica pronta");if(shown===1)showScene(0)}});
+    if(sc.length<p.scenes)throw new Error("faltou");S.story.scenes=norm(sc);S.cur=0;renderScenes();showScene(0);toast("Falas prontas! Ouça, edite e gere o vídeo.","ok")}
+  catch(e){S.story.scenes=old;if(old.length)renderScenes();else{$("secScenes").hidden=true;setStep(2)}toast("A IA não terminou as falas. Tente de novo.","err")}
+  finally{prog(false);S.busy=false}}
+function actor(name){return S.cast.find(c=>c.name.toLowerCase()===String(name).toLowerCase())}
+function renderScenes(){const sc=S.story.scenes;const miss=S.cast.filter(a=>!sc.some(c=>c.speaker===a.name)).map(a=>a.name);$("syncTxt").textContent=`${sc.length} cenas · ${sc.length*S.sec}s`+(miss.length?` · sem fala: ${miss.join(", ")}`:" · todos falam");$("syncTxt").classList.toggle("off",!!miss.length);
+  $("scenes").innerHTML=sc.map((c,i)=>`<div class="scene${i===S.cur?" on":""}" data-sc="${i}"><div class="row"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">Cena ${c.n} · ${i*S.sec}–${i*S.sec+S.sec}s</span><select class="spk" data-ss="${i}" aria-label="Quem fala">${S.cast.map(a=>a.name).map(n=>`<option${n===c.speaker?" selected":""}>${esc(n)}</option>`).join("")}</select>${c.emotion?`<span class="tag">${esc(c.emotion)}</span>`:""}</div><button class="ghost" data-a="play-one" data-i="${i}">🔊 Ouvir</button></div><textarea rows="2" data-sd="${i}" aria-label="Fala da cena ${c.n}">${esc(c.dialogue)}</textarea><div class="act">${esc(c.action)}</div>${(i===sc.length-1||(i+1)%per()===0)?vbox(sc[lead(i)],lead(i)):""}</div>`).join("");joinInfo()}
+function markScene(i){document.querySelectorAll(".scene").forEach(el=>el.classList.toggle("on",+el.dataset.sc===i))}
+
+/* ---------- Voz ---------- */
+function speakBrowser(c){return new Promise(res=>{if(!("speechSynthesis"in window)){setTimeout(res,3000);return}
+  const u=new SpeechSynthesisUtterance(c.dialogue);u.lang="pt-BR";const a=actor(c.speaker);const f=a?a.gender==="F":true;
+  u.pitch=c.speaker==="Narrador"?.95:f?1.1:.85;const v=speechSynthesis.getVoices().filter(v=>/pt/i.test(v.lang));if(v.length)u.voice=v[(S.cast.indexOf(a)+1)%v.length]||v[0];
+  let done=false;const end=()=>{if(!done){done=true;res()}};u.onend=end;u.onerror=end;speechSynthesis.speak(u);setTimeout(end,15000)})}
+async function speak(c){const a=actor(c.speaker);const voice=a?a.voice:"rounded";
+  if(S.tts){try{await S.tts.speak(c.dialogue,{voice,language:"pt-BR"});return}catch(e){if(e&&e.code==="viewer_stopped"||e&&e.code==="stopped")throw e;if(e&&e.code==="not_granted")S.tts=null}}
+  await speakBrowser(c)}
+function stopAll(){S.playing=false;S.playToken++;try{S.tts&&S.tts.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}const v=$("vid");try{v.pause()}catch(e){}$("playBtn").textContent="▶ Play"}
+async function playFrom(i,only){if(!S.story||!S.story.scenes.length){toast("Gere as falas primeiro.","err");return}
+  stopAll();const tok=S.playToken;S.playing=true;$("playBtn").textContent="⏸ Pausar";
+  for(let k=i;k<S.story.scenes.length;k++){if(tok!==S.playToken)return;showScene(k);S.t0=performance.now();
+    const t=Date.now();try{await speak(S.story.scenes[k])}catch(e){return}
+    const rest=Math.max(0,2500-(Date.now()-t));await new Promise(r=>setTimeout(r,Math.min(rest,600)));if(only)break}
+  if(tok===S.playToken){S.playing=false;$("playBtn").textContent="▶ Play"}}
+
+/* ---------- Monitor ---------- */
+function setFmt(f){S.fmt=f;$("stage").className="stage"+(f==="16:9"?" w":f==="1:1"?" s":"");$("ovFmt").textContent=f;
+  document.querySelectorAll("#fmtPills .pill").forEach(b=>b.classList.toggle("on",b.dataset.fmt===f));document.querySelectorAll("#rsPills .pill").forEach(b=>b.classList.toggle("on",b.dataset.rs===f))}
+function showScene(i){if(!S.story||!S.story.scenes.length)return;const n=S.story.scenes.length;S.cur=Math.max(0,Math.min(n-1,i));const c=S.story.scenes[S.cur];
+  $("monCount").textContent=`Cena ${S.cur+1}/${n}`;$("ovScene").textContent=`CENA ${c.n} · ${c.speaker.toUpperCase()}`;markScene(S.cur)}
+const PAL=[["#2A0F1E","#DB2777","#FBCFE8"],["#1E1230","#A855F7","#F5D0FE"],["#2B1020","#F43F5E","#FECDD3"],["#1F1428","#EC4899","#FCE7F3"]];
+function draw(x,W,H,c,i,pr){x.fillStyle="#141210";x.fillRect(0,0,W,H);
+  if(!c){x.fillStyle="#A8A29E";x.font=`600 ${Math.round(Math.max(14,W*.04))}px Inter,sans-serif`;x.textAlign="center";x.fillText("Escreva a história e gere as falas",W/2,H/2);return}
+  const [c1,c2,hi]=PAL[i%4];const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,c1);g.addColorStop(1,"#0C0A09");x.fillStyle=g;x.fillRect(0,0,W,H);
+  const r=Math.min(W,H);const rg=x.createRadialGradient(W/2,H*.38,10,W/2,H*.38,r*.7);rg.addColorStop(0,c2+"AA");rg.addColorStop(1,c1+"00");x.fillStyle=rg;x.fillRect(0,0,W,H);
+  const z=1+pr*.06,cx=W/2,cy=H*.4;const a=actor(c.speaker);const idx=a?S.cast.indexOf(a):-1;
+  x.save();x.translate(cx,cy);x.scale(z,z);x.fillStyle="rgba(250,248,245,.9)";const hr=r*.14;
+  x.beginPath();x.arc(0,-hr*.3,hr,0,7);x.fill();x.beginPath();x.moveTo(-hr*2.1,hr*3.2);x.bezierCurveTo(-hr*2.1,hr*.9,hr*2.1,hr*.9,hr*2.1,hr*3.2);x.fill();
+  if(idx>=0){x.fillStyle=hi;x.beginPath();x.arc(0,-hr*.3,hr*.92,Math.PI*1.05,Math.PI*1.95);x.fill()}
+  if(a&&a.img&&a.img.complete&&a.img.width){const R=hr*1.5;x.save();x.beginPath();x.arc(0,-hr*.3,R,0,7);x.clip();const sc=Math.max(2*R/a.img.width,2*R/a.img.height);x.drawImage(a.img,-a.img.width*sc/2,-hr*.3-a.img.height*sc/2,a.img.width*sc,a.img.height*sc);x.restore();x.strokeStyle=hi;x.lineWidth=Math.max(3,hr*.08);x.beginPath();x.arc(0,-hr*.3,R,0,7);x.stroke()}x.restore();
+  x.fillStyle=hi;const fs=Math.round(Math.max(13,r*.045));x.font=`800 ${fs}px Inter,sans-serif`;x.textAlign="center";const lab=c.speaker.toUpperCase()+(c.emotion?` · ${c.emotion.toUpperCase()}`:"");
+  const lw=x.measureText(lab).width+fs*1.6;const ly=cy+r*.5;x.beginPath();x.roundRect(cx-lw/2,ly-fs*1.1,lw,fs*1.7,fs*.85);x.fill();x.fillStyle="#1C1917";x.fillText(lab,cx,ly+fs*.2);
+  const sh=x.createLinearGradient(0,H*.6,0,H);sh.addColorStop(0,"rgba(0,0,0,0)");sh.addColorStop(1,"rgba(0,0,0,.92)");x.fillStyle=sh;x.fillRect(0,H*.6,W,H*.4);
+  const ts=Math.round(Math.max(14,W*(S.fmt==="16:9"?.028:.045)));x.font=`700 ${ts}px Inter,sans-serif`;x.fillStyle="#fff";const lines=[];let ln="";
+  for(const w of c.dialogue.split(/\s+/)){const t=ln?ln+" "+w:w;if(x.measureText(t).width>W*.86&&ln){lines.push(ln);ln=w}else ln=t}if(ln)lines.push(ln);
+  const lh=ts*1.3,by=H-Math.max(40,H*.07)-(lines.length-1)*lh;lines.forEach((l,k)=>x.fillText(l,W/2,by+k*lh))}
+function loop(){const cv=$("cv"),st=$("stage");const d=Math.min(devicePixelRatio||1,2);const W=Math.round(st.clientWidth*d),H=Math.round(st.clientHeight*d);
+  if(W>0&&H>0){if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}const sc=S.story&&S.story.scenes;const c=sc&&sc.length?sc[S.cur]:null;
+    const pr=S.playing&&S.t0?Math.min(1,(performance.now()-S.t0)/(S.sec*1000)):0;draw(cv.getContext("2d"),W,H,c,S.cur,pr);
+    $("barFill").style.width=c?((S.cur+(S.playing?pr:1))/sc.length*100)+"%":"0"}requestAnimationFrame(loop)}
+
+async function exportPreview(){if(!S.story||!S.story.scenes.length){toast("Gere as falas antes de baixar.","err");return}
+  const [W,H]=S.fmt==="16:9"?[1280,720]:S.fmt==="1:1"?[960,960]:[720,1280];const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
+  if(!cv.captureStream||typeof MediaRecorder==="undefined"){toast("Este navegador não exporta vídeo.","err");return}
+  if(!S.dl){toast("Download não disponível nesta visualização.","err");return}
+  stopAll();prog(true,`Gravando prévia ${S.fmt}…`,"Cerca de 3s por cena, sem áudio");
+  try{const mime=MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm";const rec=new MediaRecorder(cv.captureStream(30),{mimeType:mime});const ch=[];
+    rec.ondataavailable=e=>e.data.size&&ch.push(e.data);const done=new Promise(r=>rec.onstop=()=>r(new Blob(ch,{type:"video/webm"})));rec.start();
+    for(let i=0;i<S.story.scenes.length;i++){for(let q=0;q<90;q++){draw(x,W,H,S.story.scenes[i],i,q/90);await new Promise(r=>setTimeout(r,33))}}
+    rec.stop();const blob=await done;await S.dl.save({filename:`${S.story.title.replace(/[^\w\u00C0-\u00FA]+/g,"_")}_${S.fmt.replace(":","x")}.webm`,data:blob});toast("Prévia salva!","ok")}
+  catch(e){toast("Não foi possível salvar a prévia"+(e&&e.code?` (${e.code})`:""),"err")}finally{prog(false)}}
+
+/* ---------- VIDEOAPI via conector ---------- */
+function mcpMsg(e){const c=e&&e.code;return c==="server_not_connected"?"Conector da VIDEOAPI não encontrado. Adicione em claude.ai → Configurações → Conectores.":c==="needs_reauth"?"Reconecte a VIDEOAPI em claude.ai → Configurações → Conectores.":c==="not_in_manifest"||c==="approval_required"?"É preciso permitir a VIDEOAPI para este app (menu Permissões do artefato).":c==="tool_error"?"A VIDEOAPI recusou: "+String(e.message||"").slice(0,160):"Falha ao falar com a VIDEOAPI"+(c?` (${c})`:"")+"."}
+async function call(tool,input){if(!S.mcp)throw{code:"not_granted"};const r=await S.mcp.callTool(SERVER,tool,input,{cache:false});return tryParse(r.payload)}
+async function balance(){try{const b=await call("get_balance",{});const box=$("balBox");box.style.display="flex";box.textContent=`Saldo: ${b.balance} créditos · cobre ${b.remaining_videos} vídeos (${b.price_per_video} créd. cada)`+(b.free_videos?` · ${b.free_videos} grátis`:"");return b}
+  catch(e){toast(mcpMsg(e),"err");return null}}
+function figurino(a){const ap=String(a.appearance||"");const m=ap.match(/\b(usa|veste|vestindo|usando|com roupa)\b\s+([^.;]+)/i);return(m?m[2]:ap).trim().slice(0,170)}
+function blockPrompt(b,bi,fix){const sc=S.story.scenes.slice(b.start,b.start+b.n);const elenco=S.cast.map(c=>`- ${c.name} (${c.role}): ${c.appearance}`).join("\n");
+  const U=b.n>1?"BLOCO":"CENA",u=b.n>1?"do bloco":"da cena";const head=(bi===0?`NOVELA BRASILEIRA REALISTA (qualidade de cinema 4K, atuação emocional natural, iluminação dramática, diálogos falados em português do Brasil). Este é o ${U} 1 da novela.`:`MESMA NOVELA, ${U} ${bi+1}: continuação direta ${u} anterior, com exatamente os mesmos atores, rostos, penteados, figurinos e iluminação.`)+(b.n>1?" Mostre as cenas na ordem, uma depois da outra, cada personagem falando só no seu tempo.":"")+(fix?`\nREFAÇA ${b.n>1?"ESTE BLOCO":"ESTA CENA"} corrigindo o seguinte problema da versão anterior: ${fix}`:"");
+  const fmtTxt=S.fmt==="9:16"?"Vertical video":S.fmt==="1:1"?"Square video":"Horizontal video";
+  const q=b.dur/sc.length;const tm=k=>`[${Math.round(k*q)}s–${Math.round(k*q+q)}s]`;
+  const onScreen=c=>{const names=S.cast.filter(a=>a.name===c.speaker||new RegExp("\\b"+a.name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i").test(c.action+" "+c.visual));return names.map(a=>`${a.name} = ${figurino(a)}`).join("; ")};
+  const regras="REGRAS: 1) Cada personagem usa EXATAMENTE o mesmo figurino do elenco em todas as cenas, sem trocar peça, cor ou acessório. 2) Cada personagem fala SOMENTE a sua fala, palavra por palavra, com a boca sincronizada, em português do Brasil, sem narração e sem falas extras. 3) Mesmo cenário e iluminação contínuos entre as cenas.";
+  let roteiro=sc.map((c,k)=>`${tm(k)} Cena ${c.n} (${c.emotion}) — fala de ${c.speaker}. Em cena: ${onScreen(c)}. Ação: ${c.action} Fala de ${c.speaker} (português do Brasil): "${c.dialogue}" (${fmtTxt}, ${c.visual})`).join("\n");
+  let p=`${head}\n${regras}\nELENCO FIXO (NÃO ALTERAR APARÊNCIA NEM FIGURINO):\n${elenco}\n\nROTEIRO ${b.n>1?"DESTE BLOCO":"DESTA CENA"} (${b.dur} SEGUNDOS):\n${roteiro}`;
+  if(p.length>4900){roteiro=sc.map((c,k)=>`${tm(k)} ${c.speaker} (${figurino(actor(c.speaker)||{appearance:""})}): ${c.action} Fala: "${c.dialogue}"`).join("\n");p=`${head}\n${regras}\nELENCO FIXO:\n${elenco}\n\nROTEIRO (${b.dur}s):\n${roteiro}`.slice(0,4990)}
+  return p}
+async function waitJob(id,label){for(let k=0;k<12;k++){prog(true,label,`Renderizando… ${k?`(${k*2} min)`:"pode levar até 7 min"}`);let j;
+    try{j=await call("wait_for_video",{id,timeout_seconds:110})}catch(e){if(e&&(e.code==="server_unavailable"||e.code==="upstream_error")){try{j=await call("get_video",{id})}catch(_){continue}}else throw e}
+    if(j&&j.status==="done")return j;if(j&&j.status==="failed")throw{code:"tool_error",message:(j.error||"falhou")+" (créditos devolvidos)"}}
+  throw{code:"timeout",message:"Ainda gerando. Veja depois no Histórico."}}
+function rvid(c,i){const j=c.job||{};const u=j.preview||j.url;if(S.noRemote||j.status!=="done"||!/^https:/.test(u||""))return"";return`<video controls playsinline preload="metadata" data-rv="${i}" src="${esc(u)}"></video>`}
+function vbox(c,i){if(S.motor!=="videoapi"&&!c.job&&!c.file)return"";const j=c.job||{};let h=`<div class="vbox">${per()===3?`<b class="vtit">🎬 Vídeo do ${uName(i)}</b>`:""}<div class="vrow">`;
+  const st=c.ok===true?'<span class="vst ok">✓ Aprovada</span>':c.ok===false?'<span class="vst bad">✗ Com erro</span>':j.status==="run"?'<span class="vst run">⏳ Gerando…</span>':j.status==="done"?'<span class="vst">Pronta para revisar</span>':j.status==="fail"?'<span class="vst bad">Falhou (créditos devolvidos)</span>':'<span class="vst">Vídeo ainda não gerado</span>';
+  h+=st;if(j.status==="done"&&/^https:/.test(j.url||""))h+=`<a class="ghost" href="${esc(j.url)}" target="_blank" rel="noopener">⬇ Baixar MP4</a>`;
+  if(j.status==="done"||c.file)h+=`<label class="ghost filebtn">📂 ${c.file?"Trocar vídeo":"Carregar o MP4 baixado"}<input type="file" accept="video/*" data-sf="${i}" hidden></label>`;
+  if(j.status!=="run")h+=`<button class="ghost" data-a="gen-one" data-i="${i}">🎬 ${j.status==="done"?"Gerar de novo":per()===3?"Gerar este bloco":"Gerar esta cena"} (100 créd.)</button>`;
+  h+=`</div>`;
+  if(!c.file)h+=rvid(c,i);
+  if(c.file){h+=`<video controls playsinline preload="metadata" src="${c.file}#t=${c.s||0},${c.e||""}"></video><div class="trim">Usar de <input type="number" min="0" step="0.5" value="${c.s||0}" data-ts="${i}"> até <input type="number" min="0" step="0.5" value="${c.e||""}" data-te="${i}"> segundos</div>`}
+  if(j.status==="done"||c.file){h+=`<div class="vrow"><button class="okbtn${c.ok===true?" on":""}" data-a="mark-ok" data-i="${i}">✓ Está OK</button><button class="badbtn${c.ok===false?" on":""}" data-a="mark-bad" data-i="${i}">✗ Tem erro</button></div>`;
+    if(c.ok===false)h+=`<textarea rows="2" data-sn="${i}" placeholder="O que está errado? Ex.: a Lúcia apareceu de casaco; a fala saiu cortada">${esc(c.note||"")}</textarea><button class="btn" style="margin-top:0" data-a="redo" data-i="${i}">Refazer ${per()===3?"este bloco":"esta cena"} com a correção (100 créd.)</button>`}
+  return h+`</div>`}
+async function genScene(i,fix){i=lead(i);const sc=S.story.scenes[i];const p=plan(S.story.scenes.length);const m=uLen(i);const b={dur:m*S.sec,n:m,start:i};const bi=i/per();const lbl=`Gerando ${uName(i)}, ${bi+1} de ${p.blocks.length}…`;
+  sc.job={status:"run"};sc.ok=null;renderScenes();prog(true,lbl,m>1?"Cada vídeo de 60s leva uns 3 a 7 minutos":"Cada cena leva uns 2 a 4 minutos");
+  try{const job=await call("create_video",{prompt:blockPrompt(b,bi,fix),duration_seconds:b.dur,aspect_ratio:S.fmt,conversation_id:S.story.convo});
+    const id=job&&(job.id||job.job_id);if(!id)throw{code:"tool_error",message:"resposta sem id"};sc.job={status:"run",id};S.story.jobs=(S.story.jobs||[]).concat(id);saveHist("VIDEOAPI",p,S.story.jobs);
+    const done=await waitJob(id,lbl);sc.job={status:"done",id,url:done.download_url||done.url,preview:done.preview_url||done.url,local:done.local};renderScenes();
+    tryAutoLoad(i);return true}
+  catch(e){sc.job={status:e&&e.code==="timeout"?"run":"fail",id:sc.job&&sc.job.id};renderScenes();toast(`${uName(i,1)}: `+(e&&e.code==="timeout"?e.message:mcpMsg(e)),"err");return false}}
+async function tryAutoLoad(i){const sc=S.story.scenes[i];const id=sc.job&&sc.job.id;try{const r=await fetch(sc.job.local||sc.job.preview||sc.job.url);if(!r.ok)return;const bl=await r.blob();if(!/video/.test(bl.type))return;setSceneFile(i,bl);if(sc.job.local)sc.srvId=id}catch(e){}}
+function setSceneFile(i,blob){const sc=S.story.scenes[i];sc.srvId=null;if(sc.file)URL.revokeObjectURL(sc.file);sc.file=URL.createObjectURL(blob);sc.s=0;sc.e="";
+  const v=document.createElement("video");v.preload="metadata";v.onloadedmetadata=()=>{sc.dur=v.duration;sc.e=Math.round(v.duration*2)/2;renderScenes()};v.src=sc.file;renderScenes()}
+async function genVideoApi(){const todo=units().filter(i=>{const c=S.story.scenes[i];return!(c.job&&c.job.status==="done")});
+  if(!todo.length){toast("Tudo já tem vídeo. Use “Gerar de novo” onde quiser refazer.");return}
+  S.stopGen=false;if(window.ESTUDIO_SERVIDOR){const ps=[];for(const i of todo){if(S.stopGen)break;ps.push(genScene(i));await new Promise(r=>setTimeout(r,4000))}await Promise.all(ps);return}for(const i of todo){if(S.stopGen)break;const ok=await genScene(i);if(!ok&&!confirmContinue())break}}
+function confirmContinue(){return false}
+function renderVids(){$("vids").innerHTML=S.videos.map((v,i)=>`<div class="vid"><span>Bloco ${v.block} · ${v.dur}s</span><span><a href="#" data-a="pv" data-i="${i}">Assistir</a> · <a href="${esc(/^https:/.test(v.url)?v.url:"#")}" target="_blank" rel="noopener">Baixar MP4</a></span></div>`).join("")}
+function playVideo(i){const v=S.videos[i];if(!v)return;stopAll();const el=$("vid");el.hidden=false;el.src=/^https:/.test(v.preview)?v.preview:"";
+  el.onerror=()=>{el.hidden=true;toast("O vídeo não abre aqui dentro; use “Baixar MP4”.","err")};el.onended=()=>playVideo(i+1);el.play().catch(()=>{})}
+
+async function generate(){if(!S.story||!S.story.scenes.length)return;if(S.story.scenes.some(c=>!c.dialogue.trim())){toast("Há uma fala vazia. Preencha antes de gerar.","err");return}
+  if(S.busy)return;const p=plan();const btn=$("genBtn");const todoN=S.motor==="videoapi"?units().filter(i=>{const c=S.story.scenes[i];return!(c.job&&c.job.status==="done")}).length:0;p.credits=todoN*100;const un=per()===3?["vídeo de 60s","vídeos de 60s"]:["cena","cenas"];
+  if(S.motor==="videoapi"&&Date.now()-S.confirmAt>8000){S.confirmAt=Date.now();btn.classList.add("confirm");btn.textContent=`Confirmar: gerar ${todoN} ${un[todoN>1?1:0]} = ${p.credits} créditos`;setTimeout(()=>{btn.classList.remove("confirm");btn.textContent="Gerar todas as cenas"},8000);return}
+  S.confirmAt=0;btn.classList.remove("confirm");btn.textContent="Gerar todas as cenas";S.busy=true;btn.disabled=true;stopAll();prog(true,"Preparando…","Conferindo o saldo");
+  try{if(S.motor==="videoapi"){const b=await balance();if(!b)return;if(b.balance<p.credits&&!b.free_videos){toast(`Saldo insuficiente: ${b.balance} créditos, precisa de ${p.credits}.`,"err");return}
+      await genVideoApi();toast(per()===3?"Blocos gerados! Revise cada um: ✓ se está bom, ✗ se tem erro.":"Cenas geradas! Revise cada uma: ✓ se está boa, ✗ se tem erro.","ok")}
+    else{$("vid").hidden=true;saveHist("Modo Grátis",p,[]);toast("Prévia montada! Dê Play para ver com as vozes.","ok");playFrom(0)}}
+  catch(e){toast(e&&e.code==="timeout"?e.message:mcpMsg(e),"err")}finally{prog(false);S.busy=false;btn.disabled=false}}
+
+async function oneScene(i,isRedo){if(S.busy)return;if(S.motor!=="videoapi"){toast("Escolha VIDEOAPI em “Motor” para gerar vídeo.","err");return}
+  i=lead(i);const c=S.story.scenes[i];const fix=isRedo?(c.note||"").trim():"";if(isRedo&&!fix){toast("Escreva o que está errado antes de refazer.","err");return}
+  const key="one"+i;if(S.confirmKey!==key||Date.now()-S.confirmAt>8000){S.confirmKey=key;S.confirmAt=Date.now();toast(`Clique de novo em até 8s para confirmar: ${uName(i)} = 100 créditos.`);return}
+  S.confirmKey="";S.busy=true;try{const b=await balance();if(!b)return;if(b.balance<100&&!b.free_videos){toast(`Saldo insuficiente: ${b.balance} créditos.`,"err");return}
+    if(await genScene(i,fix))toast(`${uName(i,1)} pronto! Revise e marque ✓ ou ✗.`,"ok")}finally{prog(false);S.busy=false}}
+function renderResults(){const box=$("resList");if(!box)return;const sc=S.story&&S.story.scenes||[];
+  if(!sc.length){box.innerHTML='<p class="note">As cenas aparecem aqui assim que você gerar as falas. Cada vídeo gerado aparece na sua cena.</p>';$("resSum").textContent="";$("joinBtn2").hidden=true;return}
+  const U=units();const okN=U.filter(i=>sc[i].ok===true).length,vid=U.filter(i=>sc[i].file).length;$("resSum").textContent=`${okN} de ${U.length} aprovad${per()===3?"os":"as"}`;$("joinBtn2").hidden=!vid;
+  box.innerHTML=U.map(i=>{const c=sc[i];const j=c.job||{};const st=c.ok===true?'<span class="vst ok">✓ OK</span>':c.ok===false?'<span class="vst bad">✗ Refazer</span>':j.status==="run"?'<span class="vst run">⏳ Gerando…</span>':j.status==="done"?'<span class="vst">Revisar</span>':j.status==="fail"?'<span class="vst bad">Falhou</span>':'<span class="vst">Não gerada</span>';
+    const rv=!c.file&&rvid(c,i);const body=c.file?`<video playsinline controls preload="metadata" src="${c.file}#t=${c.s||0},${c.e||""}"></video>`:rv?rv:`<div class="rempty">${j.status==="run"?'<div class="spin"></div>':""}${j.status==="run"?"Gerando o vídeo…":j.status==="done"?(per()===3?"Baixe e carregue o MP4 no bloco":"Baixe e carregue o MP4 na cena"):"Sem vídeo ainda"}</div>`;
+    return`<div class="ritem" data-goscene="${i}"><div class="rh"><span>${per()===3?esc(uName(i,1)):`Cena ${i+1} · ${esc(c.speaker)}`}</span>${st}</div>${body}</div>`}).join("")}
+function joinInfo(){renderResults();const el=$("joinInfo");if(!el||!S.story)return;const sc=(S.story.scenes||[]);const U=units().map(i=>sc[i]);const use=U.filter(c=>c.file&&c.ok!==false);const miss=U.filter(c=>!c.file).length;const nm=per()===3?"blocos":"cenas";
+  el.textContent=sc.length?`${use.length} de ${U.length} ${nm} prontos para juntar`+(miss?` · ${miss} sem vídeo carregado`:"")+(sc.some(c=>c.ok===false)?" · as marcadas com ✗ ficam de fora":""):"Gere as cenas primeiro.";}
+function previewPrompt(){if(!S.story||!S.story.scenes.length){toast("Gere as falas primeiro.","err");return}
+  const p=plan();$("promptSum").textContent=`${p.blocks.length} bloco${p.blocks.length>1?"s":""} · formato ${S.fmt} · ${p.credits} créditos quando você clicar em Gerar vídeo (no Modo VIDEOAPI). Ver este texto não gasta nada.`;
+  const box=$("promptList");box.innerHTML="";p.blocks.forEach((b,i)=>{const h=document.createElement("b");h.textContent=`Bloco ${i+1} · ${b.dur}s · cenas ${b.start+1} a ${b.start+b.n}`;const pre=document.createElement("pre");pre.className="prompt";pre.textContent=blockPrompt(b,i);box.append(h,pre)});
+  $("mPrompt").classList.add("on")}
+
+async function serverJoin(){if(!window.ESTUDIO_SERVIDOR||!S.story)return false;const U=units().map(i=>S.story.scenes[i]).filter(c=>c.file&&c.ok!==false);if(!U.length||U.some(c=>!c.srvId))return false;
+  if(S.busy)return true;S.busy=true;stopAll();prog(true,`Juntando ${U.length} vídeo${U.length>1?"s":""} no servidor…`,`Formato ${S.out}. Leva uns segundos por minuto de vídeo.`);
+  try{const r=await fetch("api/juntar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({formato:S.out,titulo:S.story.title,clips:U.map(c=>({id:c.srvId,url:c.job&&c.job.url,s:+c.s||0,e:+c.e||0}))})});
+    if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.message||"erro")}
+    const blob=await r.blob();const name=`${(S.story.title||"novela").replace(/[^\w\u00C0-\u00FA]+/g,"_")}_${S.out.replace(":","x")}.mp4`;
+    await keepVideo({title:S.story.title||"Vídeo",fmt:S.out,name,blob});await S.dl.save({filename:name,data:blob});toast(`Vídeo ${S.out} pronto e guardado no Histórico!`,"ok")}
+  catch(e){toast("Não consegui juntar: "+(e.message||"erro"),"err")}finally{prog(false);S.busy=false}return true}
+async function exportJoin(list){if(!list&&await serverJoin())return;const clips=list||(S.story?S.story.scenes.filter(c=>c.file&&c.ok!==false).map(c=>({url:c.file,s:+c.s||0,e:+c.e||0})):[]);
+  if(!clips.length){toast("Nenhuma cena com vídeo carregado ainda.","err");return}
+  if(!S.dl){toast("Download não disponível nesta visualização.","err");return}
+  if(typeof MediaRecorder==="undefined"){toast("Este navegador não grava vídeo. Use o Chrome no computador.","err");return}
+  if(S.busy)return;S.busy=true;stopAll();const [W,H]=S.out==="16:9"?[1920,1080]:S.out==="1:1"?[1080,1080]:[1080,1920];
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");const sm=document.createElement("canvas");sm.width=48;sm.height=Math.round(48*H/W);const sx=sm.getContext("2d");
+  const v=document.createElement("video");v.playsInline=true;v.preload="auto";
+  let ac,stream;try{ac=new AudioContext();const src=ac.createMediaElementSource(v);const dest=ac.createMediaStreamDestination();src.connect(dest);stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()])}catch(e){stream=cv.captureStream(30)}
+  const types=['video/mp4;codecs="avc1.42E01E,mp4a.40.2"',"video/mp4","video/webm;codecs=vp9,opus","video/webm"];const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||"video/webm";const ext=/mp4/.test(mime)?"mp4":"webm";
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:8e6});const ch=[];rec.ondataavailable=e=>e.data.size&&ch.push(e.data);const done=new Promise(r=>rec.onstop=()=>r(new Blob(ch,{type:mime.split(";")[0]})));
+  const draw=()=>{const vw=v.videoWidth,vh=v.videoHeight;if(!vw)return;const cover=Math.max(W/vw,H/vh),fit=Math.min(W/vw,H/vh);
+    if(S.fill==="crop"){x.drawImage(v,(W-vw*cover)/2,(H-vh*cover)/2,vw*cover,vh*cover);return}
+    const sc2=Math.max(sm.width/vw,sm.height/vh);sx.drawImage(v,(sm.width-vw*sc2)/2,(sm.height-vh*sc2)/2,vw*sc2,vh*sc2);x.imageSmoothingEnabled=true;x.filter="brightness(.55)";x.drawImage(sm,0,0,W,H);x.filter="none";
+    x.drawImage(v,(W-vw*fit)/2,(H-vh*fit)/2,vw*fit,vh*fit)};
+  const once=(el,ev,ms=8000)=>new Promise(r=>{el.addEventListener(ev,r,{once:true});setTimeout(r,ms)});
+  try{if(ac&&ac.state==="suspended")await ac.resume();x.fillStyle="#000";x.fillRect(0,0,W,H);rec.start(500);
+    for(let k=0;k<clips.length;k++){const c=clips[k];prog(true,`Juntando: cena ${k+1} de ${clips.length}`,`Gravando em ${S.out}. Deixe esta aba aberta.`);
+      const meta=once(v,"loadeddata");v.src=c.url;v.load();await meta;const end=c.e&&c.e>c.s?Math.min(c.e,v.duration||1e9):(v.duration||1e9);
+      if((c.s||0)>0.05){const sk=once(v,"seeked",4000);v.currentTime=c.s;await sk}
+      try{await v.play()}catch(e){}
+      await new Promise(res=>{let last=-1,stall=0;const iv=setInterval(()=>{draw();if(v.ended||v.currentTime>=end-0.03){clearInterval(iv);v.pause();res();return}
+        if(v.currentTime===last){if(++stall>150){clearInterval(iv);v.pause();res()}}else{stall=0;last=v.currentTime}},33)})}
+    rec.stop();const blob=await done;const name=`${(S.story&&S.story.title||"novela").replace(/[^\w\u00C0-\u00FA]+/g,"_")}_${S.out.replace(":","x")}.${ext}`;
+    await keepVideo({title:(S.story&&S.story.title)||"Vídeo",fmt:S.out,name,blob});
+    try{await S.dl.save({filename:name,data:blob});toast(`Vídeo ${S.out} pronto e guardado no Histórico!`,"ok")}catch(e){toast("Vídeo guardado no Histórico. O download foi cancelado; baixe de lá quando quiser.")}}
+  catch(e){try{rec.state!=="inactive"&&rec.stop()}catch(_){}toast("Não consegui juntar: "+(e&&e.code||e&&e.message||"erro"),"err")}
+  finally{prog(false);S.busy=false;try{ac&&ac.close()}catch(e){}}}
+
+/* ---------- Histórico ---------- */
+function saveHist(motor,p,ids){const key=S.story.convo;let h=S.hist.find(x=>x.key===key&&x.motor===motor);
+  if(!h){h={key,motor,title:S.story.title,secs:p.total,fmt:S.fmt,when:new Date().toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}),ids:[],credits:0};S.hist.unshift(h)}
+  h.ids=ids.slice();h.credits=motor==="VIDEOAPI"?ids.length*100:0;S.hist=S.hist.slice(0,30);store.set("sn_hist",S.hist);refreshHeader()}
+/* ---- vídeos guardados (IndexedDB, só neste navegador) ---- */
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open("studionovela",1);r.onupgradeneeded=()=>r.result.createObjectStore("videos",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function idbDo(mode,fn){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction("videos",mode);const st=tx.objectStore("videos");const r=fn(st);tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)})}
+async function keepVideo(v){try{await idbDo("readwrite",st=>st.put({id:"v"+Date.now(),when:new Date().toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}),...v}))}catch(e){}}
+async function listVideos(){try{return(await idbDo("readonly",st=>st.getAll()))||[]}catch(e){return null}}
+async function renderSaved(){const box=$("savedList");const vs=await listVideos();
+  if(vs===null){box.innerHTML='<p class="note">Este navegador não permite guardar vídeos aqui.</p>';return}
+  if(!vs.length){box.innerHTML='<p class="note">Nenhum vídeo guardado ainda. Quando você juntar as cenas, o vídeo final aparece aqui.</p>';return}
+  box.innerHTML=vs.sort((a,b)=>b.id.localeCompare(a.id)).map(v=>`<div class="hrow"><b>${esc(v.title)} · ${esc(v.fmt)}</b>${esc(v.when)} · ${(v.blob.size/1048576).toFixed(1)} MB
+    <div class="vrow" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="ghost" data-a="sv-dl" data-id="${v.id}">⬇ Baixar</button>${["9:16","16:9","1:1"].filter(f=>f!==v.fmt).map(f=>`<button class="ghost" data-a="sv-rs" data-id="${v.id}" data-f="${f}">↔ Fazer em ${f}</button>`).join("")}<button class="ghost" data-a="sv-rm" data-id="${v.id}">🗑</button></div></div>`).join("")}
+async function savedAct(a,id,f){const vs=await listVideos()||[];const v=vs.find(x=>x.id===id);if(!v)return;
+  if(a==="dl"){if(!S.dl){toast("Download não disponível aqui.","err");return}try{await S.dl.save({filename:v.name,data:v.blob})}catch(e){}return}
+  if(a==="rm"){if(S.rmKey!==id){S.rmKey=id;toast("Clique de novo no 🗑 para apagar este vídeo.");return}S.rmKey="";await idbDo("readwrite",st=>st.delete(id));renderSaved();return}
+  if(a==="rs"){$("mHist").classList.remove("on");const prevOut=S.out;S.out=f;const t=S.story;S.story={title:v.title,scenes:[]};
+    try{await exportJoin([{url:URL.createObjectURL(v.blob),s:0,e:0}])}finally{S.story=t;S.out=prevOut}}}
+function renderHist(){renderSaved();const tot=S.hist.reduce((a,h)=>a+(h.credits||0),0);$("histSum").textContent=`${S.hist.length} produções · ${tot} créditos usados`;
+  $("histList").innerHTML=S.hist.length?S.hist.map((h,i)=>`<div class="hrow"><b>${esc(h.title)}</b>${esc(h.motor)} · ${h.secs}s · ${esc(h.fmt)} · ${esc(h.when)} · ${h.credits} créd.<div style="margin-top:4px">${h.ids.map((id,k)=>`<a href="#" data-a="chk" data-h="${i}" data-k="${k}">Bloco ${k+1}: ver status/baixar</a>`).join("")}</div></div>`).join(""):`<p class="note">Nenhuma produção ainda.</p>`}
+async function checkJob(hi,k){const id=S.hist[hi]&&S.hist[hi].ids[k];if(!id)return;try{const j=await call("get_video",{id});
+  if(j.status==="done"){S.videos=[{id,block:k+1,url:j.download_url||j.url,preview:j.preview_url||j.url,dur:j.duration_seconds||""}];renderVids();$("mHist").classList.remove("on");playVideo(0);toast(j.expired?"Este vídeo expirou na VIDEOAPI.":"Vídeo carregado no monitor.",j.expired?"err":"ok")}
+  else toast(`Status: ${j.status}${j.error?" · "+j.error:""}`)}catch(e){toast(mcpMsg(e),"err")}}
+
+/* ---------- Eventos ---------- */
+document.addEventListener("error",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.rv!==undefined&&!S.noRemote){S.noRemote=true;if(S.story&&S.story.scenes.length)renderScenes()}},true);
+document.addEventListener("click",e=>{if(e.target.closest("video"))return;const gs=e.target.closest("[data-goscene]");if(gs){const el=document.querySelector(`.scene[data-sc="${gs.dataset.goscene}"]`);el&&el.scrollIntoView({behavior:"smooth",block:"center"});return}
+  const t=e.target.closest("[data-a],[data-out],[data-fill],[data-mode],[data-sec],#durPills [data-n],[data-fmt],[data-rs],[data-style],[data-motor],[data-go],#seek");if(!t)return;
+  if(t.dataset.go){const el=SEC[t.dataset.go]();if(el&&!el.hidden)go(el);else toast("Termine o passo anterior primeiro.");return}
+  if(t.dataset.mode){setMode(t.dataset.mode);return}
+  if(t.dataset.out){S.out=t.dataset.out;document.querySelectorAll("#outPills .pill").forEach(b=>b.classList.toggle("on",b===t));return}
+  if(t.dataset.fill){S.fill=t.dataset.fill;document.querySelectorAll("#fillPills .pill").forEach(b=>b.classList.toggle("on",b===t));return}
+  if(t.dataset.sec){const old=per();S.sec=+t.dataset.sec;S.per=+t.dataset.per||1;store.set("sn_sec2",S.sec);store.set("sn_per",S.per);if(S.story&&S.story.scenes.length&&old!==per())S.story.scenes.forEach(c=>{c.job=null;c.file=null;c.ok=null});refreshHeader();if(S.story&&S.story.scenes.length)renderScenes();if(S.story&&S.story.scenes.length)toast("Gere as falas de novo para usar o novo ritmo.");return}
+  if(t.dataset.n&&t.closest("#durPills")){S.n=+t.dataset.n;refreshHeader();return}
+  if(t.dataset.fmt){setFmt(t.dataset.fmt);return}
+  if(t.dataset.rs){setFmt(t.dataset.rs);return}
+  if(t.dataset.style){S.style=t.dataset.style;document.querySelectorAll("#stylePills .pill").forEach(b=>b.classList.toggle("on",b===t));return}
+  if(t.dataset.motor){S.motor=t.dataset.motor;store.set("sn_motor",S.motor);refreshHeader();if(S.motor==="videoapi")balance();return}
+  if(t.id==="seek"){if(!S.story||!S.story.scenes.length)return;const r=t.getBoundingClientRect();const i=Math.floor((e.clientX-r.left)/r.width*S.story.scenes.length);S.playing?playFrom(i):showScene(i);return}
+  const a=t.dataset.a;if(t.tagName==="A")e.preventDefault();
+  ({write:()=>S.mode==="pronta"?usePasted():writeStory(),viral,script:buildScript,gen:generate,export:exportPreview,balance,
+    "play-all":()=>playFrom(0),"play-one":()=>playFrom(+t.dataset.i,true),stop:stopAll,
+    toggle:()=>{if(!$("vid").hidden&&$("vid").src){const v=$("vid");v.paused?v.play().catch(()=>{}):v.pause();return}S.playing?stopAll():playFrom(S.cur)},
+    restart:()=>{if(!$("vid").hidden&&S.videos.length){playVideo(0);return}playFrom(0)},
+    pv:()=>playVideo(+t.dataset.i),chk:()=>checkJob(+t.dataset.h,+t.dataset.k),
+    "home":()=>showView("home"),"open-novela":()=>showView("novela"),"open-motor":()=>{refreshHeader();$("mMotor").classList.add("on")},"open-hist":()=>{renderHist();$("mHist").classList.add("on")},
+    close:()=>document.querySelectorAll(".modal").forEach(m=>m.classList.remove("on")),
+    "add-actor":()=>{if(S.cast.length>=6)return;S.cast.push(blank(S.cast.length%2?"M":"F"));renderCast();const ins=document.querySelectorAll("[data-cn]");ins[ins.length-1]?.focus()},
+    "rm-actor":()=>{const i=+t.dataset.i;const c=S.cast[i];if(c&&c.name.trim()&&S.story&&S.story.scenes.some(x=>x.speaker===c.name)){S.story.scenes.forEach(x=>{if(x.speaker===c.name)x.speaker=(S.cast.find(o=>o!==c)||{name:""}).name})}S.cast.splice(i,1);if(!S.cast.length)S.cast.push(blank("F"));S.cast.forEach((c,k)=>c.voice=VOICES[k%4]);if(S.story)S.story.cast=S.cast;renderCast()},
+    "preview-prompt":previewPrompt,
+    "gen-one":()=>oneScene(+t.dataset.i),"redo":()=>oneScene(+t.dataset.i,true),
+    "mark-ok":()=>{const c=S.story.scenes[+t.dataset.i];c.ok=c.ok===true?null:true;renderScenes()},
+    "mark-bad":()=>{const c=S.story.scenes[+t.dataset.i];c.ok=c.ok===false?null:false;renderScenes()},
+    join:()=>exportJoin(),
+    "sv-dl":()=>savedAct("dl",t.dataset.id),"sv-rm":()=>savedAct("rm",t.dataset.id),"sv-rs":()=>savedAct("rs",t.dataset.id,t.dataset.f),
+    "clear-hist":()=>{S.hist=[];store.set("sn_hist",[]);renderHist();refreshHeader()}})[a]?.()});
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("on")}));
+document.addEventListener("input",e=>{const t=e.target;const d=t.dataset||{};
+  if(d.ca!=null){S.cast[+d.ca].appearance=t.value;return}
+  if(d.cr!=null){S.cast[+d.cr].role=t.value;return}
+  if(d.cn!=null){const c=S.cast[+d.cn];const old=c.name;c.name=t.value;if(S.story)S.story.scenes.forEach(s=>{if(old&&s.speaker===old)s.speaker=t.value});return}
+  if(!S.story)return;
+  if(d.sd!=null){S.story.scenes[+d.sd].dialogue=t.value}
+  else if(d.sn!=null){S.story.scenes[+d.sn].note=t.value}
+  else if(d.ts!=null){S.story.scenes[+d.ts].s=Math.max(0,+t.value||0)}
+  else if(d.te!=null){S.story.scenes[+d.te].e=+t.value||""}
+  else if(t.id==="titleIn"){S.story.title=t.value;$("storyTitle").textContent=t.value}});
+document.addEventListener("change",e=>{const t=e.target;const d=t.dataset||{};
+  if(d.cp!=null&&t.files&&t.files[0]){setPhoto(+d.cp,t.files[0]);t.value="";return}
+  if(d.sf!=null&&t.files&&t.files[0]){setSceneFile(+d.sf,t.files[0]);return}
+  if((d.ts!=null||d.te!=null)&&S.story)renderScenes();
+  if(d.cg!=null){S.cast[+d.cg].gender=t.value;renderCast();return}
+  if(d.cn!=null&&S.story&&S.story.scenes.length){renderScenes();return}
+  if(d.ss!=null&&S.story){S.story.scenes[+d.ss].speaker=t.value;renderScenes();showScene(+d.ss)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".modal").forEach(m=>m.classList.remove("on"))});
+
+function showView(v){document.body.dataset.view=v==="home"?"home":"tool";scrollTo({top:0})}
+showView("home");refreshHeader();setFmt("9:16");setStep(1);renderCast();renderResults();requestAnimationFrame(loop);
+const C=window.claude;
+if(C&&C.use){
+  C.use("sample").then(s=>{S.sample=s;const t=$("aiTag");t.textContent=s?"IA ativa":"Modo simples (sem IA)";t.classList.toggle("off",!s)});
+  C.use("tts").then(t=>{S.tts=t});C.use("mcp").then(m=>{S.mcp=m});C.use("downloads").then(d=>{S.dl=d});
+}else{$("aiTag").textContent="Modo simples (sem IA)"}
+}
+</script>

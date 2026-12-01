@@ -1,0 +1,46 @@
+# Estúdio Vídeos na sua VPS
+
+É o mesmo app (branco e rosa, mesmo menu e mesmo passo a passo), mas rodando no seu servidor.
+
+**O que fica melhor**
+- Os vídeos prontos vão sozinhos para o app. Você não precisa mais baixar e carregar o MP4.
+- Os blocos são pedidos todos de uma vez, sem esperar um terminar para pedir o próximo.
+- O vídeo final é juntado no servidor (ffmpeg) em segundos, sem gravar em tempo real no navegador.
+- As chaves ficam só no servidor, nunca na tela.
+- O app pede senha, para ninguém gastar seus créditos.
+
+## Antes de começar, você precisa de
+
+1. **Acesso à VPS**: o IP e a senha de root (no painel da Hostinger: VPS → Gerenciar → Acesso SSH).
+2. **Chave da IA (Claude)**: crie em https://console.anthropic.com → API Keys. É paga por uso.
+3. **Endereço e chave da VIDEOAPI**: o endereço é o mesmo do conector da VIDEOAPI no Claude
+   (claude.ai → Configurações → Conectores → VIDEOAPI). A chave é a do painel da VIDEOAPI.
+   Use uma chave nova: a que foi colada no chat antes deve ser trocada.
+
+## Instalação
+
+1. Envie a pasta `estudio-vps` para a VPS (por exemplo com FileZilla ou WinSCP, entrando com o IP, usuário `root` e a senha), dentro de `/root/`.
+2. Abra o terminal da VPS (no painel da Hostinger: **Terminal do navegador**) e digite:
+   ```
+   cd /root/estudio-vps
+   sudo bash instalar.sh
+   ```
+3. Na primeira vez ele cria o arquivo `.env` e para. Abra com `nano .env`, preencha a senha e as chaves,
+   salve (Ctrl+O, Enter, Ctrl+X) e rode de novo:
+   ```
+   sudo bash instalar.sh
+   ```
+4. Pronto. Abra `http://IP-DA-VPS:3000` e entre com o usuário e a senha do `.env`.
+   Se não abrir, libere a porta 3000 no firewall da VPS (painel da Hostinger → Firewall).
+
+**Com domínio (recomendado, abre com cadeado https):** aponte o domínio para o IP da VPS
+(registro A no DNS) e rode `sudo bash instalar.sh seudominio.com.br`.
+
+## Comandos úteis
+
+- Ver se está rodando: `pm2 status`
+- Ver erros: `pm2 logs estudio-videos`
+- Reiniciar depois de mudar o `.env`: `pm2 restart estudio-videos`
+
+Os vídeos ficam em `dados/` e são apagados sozinhos depois de 15 dias.
+Os vídeos finais também ficam no Histórico do app, no seu navegador.
