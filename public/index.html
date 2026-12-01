@@ -268,7 +268,7 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
       <button class="pill on" data-mode="tema">✨ Criar a partir de um tema</button><button class="pill" data-mode="pronta">📋 Já tenho a história pronta</button>
     </div>
     <textarea id="idea" rows="3" placeholder="Ex.: Kore, cadeirante, é humilhada pela sogra Leda na mansão, mas grava tudo e expõe a vilã diante do marido Orus."></textarea>
-    <p class="note" id="modeNote" hidden>Cole aqui a história inteira (do ChatGPT ou escrita por você). O app mantém o texto do jeito que está, calcula quantas cenas a história precisa e escolhe a duração que gasta menos crédito.</p>
+    <p class="note" id="modeNote" hidden>Cole aqui a história inteira (do ChatGPT ou escrita por você). O app mantém o texto do jeito que está, calcula quantas cenas a história precisa e escolhe a duração que gasta menos crédito.<br>Quer as falas prontas do ChatGPT? <button class="ghost" type="button" data-a="gptCopy" style="margin-top:6px">📋 Copiar pedido para o ChatGPT</button> Cole no ChatGPT, troque o tema, e cole a resposta aqui.</p>
     <div class="grid2">
       <div><span class="lbl">Duração</span><div class="pills" id="durPills">
         <button class="pill" data-n="3"></button><button class="pill on" data-n="4"></button><button class="pill" data-n="5"></button><button class="pill" data-n="6"></button><button class="pill" data-n="8"></button></div></div>
@@ -500,7 +500,33 @@ async function aiViral(idea){
   return (r&&r.text||"").trim()}
 
 /* ---------- Passo 1 ---------- */
-function needAI(){if(S.sample)return true;toast("A IA não está liberada. Abra o app no Claude e permita o uso da IA quando ele pedir.","err");return false}
+function needAI(){if(S.sample)return true;toast("A IA não está ligada. Use “Já tenho a história pronta” e cole as falas do ChatGPT.","err");return false}
+function gptPrompt(){const n=per()===3?6:6;return`Crie uma novela curta brasileira sobre este tema: [ESCREVA O TEMA AQUI]
+
+Regras:
+- ${n} cenas de ${S.sec} segundos (posso pedir mais cenas, sempre em múltiplos de 3).
+- Sem narrador: só os personagens falam. Cada fala responde a anterior, e dá para entender a história só pelas falas.
+- Cada fala tem de ${words()} palavras, frases curtas, números por extenso, sem aspas e sem o nome de quem fala na frente.
+- De 2 a 4 personagens. Cada um usa UMA roupa simples de cor forte, diferente dos outros, sem casaco.
+- No prompt visual (em inglês), chame os personagens só pelo nome, sem descrever roupa ou aparência.
+
+Responda EXATAMENTE neste formato, sem markdown e sem nada a mais:
+TÍTULO: título curto e chamativo
+ELENCO:
+Nome | F ou M | papel | aparência fixa (idade, rosto, cabelo, pele) e termina com: usa + roupa
+CENAS:
+1 | Nome de quem fala | emoção em 1 palavra | fala | ação visível, 1 frase | prompt visual em inglês`}
+async function copyText(t){try{if(navigator.clipboard&&isSecureContext){await navigator.clipboard.writeText(t);return true}}catch(e){}
+  const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();return ok}
+async function gptCopy(){const t=gptPrompt();if(await copyText(t))toast("Pedido copiado! Cole no ChatGPT, troque o tema e traga a resposta para cá.","ok");else{$("idea").value=t;toast("Copie o texto da caixa e cole no ChatGPT.")}}
+function useFalas(text){const T=text.replace(/\r/g,"");const sc=parseScenes(T,true);if(sc.length<2)return false;
+  const title=((T.match(/T[ÍI]TULO:\s*(.+)/i)||[])[1]||"Minha novela").replace(/\*/g,"").trim();
+  const ei=T.search(/ELENCO:/i),ci=T.search(/CENAS:/i);const elenco=ei<0?[]:T.slice(T.indexOf(":",ei)+1,ci>ei?ci:undefined).split("\n").map(l=>l.replace(/^\s*[-*•]\s*/,"").split("|").map(x=>x.trim())).filter(a=>a.length>=3&&a[0]&&!/^\d+$/.test(a[0])).map(a=>({name:a[0].replace(/\*/g,""),gender:a[1],role:a[2],appearance:a.slice(3).join(", ")}));
+  for(const c of sc)if(!elenco.some(e=>e.name.toLowerCase()===c.speaker.toLowerCase()))elenco.push({name:c.speaker,gender:"F",role:"",appearance:""});
+  stopAll();mergeCast(elenco);S.n=sc.length;S.need=sc.length*S.sec;refreshHeader();
+  S.story={title,fullText:T,cast:S.cast,convo:"novela_"+Date.now(),scenes:sc.map((c,i)=>({n:i+1,speaker:(actor(c.speaker)||{name:c.speaker}).name,emotion:c.emotion,dialogue:c.dialogue,action:c.action,visual:c.visual}))};
+  $("secStory").hidden=false;renderStory();$("castStory").innerHTML="";$("castStory").appendChild($("castBlock"));$("castHome").hidden=false;renderCast();$("secScenes").hidden=false;setStep(3);S.cur=0;renderScenes();showScene(0);go($("secScenes"));
+  const pl=plan(sc.length);toast(`Falas carregadas: ${sc.length} cenas (${pl.credits} créditos). Confira e gere o vídeo.`,"ok");if(S.cast.some(c=>!c.appearance.trim()))toast("Dica: preencha a aparência de cada personagem para o rosto não mudar entre os blocos.");return true}
 async function writeStory(){const idea=$("idea").value.trim();if(!idea){toast("Escreva primeiro o tema da história.","err");$("idea").focus();return}
   if(S.busy||!needAI())return;S.busy=true;stopAll();const p=plan();const prev=S.story;prog(true,"Escrevendo a história…","O texto aparece abaixo enquanto é escrito");
   $("secStory").hidden=false;$("secScenes").hidden=true;$("storyTitle").textContent="Escrevendo…";$("storyIn").value="";$("titleIn").value="";$("castStory").innerHTML=waitBox("O elenco aparece quando a história terminar…");$("castHome").hidden=true;setStep(2);go($("secStory"));
@@ -520,7 +546,7 @@ function mergeCast(ai){const mine=named();const out=mine.slice();
 function setMode(m){S.mode=m;document.querySelectorAll("#modePills .pill").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));const pr=m==="pronta";
   $("modeNote").hidden=!pr;$("idea").rows=pr?10:3;$("idea").placeholder=pr?"Cole a história completa aqui…":"Ex.: Kore, cadeirante, é humilhada pela sogra Leda na mansão, mas grava tudo e expõe a vilã diante do marido Orus.";
   $("writeBtn").textContent=pr?"Usar minha história":"Escrever a história";$("durPills").parentElement.hidden=pr;if(!pr){S.need=0;refreshHeader()}$("viralBtn").hidden=pr;$("stylePills").previousElementSibling.hidden=pr;$("stylePills").hidden=pr}
-async function usePasted(){const text=$("idea").value.trim();if(text.split(/\s+/).length<40){toast("Cole a história completa (pelo menos algumas frases).","err");$("idea").focus();return}
+async function usePasted(){const text=$("idea").value.trim();if(!S.busy&&useFalas(text))return;if(text.split(/\s+/).length<40){toast("Cole a história completa (pelo menos algumas frases).","err");$("idea").focus();return}
   if(S.busy||!needAI())return;S.busy=true;stopAll();const prev=S.story;prog(true,"Lendo a sua história…","Identificando título e personagens");
   $("secStory").hidden=false;$("secScenes").hidden=true;$("storyTitle").textContent="Lendo…";$("titleIn").value="";$("storyIn").value=text;$("castStory").innerHTML=waitBox("Encontrando os personagens da história…");$("castHome").hidden=true;setStep(2);go($("secStory"));
   let ok=false;
@@ -791,7 +817,7 @@ document.addEventListener("click",e=>{if(e.target.closest("video"))return;const 
   if(t.dataset.motor){S.motor=t.dataset.motor;store.set("sn_motor",S.motor);refreshHeader();if(S.motor==="videoapi")balance();return}
   if(t.id==="seek"){if(!S.story||!S.story.scenes.length)return;const r=t.getBoundingClientRect();const i=Math.floor((e.clientX-r.left)/r.width*S.story.scenes.length);S.playing?playFrom(i):showScene(i);return}
   const a=t.dataset.a;if(t.tagName==="A")e.preventDefault();
-  ({write:()=>S.mode==="pronta"?usePasted():writeStory(),viral,script:buildScript,gen:generate,export:exportPreview,balance,
+  ({write:()=>S.mode==="pronta"?usePasted():writeStory(),gptCopy,viral,script:buildScript,gen:generate,export:exportPreview,balance,
     "play-all":()=>playFrom(0),"play-one":()=>playFrom(+t.dataset.i,true),stop:stopAll,
     toggle:()=>{if(!$("vid").hidden&&$("vid").src){const v=$("vid");v.paused?v.play().catch(()=>{}):v.pause();return}S.playing?stopAll():playFrom(S.cur)},
     restart:()=>{if(!$("vid").hidden&&S.videos.length){playVideo(0);return}playFrom(0)},
@@ -831,7 +857,7 @@ function showView(v){document.body.dataset.view=v==="home"?"home":"tool";scrollT
 showView("home");refreshHeader();setFmt("9:16");setStep(1);renderCast();renderResults();requestAnimationFrame(loop);
 const C=window.claude;
 if(C&&C.use){
-  C.use("sample").then(s=>{S.sample=s;const t=$("aiTag");t.textContent=s?"IA ativa":"Modo simples (sem IA)";t.classList.toggle("off",!s)});
+  C.use("sample").then(s=>{S.sample=s;const t=$("aiTag");t.textContent=s?"IA ativa":"Use as falas do ChatGPT";t.classList.toggle("off",!s);if(!s)setMode("pronta")});
   C.use("tts").then(t=>{S.tts=t});C.use("mcp").then(m=>{S.mcp=m});C.use("downloads").then(d=>{S.dl=d});
 }else{$("aiTag").textContent="Modo simples (sem IA)"}
 }

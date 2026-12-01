@@ -47,14 +47,17 @@
   const downloads = {
     async save({ filename, data }) {
       const url = URL.createObjectURL(data); const a = document.createElement("a");
-      a.href = url; a.download = filename || "video.mp4"; document.body.appendChild(a); a.click(); a.remove();
+      a.href = url; a.download = String(filename || "video.mp4").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.-]+/g, "_"); document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
   };
 
+  const status = fetch("api/status").then(r => r.json()).catch(() => ({ ia: true }));
+
   window.claude = {
     use(nome) {
-      return Promise.resolve(nome === "sample" ? sample : nome === "mcp" ? mcp : nome === "downloads" ? downloads : null);
+      if (nome === "sample") return status.then(st => st.ia ? sample : null);
+      return Promise.resolve(nome === "mcp" ? mcp : nome === "downloads" ? downloads : null);
     }
   };
 })();
