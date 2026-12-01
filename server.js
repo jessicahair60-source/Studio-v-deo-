@@ -10,8 +10,6 @@ import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import Anthropic from "@anthropic-ai/sdk";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const DATA = path.resolve(process.env.PASTA_DADOS || path.join(DIR, "dados"));
@@ -25,12 +23,12 @@ const USUARIO = process.env.APP_USUARIO || "jessica";
 const SENHA = process.env.APP_SENHA || "";
 const IA_MODELO = process.env.IA_MODELO || "claude-opus-5-5";
 const IA_ESFORCO = process.env.IA_ESFORCO || "low";
-const VIDEOAPI_URL = process.env.VIDEOAPI_MCP_URL || "";
+const VIDEOAPI_BASE = (process.env.VIDEOAPI_BASE_URL || "https://www.videoapi.com.br").replace(/\/$/, "");
 const VIDEOAPI_KEY = process.env.VIDEOAPI_KEY || "";
 
 if (!SENHA) console.warn("⚠ APP_SENHA vazia: qualquer pessoa com o link pode gastar seus créditos. Defina no arquivo .env.");
 if (!process.env.ANTHROPIC_API_KEY) console.warn("⚠ ANTHROPIC_API_KEY vazia: a IA das histórias não vai funcionar.");
-if (!VIDEOAPI_URL || !VIDEOAPI_KEY) console.warn("⚠ VIDEOAPI_MCP_URL ou VIDEOAPI_KEY vazia: a geração de vídeo não vai funcionar.");
+if (!VIDEOAPI_KEY) console.warn("⚠ VIDEOAPI_KEY vazia: a geração de vídeo não vai funcionar.");
 
 const app = express();
 app.disable("x-powered-by");
@@ -108,51 +106,140 @@ app.post("/api/ia/json", async (req, res) => {
   }
 });
 
-// ---------- VIDEOAPI (mesmas ferramentas do conector do Claude) ----------
-let mcp = null;
-async function videoapi() {
-  if (mcp) return mcp;
-  if (!VIDEOAPI_URL || !VIDEOAPI_KEY) throw { code: "config", message: "Configure VIDEOAPI_MCP_URL e VIDEOAPI_KEY no arquivo .env do servidor." };
-  const c = new Client({ name: "estudio-videos", version: "1.0.0" });
-  const t = new StreamableHTTPClientTransport(new URL(VIDEOAPI_URL), {
-    requestInit: { headers: { Authorization: `Bearer ${VIDEOAPI_KEY}`, "x-api-key": VIDEOAPI_KEY } },
-  });
-  await c.connect(t);
-  mcp = c;
+// ---------- VIDEOAPI (API REST: https://www.videoapi.com.br/llms.txt) ----------
+// A chave fica só aqui (VIDEOAPI_KEY). A tela chama /api/videoapi/<ação>.
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+class ErroVideoApi extends Error {
+  constructor(status, code, message, extra) { super(message); this.status = status; this.code = code; Object.assign(this, extra || {}); }
+}
+
+function mensagemErro(status, corpo) {
+  const c = corpo || {};
+  if (status === 401) return "Chave da VIDEOAPI inválida ou bloqueada. Confira a VIDEOAPI_KEY no painel.";
+  if (status === 402) return `Saldo insuficiente na VIDEOAPI: você tem ${c.balance ?? "?"} créditos e este pedido custa ${c.cost ?? "?"}. Resgate um plano para continuar.`;
+  if (status === 403 && c.code === "key_expired") return "Seu plano da VIDEOAPI venceu. Resgate um novo código de plano.";
+  if (status === 403 && c.code === "network_limit") return "A chave da VIDEOAPI passou do limite de rede de 24h.";
+  if (status === 404) return "Vídeo não encontrado na VIDEOAPI.";
+  if (status === 413) return "Pedido grande demais para a VIDEOAPI (máx. 4,5 MB).";
+  if (status === 429 && c.code === "daily_limit") return "Limite diário do plano ilimitado atingido. Tente amanhã.";
+  if (status === 429) return "A fila da VIDEOAPI está cheia. Tente de novo em instantes.";
+  if (status >= 500) return "A VIDEOAPI está instável agora. Tente de novo em instantes.";
+  return String(c.error || `Erro ${status} da VIDEOAPI`);
+}
+
+// Uma chamada com novas tentativas para 429 (fila/limite por minuto) e 5xx (espera crescente).
+async function api(metodo, caminho, corpo) {
+  if (!VIDEOAPI_KEY) throw new ErroVideoApi(500, "config", "Configure a variável VIDEOAPI_KEY no painel.");
+  let espera = 2000;
+  for (let tentativa = 1; ; tentativa++) {
+    let r, dados;
+    try {
+      r = await fetch(VIDEOAPI_BASE + caminho, {
+        method: metodo,
+        headers: { Authorization: `Bearer ${VIDEOAPI_KEY}`, ...(corpo ? { "Content-Type": "application/json" } : {}) },
+        body: corpo ? JSON.stringify(corpo) : undefined,
+        signal: AbortSignal.timeout(60000),
+      });
+      dados = await r.json().catch(() => ({}));
+    } catch (e) {
+      if (tentativa < 4) { await sleep(espera); espera *= 2; continue; }
+      throw new ErroVideoApi(503, "rede", "Sem conexão com a VIDEOAPI.");
+    }
+    if (r.ok) return dados;
+    const podeRepetir = (r.status === 429 && dados.code !== "daily_limit") || r.status >= 500;
+    if (podeRepetir && tentativa < 4) {
+      const ra = +dados.retry_after || +r.headers.get("retry-after") || 0;
+      await sleep(Math.max(ra * 1000, espera)); espera *= 2; continue;
+    }
+    throw new ErroVideoApi(r.status, dados.code || "api", mensagemErro(r.status, dados), { corpo: dados });
+  }
+}
+
+// Acompanha cada trabalho no servidor (a cada 5s, até 15 min), mesmo se a tela fechar.
+// Quando fica pronto, já baixa o MP4, porque os links da VIDEOAPI vencem em ~24h.
+const trabalhos = new Map(); // id -> { tipo, ultimo, promessa }
+function acompanhar(id, tipo = "videos") {
+  if (trabalhos.has(id)) return trabalhos.get(id).promessa;
+  const t = { tipo, ultimo: null };
+  t.promessa = (async () => {
+    const fim = Date.now() + 15 * 60e3;
+    while (Date.now() < fim) {
+      try {
+        const j = await api("GET", `/v1/${tipo}/${encodeURIComponent(id)}`);
+        t.ultimo = j;
+        if (j.status === "done") { const u = j.download_url || j.url; if (u && tipo === "videos") baixar(id, u).catch(() => {}); return j; }
+        if (j.status === "failed") return j;
+      } catch (e) { if (e.status === 404 || e.status === 401) { t.ultimo = { id, status: "failed", error: e.message }; return t.ultimo; } }
+      await sleep(5000);
+    }
+    return t.ultimo || { id, status: "generating" };
+  })().finally(() => setTimeout(() => trabalhos.delete(id), 30 * 60e3));
+  trabalhos.set(id, t);
+  return t.promessa;
+}
+
+function comLocal(j) {
+  if (j && j.status === "done" && j.id && (j.kind || "video") === "video") {
+    const u = j.download_url || j.url;
+    if (u) { baixar(j.id, u).catch(() => {}); j.local = `videos/${encodeURIComponent(j.id)}.mp4`; }
+  }
+  return j;
+}
+
+const DURACOES = [5, 10, 20, 30, 40, 50, 60];
+const FORMATOS = ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"];
+function corpoPedido(b, video) {
+  const c = { prompt: String(b.prompt || "").slice(0, 5000) };
+  if (FORMATOS.includes(b.aspect_ratio)) c.aspect_ratio = b.aspect_ratio;
+  if (video && DURACOES.includes(+b.duration_seconds)) c.duration_seconds = +b.duration_seconds;
+  if (b.conversation_id) c.conversation_id = String(b.conversation_id).replace(/[^\w.-]/g, "_").slice(0, 64);
+  if (Array.isArray(b.images) && b.images.length) c.images = b.images.slice(0, 3).map(i => ({ mime_type: i.mime_type, data_base64: String(i.data_base64 || "").replace(/^data:[^,]+,/, "") }));
   return c;
 }
 
-function leResultado(r) {
-  if (r && r.structuredContent) return r.structuredContent;
-  const txt = (r?.content || []).filter(b => b.type === "text").map(b => b.text).join("\n");
-  try { return JSON.parse(txt); } catch { return txt; }
-}
+const ACOES = {
+  async create_video(b) {
+    const r = await api("POST", "/v1/videos", corpoPedido(b, true));
+    acompanhar(r.id, "videos");
+    return r;
+  },
+  async create_image(b) {
+    const r = await api("POST", "/v1/images", corpoPedido(b, false));
+    acompanhar(r.id, "images");
+    return r;
+  },
+  async get_video(b) { return comLocal(await api("GET", `/v1/videos/${encodeURIComponent(b.id)}`)); },
+  async get_image(b) { return await api("GET", `/v1/images/${encodeURIComponent(b.id)}`); },
+  // Espera até ficar pronto (no máx. timeout_seconds, até 240s). Se ainda estiver gerando, a tela pergunta de novo.
+  async wait_for_video(b) {
+    const limite = Math.min(240, Math.max(5, +b.timeout_seconds || 120)) * 1000;
+    const tipo = b.kind === "image" ? "images" : "videos";
+    const p = acompanhar(b.id, tipo);
+    const r = await Promise.race([p, sleep(limite).then(() => null)]);
+    const j = r || trabalhos.get(b.id)?.ultimo || await api("GET", `/v1/${tipo}/${encodeURIComponent(b.id)}`);
+    return tipo === "videos" ? comLocal(j) : j;
+  },
+  async get_balance() {
+    const [bal, key] = await Promise.all([api("GET", "/v1/balance"), api("GET", "/v1/key").catch(() => ({}))]);
+    const p60 = +(key.video_prices && (key.video_prices["60"] ?? key.video_prices[60])) || 100;
+    const saldo = +bal.balance || 0;
+    return { ...bal, balance: saldo, price_per_video: p60, remaining_videos: Math.floor(saldo / p60), free_videos: key.free_tests || bal.free_tests || 0, video_prices: key.video_prices, price_per_image: key.price_per_image };
+  },
+  async list_videos(b) { return await api("GET", `/v1/videos?limit=${Math.min(500, +b.limit || 50)}${b.kind === "all" ? "&kind=all" : ""}`); },
+};
 
-const PERMITIDAS = new Set(["create_video", "get_video", "wait_for_video", "get_balance", "list_videos"]);
-
-app.post("/api/videoapi/:tool", async (req, res) => {
-  const tool = req.params.tool;
-  if (!PERMITIDAS.has(tool)) return res.status(400).json({ code: "tool_error", message: "Ferramenta não permitida." });
-  let r;
-  for (let tentativa = 0; tentativa < 2; tentativa++) {
-    try {
-      r = await (await videoapi()).callTool({ name: tool, arguments: req.body || {} }, undefined, { timeout: 280000 });
-      break;
-    } catch (e) {
-      mcp = null; // reconecta na próxima
-      if (tentativa === 1 || e?.code === "config") {
-        console.error("VIDEOAPI:", e?.message || e);
-        return res.status(502).json({ code: e?.code === "config" ? "config" : "upstream_error", message: e?.message || "Falha ao falar com a VIDEOAPI." });
-      }
-    }
+app.post("/api/videoapi/:acao", async (req, res) => {
+  const f = ACOES[req.params.acao];
+  if (!f) return res.status(400).json({ code: "tool_error", message: "Ação não permitida." });
+  try {
+    const dados = await f(req.body || {});
+    if (dados && dados.status === "failed") dados.error = dados.error || "A geração falhou (créditos devolvidos).";
+    res.json({ payload: dados });
+  } catch (e) {
+    console.error("VIDEOAPI:", e.status, e.message);
+    const code = e.status >= 500 || e.code === "rede" ? "upstream_error" : "tool_error";
+    res.status(e.status && e.status < 600 ? e.status : 502).json({ code, message: e.message });
   }
-  const dados = leResultado(r);
-  if (r?.isError) return res.status(400).json({ code: "tool_error", message: typeof dados === "string" ? dados : JSON.stringify(dados) });
-  if (dados && typeof dados === "object" && dados.status === "done" && dados.id) {
-    const url = dados.download_url || dados.url;
-    if (/^https?:\/\//.test(url || "")) { baixar(dados.id, url); dados.local = `videos/${encodeURIComponent(dados.id)}.mp4`; }
-  }
-  res.json({ payload: dados });
 });
 
 // ---------- baixa os vídeos prontos para o servidor ----------
@@ -272,7 +359,7 @@ setInterval(async () => {
   }
 }, 6 * 3600e3).unref();
 
-app.get("/api/status", (req, res) => res.json({ ok: true, ia: !!process.env.ANTHROPIC_API_KEY, videoapi: !!(VIDEOAPI_URL && VIDEOAPI_KEY) }));
+app.get("/api/status", (req, res) => res.json({ ok: true, ia: !!process.env.ANTHROPIC_API_KEY, videoapi: !!VIDEOAPI_KEY }));
 app.use(express.static(path.join(DIR, "public"), { index: "index.html" }));
 
 const HOST = process.env.HOST || "0.0.0.0";

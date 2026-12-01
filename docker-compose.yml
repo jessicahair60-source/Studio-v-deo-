@@ -10,7 +10,6 @@ services:
       APP_USUARIO: ${APP_USUARIO:-jessica}
       APP_SENHA: ${APP_SENHA}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
-      VIDEOAPI_MCP_URL: ${VIDEOAPI_MCP_URL}
       VIDEOAPI_KEY: ${VIDEOAPI_KEY}
     volumes:
       - dados:/app/dados

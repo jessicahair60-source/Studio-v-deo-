@@ -13,8 +13,7 @@
 
 1. **Acesso à VPS**: o IP e a senha de root (no painel da Hostinger: VPS → Gerenciar → Acesso SSH).
 2. **Chave da IA (Claude)**: crie em https://console.anthropic.com → API Keys. É paga por uso.
-3. **Endereço e chave da VIDEOAPI**: o endereço é o mesmo do conector da VIDEOAPI no Claude
-   (claude.ai → Configurações → Conectores → VIDEOAPI). A chave é a do painel da VIDEOAPI.
+3. **Chave da VIDEOAPI** (começa com `sk-`): no site da VIDEOAPI, em "Minha conta".
    Use uma chave nova: a que foi colada no chat antes deve ser trocada.
 
 ## Instalação pelo deploy (painel)
@@ -24,7 +23,7 @@
 2. Nas **variáveis de ambiente** do painel, preencha:
    - `APP_USUARIO` e `APP_SENHA` (o login do app)
    - `ANTHROPIC_API_KEY` (IA das histórias)
-   - `VIDEOAPI_MCP_URL` e `VIDEOAPI_KEY` (VIDEOAPI)
+   - `VIDEOAPI_KEY` (chave da VIDEOAPI, começa com `sk-`)
 3. Porta do app: **3000**. Se o painel pedir, ligue o seu domínio nele.
 4. Clique em Deploy. Toda vez que o repositório mudar, é só fazer Deploy de novo.
 
