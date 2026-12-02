@@ -357,7 +357,13 @@ app.post("/api/juntar", async (req, res) => {
       if (!fs.existsSync(f)) {
         if (baixando.has(c.id)) await baixando.get(c.id);
       }
-      if (!fs.existsSync(f)) throw new Error("Bloco sem vídeo no servidor: " + c.id);
+      if (!fs.existsSync(f)) {
+        // vídeo antigo ainda não guardado: busca na VIDEOAPI (só leitura, não gasta crédito)
+        const j = await api("GET", `/v1/videos/${encodeURIComponent(c.id)}`).catch(() => null);
+        const u = j && j.status === "done" && (j.download_url || j.url);
+        if (u) await baixar(c.id, u).catch(() => {});
+      }
+      if (!fs.existsSync(f)) throw new Error("Uma das cenas não está mais disponível (o vídeo venceu na VIDEOAPI). Desmarque ela e tente de novo.");
       let s = Math.max(0, +c.s || 0); const total = await duracao(f);
       let e = +c.e > s ? Math.min(+c.e, total || +c.e) : total;
       if (capricho) { const t = await congelados(f, s, e); s = t.s; e = t.e; }
