@@ -293,7 +293,7 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
       <span class="lbl" style="margin-top:0">1 · Tema da novela</span>
       <textarea id="temaIn" rows="2" placeholder="Ex.: sogra humilha a nora cadeirante no casamento, mas o sogro mostra a gravação que prova tudo"></textarea>
       <span class="lbl">2 · Tamanho</span>
-      <span class="pills" id="sizePills"><button class="pill" type="button" data-size="3">Curtinha<small>1 min · 3 cenas · 100 créd.</small></button><button class="pill" type="button" data-size="6">Média<small>2 min · 6 cenas · 200 créd.</small></button><button class="pill" type="button" data-size="9">Completa<small>3 min · 9 cenas · 300 créd.</small></button><button class="pill" type="button" data-size="0">Livre<small>a história decide</small></button></span>
+      <span class="pills" id="sizePills"><button class="pill" type="button" data-size="1">Curtinha<small>1 min · 3 cenas · 100 créd.</small></button><button class="pill" type="button" data-size="2">Média<small>2 min · 6 cenas · 200 créd.</small></button><button class="pill" type="button" data-size="3">Completa<small>3 min · 9 cenas · 300 créd.</small></button><button class="pill" type="button" data-size="0">Livre<small>a história decide</small></button></span>
       <button class="btn" style="margin-top:4px" data-a="gpt-open">🤖 Abrir no ChatGPT</button>
       <p class="note">O pedido já vai pronto, com o seu tema. No ChatGPT, copie a resposta inteira e volte aqui. <button class="linkbtn" type="button" data-a="gptCopy">Só copiar o pedido</button></p>
       <span class="lbl">3 · Traga as cenas</span>
@@ -308,7 +308,7 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
       <div><span class="lbl">Duração</span><div class="pills" id="durPills">
         <button class="pill" data-n="3"></button><button class="pill on" data-n="4"></button><button class="pill" data-n="5"></button><button class="pill" data-n="6"></button><button class="pill" data-n="8"></button></div></div>
       <div><span class="lbl">Modo</span><div class="pills" id="secPills">
-        <button class="pill" data-sec="20" data-per="1">Cena por cena · 20s</button><button class="pill" data-sec="10" data-per="1">Cena por cena · 10s</button><button class="pill" data-sec="20" data-per="3">3 cenas por vídeo</button></div></div>
+        <button class="pill" data-sec="10" data-per="1">Cena por cena · 10s</button><button class="pill" data-sec="20" data-per="1">Cena por cena · 20s</button><button class="pill" data-sec="20" data-per="3">3 cenas por vídeo</button></div></div>
       <div><span class="lbl">Formato</span><div class="pills" id="fmtPills">
         <button class="pill on" data-fmt="9:16">Vertical 9:16</button><button class="pill" data-fmt="16:9">Horizontal 16:9</button><button class="pill" data-fmt="1:1">Quadrado 1:1</button></div></div>
     </div>
@@ -450,7 +450,7 @@ const VOICES=["buttery","airy","glassy","rounded"];
 const STYLES={drama:"drama familiar de novela: um segredo ou injustiça entre pessoas próximas, emoção verdadeira, consequências reais e um final que emociona",vinganca:"vingança: alguém injustiçado planeja com calma, junta provas e vira o jogo de forma inteligente, sem violência gratuita",romance:"romance de novela: duas pessoas que se amam enfrentam um obstáculo concreto (família, mentira, distância) e superam",comedia:"comédia de novela: um mal-entendido que cresce de forma divertida e se resolve com um final engraçado",suspense:"suspense: um mistério com pistas plantadas desde o início e uma revelação final que faz sentido"};
 
 const blank=g=>({name:"",role:"",gender:g,appearance:"",voice:""});
-const S={out:"9:16",fill:"blur",n:4,sec:[10,20].includes(+store.get("sn_sec2",20))?+store.get("sn_sec2",20):20,cast:[blank("F"),blank("M")],step:1,dur:60,fmt:"9:16",style:"drama",motor:"videoapi",per:+store.get("sn_per2",1)===3?3:1,story:null,cur:0,playing:false,playToken:0,hist:store.get("sn_hist",[]),sample:null,tts:null,mcp:null,dl:null,confirmAt:0,busy:false,videos:[]};
+const S={out:"9:16",fill:"blur",n:4,sec:+store.get("sn_sec3",10)===20?20:10,cast:[blank("F"),blank("M")],step:1,dur:60,fmt:"9:16",style:"drama",motor:"videoapi",per:+store.get("sn_per2",1)===3?3:1,story:null,cur:0,playing:false,playToken:0,hist:store.get("sn_hist",[]),sample:null,tts:null,mcp:null,dl:null,confirmAt:0,busy:false,videos:[]};
 
 function toast(m,t=""){const e=document.createElement("div");e.className="toast "+t;e.textContent=m;$("toasts").appendChild(e);setTimeout(()=>e.remove(),4500)}
 function prog(on,t="",s=""){$("prog").classList.toggle("on",on);if(on){$("progT").textContent=t;$("progS").textContent=s}}
@@ -465,15 +465,16 @@ function price(d){const k=Object.keys(S.prices).map(Number).sort((a,b)=>a-b).fin
 function uPrice(i){const b=plan().blocks.find(b=>b.start===lead(i));return price(b?b.dur:S.sec*per())}
 function plan(n){n=n||S.n;const q=S.sec,k=per();const blocks=[];for(let i=0;i<n;i+=k){const m=Math.min(k,n-i);blocks.push({dur:m*q,n:m,start:i})}return{total:n*q,scenes:n,blocks,credits:blocks.reduce((a,b)=>a+price(b.dur),0)}}
 function costOf(n,sec,k){let c=0;for(let i=0;i<n;i+=k)c+=price(Math.min(k,n-i)*sec);return c}
-function priceLabels(){const m=document.querySelectorAll("#secPills [data-sec]");m.forEach(b=>{const sec=+b.dataset.sec,k=+b.dataset.per;b.innerHTML=k===3?`3 cenas por vídeo · 60s<small>${price(60)} créd. a cada 3 cenas</small>`:`Cena por cena · ${sec}s${sec===20?" ★":""}<small>${price(sec)} créd. por cena${sec===10?" · falas curtinhas":" · mais barato"}</small>`});
-  document.querySelectorAll("#sizePills [data-size]").forEach(b=>{const n=+b.dataset.size;if(!n)return;b.querySelector("small").textContent=`${mmss(n*S.sec)} · ${n} cenas · ${costOf(n,S.sec,per())} créd.`})}
+function priceLabels(){const m=document.querySelectorAll("#secPills [data-sec]");m.forEach(b=>{const sec=+b.dataset.sec,k=+b.dataset.per;b.innerHTML=k===3?`3 cenas por vídeo · 60s<small>${price(60)} créd. a cada 3 cenas</small>`:`Cena por cena · ${sec}s${sec===10?" ★":""}<small>${price(sec)} créd. por cena${sec===10?" · 1 take só, melhor qualidade":" · a IA junta 2 partes de 10s"}</small>`});
+  document.querySelectorAll("#sizePills [data-size]").forEach(b=>{const n=Math.round(+b.dataset.size*60/S.sec);if(!n)return;b.querySelector("small").textContent=`${mmss(n*S.sec)} · ${n} cenas · ${costOf(n,S.sec,per())} créd.`})}
 function lead(i){return i-(i%per())}
 function units(){const sc=S.story&&S.story.scenes||[];const k=per();const u=[];for(let i=0;i<sc.length;i+=k)u.push(i);return u}
 function uLen(i){return Math.min(per(),(S.story?S.story.scenes.length:S.n)-i)}
 function uName(i,cap){const k=per();if(k===1)return(cap?"Cena ":"cena ")+(i+1);const m=uLen(i);return(cap?"Bloco ":"bloco ")+(i/k+1)+` (cenas ${i+1}${m>1?"–"+(i+m):""})`}
 function nOpts(){return per()===3?[3,6,9,12]:[3,4,5,6,8]}
 function words(){return S.sec>=20?"12 a 18":"6 a 10"}
-function setSize(n){S.size=n;store.set("sn_size",n);document.querySelectorAll("#sizePills .pill").forEach(b=>b.classList.toggle("on",+b.dataset.size===n))}
+function sizeN(){return S.size?Math.round(S.size*60/S.sec):0}
+function setSize(n){S.size=n;store.set("sn_min",n);document.querySelectorAll("#sizePills .pill").forEach(b=>b.classList.toggle("on",+b.dataset.size===n))}
 function mmss(t){return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}
 function refreshHeader(){const opts=nOpts();if(!S.need&&!opts.includes(S.n))S.n=opts.reduce((a,b)=>Math.abs(b-S.n)<Math.abs(a-S.n)?b:a);
   $("durPills").innerHTML=opts.map(n=>`<button class="pill${n===S.n?" on":""}" data-n="${n}"><b>${mmss(n*S.sec).replace(/:00$/," min")}</b><small>${n} cenas · ${plan(n).credits} créd.</small></button>`).join("");
@@ -560,9 +561,9 @@ async function aiViral(idea){
 
 /* ---------- Passo 1 ---------- */
 function needAI(){if(S.sample)return true;toast("A IA não está ligada. Use “Já tenho a história pronta” e cole as falas do ChatGPT.","err");return false}
-function gptPrompt(){const n=S.size||0;const est=n?`- EXATAMENTE ${n} cenas de ${S.sec} segundos (novela de ${mmss(n*S.sec).replace(/^0:/,"0:")}). A história tem começo, meio e FIM dentro dessas ${n} cenas.
+function gptPrompt(){const n=sizeN();const est=n?`- EXATAMENTE ${n} cenas de ${S.sec} segundos (novela de ${mmss(n*S.sec).replace(/^0:/,"0:")}). A história tem começo, meio e FIM dentro dessas ${n} cenas.
 - Papel de cada cena:
-${beats(n).split("\n").map(l=>"  "+l).join("\n")}`:`- Use quantas cenas de ${S.sec} segundos a história precisar para ficar COMPLETA (de 3 a 15), sem enrolar e sem cortar o final. De preferência em múltiplos de 3.
+${beats(n).split("\n").map(l=>"  "+l).join("\n")}`:`- Use quantas cenas de ${S.sec} segundos a história precisar para ficar COMPLETA (de 3 a ${S.sec===10?30:15}), sem enrolar e sem cortar o final. De preferência em múltiplos de 3.
 - A primeira cena é o gancho (já mostra o conflito), as do meio sobem a tensão, a penúltima é a virada (a prova ou o segredo aparece) e a ÚLTIMA é o desfecho.`;
   const tema=($("temaIn")&&$("temaIn").value.trim())||"";const hist=S.storyToConvert||"";
   return`${hist?`Transforme esta história em uma novela curta brasileira em cenas, mantendo os nomes e os fatos:\n"""${hist}"""`:`Crie uma novela curta brasileira sobre este tema: ${tema||"[ESCREVA O TEMA AQUI]"}`}
@@ -720,7 +721,7 @@ function renderScenes0(){const sc=S.story.scenes;const miss=S.cast.filter(a=>!sc
   $("scenes").innerHTML=sc.map((c,i)=>`<div class="scene${i===S.cur?" on":""}" data-sc="${i}"><div class="row"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">Cena ${c.n} · ${i*S.sec}–${i*S.sec+S.sec}s</span><select class="spk" data-ss="${i}" aria-label="Quem fala">${S.cast.map(a=>a.name).map(n=>`<option${n===c.speaker?" selected":""}>${esc(n)}</option>`).join("")}</select>${c.emotion?`<span class="tag">${esc(c.emotion)}</span>`:""}</div><button class="ghost" data-a="play-one" data-i="${i}">🔊 Ouvir</button></div><textarea rows="2" data-sd="${i}" aria-label="Fala da cena ${c.n}" placeholder="Fala de quem está falando nesta cena">${esc(c.dialogue)}</textarea>${wcTag(c,i)}<input class="actin" data-sx="${i}" value="${esc(c.action)}" placeholder="O que acontece na cena (opcional), ex.: ela mostra o celular" aria-label="Ação da cena ${c.n}"><div class="sops"><button class="ghost mini" data-a="sc-up" data-i="${i}" aria-label="Subir cena"${i?"":" disabled"}>↑</button><button class="ghost mini" data-a="sc-down" data-i="${i}" aria-label="Descer cena"${i<sc.length-1?"":" disabled"}>↓</button><button class="ghost mini del" data-a="sc-del" data-i="${i}">🗑 Apagar</button></div>${(i===sc.length-1||(i+1)%per()===0)?vlink(sc[lead(i)],lead(i)):""}</div>`).join("")+ecoTip(sc.length)+`<button class="ghost addsc" data-a="sc-add">+ Adicionar cena</button>`;joinInfo()}
 function ecoTip(n){const k=per();const p=plan(n);let h=`<div class="eco">💰 ${n} cena${n>1?"s":""} = <b>${p.credits} créditos</b>`;
   if(k>1){const alt=costOf(n,S.sec,1);if(alt<p.credits)h+=`<br>Gerando <b>cena por cena</b> sai ${alt} créditos (economiza ${p.credits-alt}) e você refaz só a cena que errar. Troque em “Modo”, no passo 1.`}
-  else h+=` (${price(S.sec)} por cena) · cena por cena é o jeito mais barato ✓`;return h+`</div>`}
+  else h+=` (${price(S.sec)} por cena) · cena por cena é o jeito mais barato ✓`+(S.sec===20?`<br>Dica: em cenas de 10s a IA faz 1 take só, sem emenda no meio da fala, pelo mesmo preço por segundo.`:"");return h+`</div>`}
 function wcTag(c,i){const n=wc(c.dialogue),m=maxW();if(!n)return`<div class="wc">Escreva a fala desta cena</div>`;return n>m?`<div class="wc bad">⚠️ ${n} palavras: longa demais para ${S.sec}s (máx. ${m}), a VIDEOAPI pode cortar. <button class="ghost mini" data-a="sc-split" data-i="${i}">✂️ Dividir em 2 cenas</button></div>`:`<div class="wc">${n} palavras ✓</div>`}
 function vstat(c){const j=c.job||{};return c.ok===true?'<span class="vst ok">✓ Aprovado</span>':c.ok===false?'<span class="vst bad">✗ Refazer</span>':j.status==="run"?'<span class="vst run">⏳ Gerando…</span>':j.status==="done"||c.file?'<span class="vst">👀 Pronto para revisar</span>':j.status==="fail"?'<span class="vst bad">Falhou (créditos devolvidos)</span>':'<span class="vst">Não gerado</span>'}
 function vlink(c,i){return`<button class="vlink" data-a="go-res" data-i="${i}">🎬 Vídeo ${per()===3?"do "+esc(uName(i)):"desta cena"}: ${vstat(c)} <b>Ver ↑</b></button>`}
@@ -972,7 +973,7 @@ document.addEventListener("click",e=>{if(e.target.closest("video"))return;const 
   if(t.dataset.mode){setMode(t.dataset.mode);return}
   if(t.dataset.out){S.out=t.dataset.out;document.querySelectorAll("#outPills .pill").forEach(b=>b.classList.toggle("on",b===t));return}
   if(t.dataset.fill){S.fill=t.dataset.fill;document.querySelectorAll("#fillPills .pill").forEach(b=>b.classList.toggle("on",b===t));return}
-  if(t.dataset.sec){const old=per();S.sec=+t.dataset.sec;S.per=+t.dataset.per||1;store.set("sn_sec2",S.sec);store.set("sn_per2",S.per);priceLabels();if(S.story&&S.story.scenes.length&&old!==per())S.story.scenes.forEach(c=>{c.job=null;c.file=null;c.ok=null});refreshHeader();if(S.story&&S.story.scenes.length)renderScenes();if(S.story&&S.story.scenes.length)toast("Gere as falas de novo para usar o novo ritmo.");return}
+  if(t.dataset.sec){const old=per();S.sec=+t.dataset.sec;S.per=+t.dataset.per||1;store.set("sn_sec3",S.sec);store.set("sn_per2",S.per);priceLabels();if(S.story&&S.story.scenes.length&&old!==per())S.story.scenes.forEach(c=>{c.job=null;c.file=null;c.ok=null});refreshHeader();if(S.story&&S.story.scenes.length)renderScenes();if(S.story&&S.story.scenes.length)toast("Gere as falas de novo para usar o novo ritmo.");return}
   if(t.dataset.n&&t.closest("#durPills")){S.n=+t.dataset.n;refreshHeader();return}
   if(t.dataset.fmt){setFmt(t.dataset.fmt);return}
   if(t.dataset.rs){setFmt(t.dataset.rs);return}
@@ -1023,7 +1024,7 @@ document.addEventListener("change",e=>{const t=e.target;const d=t.dataset||{};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".modal").forEach(m=>m.classList.remove("on"))});
 
 function showView(v){document.body.dataset.view=v==="home"?"home":"tool";scrollTo({top:0})}
-setSize(+store.get("sn_size",6));document.getElementById("sizePills").addEventListener("click",e=>{const b=e.target.closest("[data-size]");if(b)setSize(+b.dataset.size)});
+setSize(+store.get("sn_min",2));document.getElementById("sizePills").addEventListener("click",e=>{const b=e.target.closest("[data-size]");if(b)setSize(+b.dataset.size)});
 priceLabels();setTimeout(()=>call("get_balance",{}).then(b=>{if(b&&b.video_prices&&Object.keys(b.video_prices).length){S.prices=b.video_prices;store.set("sn_prices",S.prices);priceLabels();if(S.story)refreshHeader()}}).catch(()=>{}),2000);
 S.fast=store.get("sn_fast",true);$("fastChk").checked=S.fast;$("fastChk").addEventListener("change",e=>{S.fast=e.target.checked;store.set("sn_fast",S.fast)});
 showView("home");setMode("pronta");refreshHeader();setFmt("9:16");setStep(1);renderCast();renderResults();requestAnimationFrame(loop);
