@@ -125,6 +125,13 @@ pre.prompt{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--subtle);
 .hrow{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}
 .hrow b{display:block;font-size:14px}
 .hrow a{color:var(--accent);font-weight:600;margin-right:10px}
+.hvids{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.hvid{border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:8px}
+.hvid .rh{display:flex;justify-content:space-between;align-items:center;gap:8px}.hvid .rh b{font-size:13px;display:inline}
+.hvid video{width:100%;max-height:360px;border-radius:10px;background:#000}
+.hvid .vrow{display:flex;gap:6px;flex-wrap:wrap}.hvid a.ghost{color:inherit;margin:0}
+.hvid .rempty{height:64px;border-radius:10px;background:var(--subtle);display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:13px}
+.hmiss{font-size:13px;color:var(--muted)}
 .toasts{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:16px;left:16px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:60;pointer-events:none}
 .toast{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;font-size:14px;font-weight:600;max-width:420px}
 .toast.err{background:var(--danger);color:#fff}.toast.ok{background:#BE185D;color:#fff}
@@ -197,7 +204,7 @@ pre.prompt{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--subtle);
 .tag{display:inline-flex;align-items:center;min-height:32px}
 @media(max-width:600px){.top{position:static}body::before{display:none}.brand p{display:none}.top-in{gap:8px}
  .stepnav{order:3;width:100%}.stepnav button{flex:1;padding:5px 6px;font-size:12px}
- .chip{min-height:36px;padding:5px 11px}.prog.on{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;z-index:45;margin:0}
+ .chip{min-height:36px;padding:5px 11px}.prog.on{position:fixed;top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));left:8px;right:8px;z-index:45;margin:0;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.25)}
  .card{padding:18px;border-radius:18px}.card h2{font-size:24px}.actor{flex-direction:column}.actor .pic img{width:56px!important;height:56px!important}}
 
 /* ---- Estúdio Vídeos: app profissional, branco e rosa ---- */
@@ -377,11 +384,11 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Histórico</h3>
     <div style="display:flex;gap:6px"><button class="ghost" data-a="clear-hist">Limpar</button><button class="ghost" data-a="close">✕</button></div></div>
   <p class="note" id="histSum"></p>
-  <span class="lbl">Vídeos salvos (para baixar de novo ou redimensionar sem gastar crédito)</span>
-  <div class="hist" id="savedList"></div>
-  <p class="note">Os vídeos ficam guardados neste navegador. Se limpar os dados do navegador, eles somem; baixe os importantes.</p>
-  <span class="lbl">Produções</span>
+  <span class="lbl">Vídeos de cada novela</span>
   <div class="hist" id="histList"></div>
+  <span class="lbl">Vídeos finais juntados (baixar de novo ou mudar o formato sem gastar crédito)</span>
+  <div class="hist" id="savedList"></div>
+  <p class="note">Os vídeos finais ficam guardados neste navegador. Se limpar os dados do navegador, eles somem; baixe os importantes.</p>
 </div></div>
 
 <div class="modal" id="mPrompt"><div class="box">
@@ -726,8 +733,8 @@ function vbox(c,i){if(S.motor!=="videoapi"&&!c.job&&!c.file)return"";const j=c.j
   return h+(t?`<div class="vrow">${t}</div>`:"")+`</div>`}
 async function genScene(i,fix){i=lead(i);const sc=S.story.scenes[i];const p=plan(S.story.scenes.length);const m=uLen(i);const b={dur:m*S.sec,n:m,start:i};const bi=i/per();const lbl=`Gerando ${uName(i)}, ${bi+1} de ${p.blocks.length}…`;
   sc.job={status:"run"};sc.ok=null;renderScenes();if(S.genAll)progSum();else prog(true,lbl,m>1?"Cada vídeo de 60s leva uns 3 a 7 minutos":"Cada cena leva uns 2 a 4 minutos");
-  try{const images=await refImages();const job=await call("create_video",{prompt:blockPrompt(b,bi,fix),duration_seconds:b.dur,aspect_ratio:S.fmt,conversation_id:S.story.convo,...(images.length?{images}:{})});
-    const id=job&&(job.id||job.job_id);if(!id)throw{code:"tool_error",message:"resposta sem id"};sc.job={status:"run",id};S.story.jobs=(S.story.jobs||[]).concat(id);saveHist("VIDEOAPI",p,S.story.jobs);
+  try{const images=await refImages();const prompt=blockPrompt(b,bi,fix);const job=await call("create_video",{prompt,duration_seconds:b.dur,aspect_ratio:S.fmt,conversation_id:S.story.convo,...(images.length?{images}:{})});
+    const id=job&&(job.id||job.job_id);if(!id)throw{code:"tool_error",message:"resposta sem id"};sc.job={status:"run",id};S.story.jobs=(S.story.jobs||[]).concat(id);S.story.items=(S.story.items||[]).concat({id,label:uName(i,1)+(fix?" · refeito":""),prompt,dur:b.dur,fmt:S.fmt});saveHist("VIDEOAPI",p,S.story.jobs,S.story.items);
     const done=await waitJob(id,lbl);sc.job={status:"done",id,url:done.download_url||done.url,preview:done.preview_url||done.url,local:done.local};renderScenes();if(S.busy)toast(`${uName(i,1)} pronto! Já pode assistir e revisar.`,"ok");
     tryAutoLoad(i);return true}
   catch(e){sc.job={status:e&&e.code==="timeout"?"run":"fail",id:sc.job&&sc.job.id};renderScenes();toast(`${uName(i,1)}: `+(e&&e.code==="timeout"?e.message:mcpMsg(e)),"err");return false}}
@@ -807,9 +814,9 @@ async function exportJoin(list){if(!list&&await serverJoin())return;const clips=
   finally{prog(false);S.busy=false;try{ac&&ac.close()}catch(e){}}}
 
 /* ---------- Histórico ---------- */
-function saveHist(motor,p,ids){const key=S.story.convo;let h=S.hist.find(x=>x.key===key&&x.motor===motor);
+function saveHist(motor,p,ids,items){const key=S.story.convo;let h=S.hist.find(x=>x.key===key&&x.motor===motor);
   if(!h){h={key,motor,title:S.story.title,secs:p.total,fmt:S.fmt,when:new Date().toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}),ids:[],credits:0};S.hist.unshift(h)}
-  h.ids=ids.slice();h.credits=motor==="VIDEOAPI"?ids.length*100:0;S.hist=S.hist.slice(0,30);store.set("sn_hist",S.hist);refreshHeader()}
+  h.ids=ids.slice();if(items)h.items=items.slice();h.credits=motor==="VIDEOAPI"?ids.length*100:0;S.hist=S.hist.slice(0,30);store.set("sn_hist",S.hist);refreshHeader()}
 /* ---- vídeos guardados (IndexedDB, só neste navegador) ---- */
 function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open("studionovela",1);r.onupgradeneeded=()=>r.result.createObjectStore("videos",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 async function idbDo(mode,fn){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction("videos",mode);const st=tx.objectStore("videos");const r=fn(st);tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)})}
@@ -817,7 +824,7 @@ async function keepVideo(v){try{await idbDo("readwrite",st=>st.put({id:"v"+Date.
 async function listVideos(){try{return(await idbDo("readonly",st=>st.getAll()))||[]}catch(e){return null}}
 async function renderSaved(){const box=$("savedList");const vs=await listVideos();
   if(vs===null){box.innerHTML='<p class="note">Este navegador não permite guardar vídeos aqui.</p>';return}
-  if(!vs.length){box.innerHTML='<p class="note">Nenhum vídeo guardado ainda. Quando você juntar as cenas, o vídeo final aparece aqui.</p>';return}
+  if(!vs.length){box.innerHTML='<p class="note">Nenhum vídeo final ainda. Quando você juntar as cenas, ele aparece aqui.</p>';return}
   box.innerHTML=vs.sort((a,b)=>b.id.localeCompare(a.id)).map(v=>`<div class="hrow"><b>${esc(v.title)} · ${esc(v.fmt)}</b>${esc(v.when)} · ${(v.blob.size/1048576).toFixed(1)} MB
     <div class="vrow" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="ghost" data-a="sv-dl" data-id="${v.id}">⬇ Baixar</button>${["9:16","16:9","1:1"].filter(f=>f!==v.fmt).map(f=>`<button class="ghost" data-a="sv-rs" data-id="${v.id}" data-f="${f}">↔ Fazer em ${f}</button>`).join("")}<button class="ghost" data-a="sv-rm" data-id="${v.id}">🗑</button></div></div>`).join("")}
 async function savedAct(a,id,f){const vs=await listVideos()||[];const v=vs.find(x=>x.id===id);if(!v)return;
@@ -825,14 +832,29 @@ async function savedAct(a,id,f){const vs=await listVideos()||[];const v=vs.find(
   if(a==="rm"){if(S.rmKey!==id){S.rmKey=id;toast("Clique de novo no 🗑 para apagar este vídeo.");return}S.rmKey="";await idbDo("readwrite",st=>st.delete(id));renderSaved();return}
   if(a==="rs"){$("mHist").classList.remove("on");const prevOut=S.out;S.out=f;const t=S.story;S.story={title:v.title,scenes:[]};
     try{await exportJoin([{url:URL.createObjectURL(v.blob),s:0,e:0}])}finally{S.story=t;S.out=prevOut}}}
-function renderHist(){renderSaved();const tot=S.hist.reduce((a,h)=>a+(h.credits||0),0);$("histSum").textContent=`${S.hist.length} produções · ${tot} créditos usados`;
-  $("histList").innerHTML=S.hist.length?S.hist.map((h,i)=>`<div class="hrow"><b>${esc(h.title)}</b>${esc(h.motor)} · ${h.secs}s · ${esc(h.fmt)} · ${esc(h.when)} · ${h.credits} créd.<div style="margin-top:4px">${h.ids.map((id,k)=>`<a href="#" data-a="chk" data-h="${i}" data-k="${k}">Bloco ${k+1}: ver status/baixar</a>`).join("")}</div></div>`).join(""):`<p class="note">Nenhuma produção ainda.</p>`}
+function hItems(h){return h.items&&h.items.length?h.items:(h.ids||[]).map((id,k)=>({id,label:"Vídeo "+(k+1)}))}
+function hCard(h,i,it,k){const st=S.hrun&&S.hrun[it.id];const src="videos/"+encodeURIComponent(it.id)+".mp4";
+  return`<div class="hvid" id="hv_${esc(it.id)}"><div class="rh"><b>${esc(it.label)}</b>${st?`<span class="vst run">⏳ ${esc(st)}</span>`:""}</div>
+  ${st?`<div class="rempty"><div class="spin"></div>Gerando… aparece aqui quando ficar pronto</div>`:`<video controls playsinline preload="metadata" src="${src}" data-hv="${esc(it.id)}"></video><div class="hmiss" hidden>Este vídeo ainda não está pronto ou expirou. <a href="#" data-a="chk" data-h="${i}" data-k="${k}">Ver status</a></div>`}
+  <div class="vrow">${st?"":`<a class="ghost mini" href="${src}" download="${esc((h.title||"video")+" - "+it.label)}.mp4">⬇ Baixar</a>`}${it.prompt&&!st?`<button class="ghost mini" data-a="h-regen" data-h="${i}" data-k="${k}">🎬 Gerar de novo (100 créd.)</button>`:""}</div></div>`}
+function renderHist(){renderSaved();const tot=S.hist.reduce((a,h)=>a+(h.credits||0),0);$("histSum").textContent=`${S.hist.length} produç${S.hist.length===1?"ão":"ões"} · ${tot} créditos usados`;
+  $("histList").innerHTML=S.hist.length?S.hist.map((h,i)=>`<div class="hrow"><b>${esc(h.title)}</b>${esc(h.motor)} · ${h.secs}s · ${esc(h.fmt)} · ${esc(h.when)} · ${h.credits} créd.${hItems(h).length?`<div class="hvids">${hItems(h).map((it,k)=>hCard(h,i,it,k)).join("")}</div>`:""}</div>`).join(""):`<p class="note">Nenhuma produção ainda.</p>`}
+async function histRegen(hi,k){const h=S.hist[hi];const it=h&&hItems(h)[k];if(!it||!it.prompt)return;S.hrun=S.hrun||{};
+  const key="hr"+hi+"_"+k;if(S.confirmKey!==key||Date.now()-S.confirmAt>8000){S.confirmKey=key;S.confirmAt=Date.now();toast(`Toque de novo em até 8s para confirmar: gerar de novo ${it.label} = 100 créditos.`);return}S.confirmKey="";
+  try{const b=await balance();if(!b)return;if(b.balance<100&&!b.free_videos){toast(`Saldo insuficiente: ${b.balance} créditos.`,"err");return}
+    const job=await call("create_video",{prompt:it.prompt,duration_seconds:it.dur,aspect_ratio:it.fmt||h.fmt,conversation_id:h.key});const id=job&&(job.id||job.job_id);if(!id)throw{code:"tool_error",message:"resposta sem id"};
+    const ni={...it,id,label:it.label.replace(/ · (refeito|de novo)$/,"")+" · de novo"};h.items=hItems(h).concat(ni);h.ids=(h.ids||[]).concat(id);h.credits=(h.credits||0)+100;store.set("sn_hist",S.hist);refreshHeader();
+    S.hrun[id]="Gerando…";renderHist();toast("Gerando de novo. Pode fechar o histórico, ele continua.","ok");
+    try{await waitBg(id)}finally{delete S.hrun[id];renderHist()}toast(`${ni.label} pronto! Veja no Histórico.`,"ok")}
+  catch(e){toast(e&&e.code==="timeout"?e.message:mcpMsg(e),"err")}}
+async function waitBg(id){for(let k=0;k<12;k++){let j;try{j=await call("wait_for_video",{id,timeout_seconds:110})}catch(e){if(e&&(e.code==="server_unavailable"||e.code==="upstream_error"))continue;throw e}
+    if(j&&j.status==="done")return j;if(j&&j.status==="failed")throw{code:"tool_error",message:(j.error||"falhou")+" (créditos devolvidos)"}}throw{code:"timeout",message:"Ainda gerando. Veja depois no Histórico."}}
 async function checkJob(hi,k){const id=S.hist[hi]&&S.hist[hi].ids[k];if(!id)return;try{const j=await call("get_video",{id});
-  if(j.status==="done"){S.videos=[{id,block:k+1,url:j.download_url||j.url,preview:j.preview_url||j.url,dur:j.duration_seconds||""}];renderVids();$("mHist").classList.remove("on");playVideo(0);toast(j.expired?"Este vídeo expirou na VIDEOAPI.":"Vídeo carregado no monitor.",j.expired?"err":"ok")}
+  if(j.status==="done"){if(j.expired){toast("Este vídeo expirou na VIDEOAPI.","err");return}toast("Pronto! Carregando o vídeo…","ok");setTimeout(renderHist,4000)}
   else toast(`Status: ${j.status}${j.error?" · "+j.error:""}`)}catch(e){toast(mcpMsg(e),"err")}}
 
 /* ---------- Eventos ---------- */
-document.addEventListener("error",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.rv!==undefined&&!S.noRemote){S.noRemote=true;if(S.story&&S.story.scenes.length)renderScenes()}},true);
+document.addEventListener("error",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.hv!==undefined){t.hidden=true;const m=t.nextElementSibling;if(m)m.hidden=false;return}if(t&&t.dataset&&t.dataset.rv!==undefined&&!S.noRemote){S.noRemote=true;if(S.story&&S.story.scenes.length)renderScenes()}},true);
 document.addEventListener("click",e=>{if(e.target.closest("video"))return;const gs=e.target.closest("[data-goscene]");if(gs){const el=document.querySelector(`.scene[data-sc="${gs.dataset.goscene}"]`);el&&el.scrollIntoView({behavior:"smooth",block:"center"});return}
   const t=e.target.closest("[data-a],[data-out],[data-fill],[data-mode],[data-sec],#durPills [data-n],[data-fmt],[data-rs],[data-style],[data-motor],[data-go],#seek");if(!t)return;
   if(t.dataset.go){const el=SEC[t.dataset.go]();if(el&&!el.hidden)go(el);else toast("Termine o passo anterior primeiro.");return}
@@ -863,6 +885,7 @@ document.addEventListener("click",e=>{if(e.target.closest("video"))return;const 
     "mark-bad":()=>{const c=S.story.scenes[+t.dataset.i];c.ok=c.ok===false?null:false;renderScenes()},
     join:()=>exportJoin(),
     "sv-dl":()=>savedAct("dl",t.dataset.id),"sv-rm":()=>savedAct("rm",t.dataset.id),"sv-rs":()=>savedAct("rs",t.dataset.id,t.dataset.f),
+    "h-regen":()=>histRegen(+t.dataset.h,+t.dataset.k),
     "clear-hist":()=>{S.hist=[];store.set("sn_hist",[]);renderHist();refreshHeader()}})[a]?.()});
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("on")}));
 document.addEventListener("input",e=>{const t=e.target;const d=t.dataset||{};

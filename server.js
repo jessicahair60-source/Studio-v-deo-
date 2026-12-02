@@ -280,7 +280,13 @@ app.get("/videos/:file", async (req, res) => {
   try {
     if (baixando.has(id)) await baixando.get(id);
     const f = arquivoVideo(id);
-    if (!fs.existsSync(f)) return res.status(404).send("Vídeo não encontrado");
+    if (!fs.existsSync(f)) {
+      // Vídeo antigo que ainda não foi baixado: busca na VIDEOAPI (só leitura, não gasta crédito).
+      const j = await api("GET", `/v1/videos/${encodeURIComponent(id)}`).catch(() => null);
+      const u = j && j.status === "done" && (j.download_url || j.url);
+      if (!u) return res.status(404).send("Vídeo não encontrado");
+      await baixar(id, u);
+    }
     res.sendFile(f);
   } catch { res.status(502).send("Falha ao baixar o vídeo"); }
 });
