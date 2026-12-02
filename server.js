@@ -361,7 +361,8 @@ async function montar({ clips, formato = "9:16", capricho = true }) {
       if (u) await baixar(c.id, u).catch(() => {});
     }
     if (!fs.existsSync(f)) { puladas++; continue; } // take que falhou ou venceu: pula
-    let s = Math.max(0, +c.s || 0); const total = await duracao(f);
+    let s = Math.max(0, +c.s || 0); const total = await duracao(f).catch(() => 0);
+    if (!(total > 0.3)) { puladas++; fsp.unlink(f).catch(() => {}); continue; } // arquivo quebrado/incompleto: pula (e apaga para baixar de novo)
     let e = +c.e > s ? Math.min(+c.e, total || +c.e) : total;
     if (capricho) { const t = await congelados(f, s, e); s = t.s; e = t.e; }
     const wh = (await roda("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", f]).catch(() => "")).trim().split(",").map(Number);
@@ -413,8 +414,9 @@ app.post("/api/juntar", async (req, res) => {
   const nome = `${String(titulo).replace(/[^\wÀ-ú]+/g, "_").slice(0, 60) || "novela"}_${formato.replace(":", "x")}.mp4`;
   const id = crypto.randomUUID(); const m = { status: "run", nome }; montagens.set(id, m);
   juntando = true;
-  const p = montar({ clips, formato, capricho }).then(r => { m.status = "done"; m.saida = r.saida; m.puladas = r.puladas; })
-    .catch(e => { console.error("Juntar:", String(e.message).slice(-800)); m.status = "fail"; m.message = /mais disponível/.test(e.message) ? e.message : "Não consegui juntar os vídeos. Tente de novo; se repetir, desmarque a última cena que você adicionou."; })
+  // se a montagem caprichada falhar, tenta de novo do jeito simples (emenda direta, sem transição)
+  const p = montar({ clips, formato, capricho }).catch(e => { if (!capricho || /mais disponível/.test(e.message)) throw e; console.error("Juntar (caprichado) falhou, tentando simples:", String(e.message).slice(-400)); return montar({ clips, formato, capricho: false }); }).then(r => { m.status = "done"; m.saida = r.saida; m.puladas = r.puladas; })
+    .catch(e => { console.error("Juntar:", String(e.message).slice(-800)); m.status = "fail"; const det = String(e.message || "").trim().split("\n").filter(Boolean).slice(-1)[0] || ""; m.message = /mais disponível/.test(e.message) ? e.message : "Não consegui juntar os vídeos. Detalhe: " + det.slice(0, 160); })
     .finally(() => { juntando = false; setTimeout(() => montagens.delete(id), 3 * 3600e3); });
   if (req.body.async) return res.json({ job: id });
   await p; // jeito antigo: espera e devolve o arquivo
