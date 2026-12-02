@@ -631,7 +631,7 @@ function chunks(t,max){const sent=(t.match(/[^.!?…]+[.!?…]*/g)||[t]).map(x=>
   for(const x of sent){const w=x.split(/\s+/);if(w.length>max){if(cur.length){out.push(cur.join(" "));cur=[]}out.push(...cutWords(w,max));continue}if(cur.length+w.length>max){out.push(cur.join(" "));cur=[]}cur.push(...w)}
   if(cur.length)out.push(cur.join(" "));return out}
 // Se o mesmo roteiro já foi gerado antes (mesma fala), reaproveita o vídeo pronto em vez de pagar de novo.
-async function matchExisting(){if(!window.ESTUDIO_SERVIDOR||!S.story)return;let vs;try{vs=await call("list_videos",{limit:200})}catch(e){return}vs=Array.isArray(vs)?vs:(vs&&(vs.videos||vs.data||vs.items))||[];
+async function matchExisting(){if(!window.ESTUDIO_SERVIDOR||!S.story)return;let vs;try{vs=await call("list_videos",{limit:500})}catch(e){return}vs=Array.isArray(vs)?vs:(vs&&(vs.videos||vs.data||vs.items))||[];
   let R=(S.rem&&S.rem.ids)||[];try{if(!S.rem){const q=await fetch("api/historico/removidos");if(q.ok){S.rem=await q.json();R=S.rem.ids||[]}}}catch(e){}let n=0,convo=null;const sc=S.story.scenes;
   sc.forEach((c,i)=>{if(c.job||!c.dialogue.trim())return;const fala=`"${c.dialogue.trim()}"`;const v=vs.find(v=>v&&v.status==="done"&&!v.expired&&(v.kind||"video")==="video"&&String(v.prompt||"").includes(fala)&&(!v.aspect_ratio||v.aspect_ratio===S.fmt)&&!R.includes(v.id));
     if(v){c.job={status:"done",id:v.id,local:"videos/"+encodeURIComponent(v.id)+".mp4"};c.srvId=v.id;n++;convo=convo||v.conversation_id}});
@@ -984,7 +984,7 @@ function mergeHist(list){for(const h of list||[]){if(!h||!h.key)continue;const m
   S.hist.sort((a,b)=>String(b.key).localeCompare(String(a.key)));store.set("sn_hist",S.hist);refreshHeader()}
 function convoKey(c){return String(c||"").replace(/_b\d+$/,"")}
 async function pullHist(){if(window.ESTUDIO_SERVIDOR){try{const q=await fetch("api/historico/removidos");if(q.ok)S.rem=await q.json()}catch(e){}applyRem();try{const r=await fetch("api/historico");if(r.ok)mergeHist(await r.json())}catch(e){}}
-  let vs=null;try{vs=await call("list_videos",{limit:100})}catch(e){}vs=Array.isArray(vs)?vs:(vs&&(vs.videos||vs.data||vs.items))||[];const add=[];
+  let vs=null;try{vs=await call("list_videos",{limit:500})}catch(e){}vs=Array.isArray(vs)?vs:(vs&&(vs.videos||vs.data||vs.items))||[];const add=[];
   const R=S.rem||{keys:[],ids:[]};for(const v of vs.slice().reverse()){if(!v||v.status!=="done"||v.kind&&v.kind!=="video"||!v.conversation_id||!/^novela/.test(v.conversation_id))continue;const key=convoKey(v.conversation_id);if(R.keys.includes(key)||R.ids.includes(v.id))continue;
     let h=S.hist.find(x=>x.key===key)||add.find(x=>x.key===key);const when=new Date(v.created_at||Date.now()).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
     if(!h){h={key,motor:"VIDEOAPI",title:"Novela de "+when,secs:0,fmt:v.aspect_ratio||"9:16",when,ids:[],items:[],credits:0};add.push(h)}

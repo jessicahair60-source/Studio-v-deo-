@@ -369,6 +369,20 @@ async function montar({ clips, formato = "9:16", capricho = true }) {
     entradas.push({ f, s, d: Math.max(0.5, e - s), audio: await temAudio(f), igual: wh[0] > 0 && Math.abs(wh[0] / wh[1] - W / H) < 0.03 });
   }
   if (!entradas.length) throw new Error("Nenhuma das cenas marcadas está mais disponível (os vídeos venceram ou falharam).");
+  // novela longa: monta em partes de 15 cenas e depois junta as partes (economiza memória do servidor)
+  const LOTE = 15;
+  if (entradas.length > LOTE) {
+    const partes = [];
+    for (let i = 0; i < entradas.length; i += LOTE) partes.push(await codificar(entradas.slice(i, i + LOTE), W, H, formato, capricho));
+    const ent2 = [];
+    for (const f of partes) ent2.push({ f, s: 0, d: Math.max(0.5, await duracao(f)), audio: true, igual: true });
+    const saida = await codificar(ent2, W, H, formato, capricho);
+    for (const f of partes) fsp.unlink(f).catch(() => {});
+    return { saida, puladas };
+  }
+  return { saida: await codificar(entradas, W, H, formato, capricho), puladas };
+}
+async function codificar(entradas, W, H, formato, capricho) {
   const args = ["-y"];
   entradas.forEach(x => { if (x.s > 0) args.push("-ss", String(x.s)); args.push("-t", String(x.d), "-i", x.f); });
   const filtros = [];
@@ -400,11 +414,11 @@ async function montar({ clips, formato = "9:16", capricho = true }) {
     const pares = entradas.map((x, i) => `[v${i}][s${i}]`).join("");
     filtros.push(`${pares}concat=n=${entradas.length}:v=1:a=1[v][a0]`, capricho ? `[a0]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100[a]` : `[a0]anull[a]`);
   }
-  const saida = path.join(FINAIS, `${Date.now()}_${formato.replace(":", "x")}.mp4`);
+  const saida = path.join(FINAIS, `${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${formato.replace(":", "x")}.mp4`);
   args.push("-filter_complex", filtros.join(";"), "-map", "[v]", "-map", "[a]",
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", saida);
   await roda("ffmpeg", args);
-  return { saida, puladas };
+  return saida;
 }
 const montagens = new Map(); // id -> { status, saida, nome, puladas, message }
 app.post("/api/juntar", async (req, res) => {
@@ -504,7 +518,7 @@ async function girarFila() {
 setInterval(girarFila, 15000); setTimeout(girarFila, 3000);
 app.post("/api/fila", (req, res) => {
   const itens = (req.body && req.body.itens) || [];
-  if (!Array.isArray(itens) || !itens.length || itens.length > 60) return res.status(400).json({ message: "Nada para gerar." });
+  if (!Array.isArray(itens) || !itens.length || itens.length > 400) return res.status(400).json({ message: itens.length > 400 ? "Muitas cenas de uma vez (máx. 400)." : "Nada para gerar." });
   const novos = itens.map(x => {
     const it = { qid: crypto.randomUUID(), convo: String(x.convo || "").slice(0, 64), key: String(x.key || x.convo || ""), title: String(x.title || "").slice(0, 120), idx: +x.idx || 0, label: String(x.label || "").slice(0, 60), prompt: String(x.prompt || "").slice(0, 5000), dur: +x.dur || 10, fmt: String(x.fmt || "9:16"), status: "fila", criado: Date.now() };
     if (Array.isArray(x.images) && x.images.length) fotosFila.set(it.qid, x.images.slice(0, 3));
