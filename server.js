@@ -441,6 +441,62 @@ app.post("/api/historico", async (req, res) => {
   await gravar(HIST, novo);
   res.json(novo);
 });
+// ---------- fila de cenas no servidor: gera mesmo com o app fechado ----------
+// Até 2 vídeos ao mesmo tempo (limite da VIDEOAPI por chave). Cada cena vira um item; o servidor pede, acompanha e guarda.
+const FILA = path.join(DATA, "fila.json");
+let fila = (() => { try { return JSON.parse(fs.readFileSync(FILA, "utf8")); } catch { return []; } })();
+const fotosFila = new Map(); // qid -> images (só na memória)
+for (const it of fila) if (it.status === "enviando") { it.status = "fail"; it.erro = "O servidor reiniciou antes de pedir esta cena. Gere de novo."; }
+let salvandoFila = null;
+function salvarFila() { fila = fila.filter(x => Date.now() - x.criado < 5 * 864e5); salvandoFila = gravar(FILA, fila).catch(() => {}); }
+const semFotos = x => { const { images, ...r } = x; return r; };
+async function filaHist(it) {
+  const novo = filtrar(juntarHist(lerHist(), [{ key: it.key, motor: "VIDEOAPI", title: it.title || "Novela", secs: 0, fmt: it.fmt, when: new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }), ids: [it.jobId], items: [{ id: it.jobId, label: it.label, prompt: it.prompt, dur: it.dur, fmt: it.fmt }] }]));
+  await gravar(HIST, novo).catch(() => {});
+}
+function seguir(it) {
+  acompanhar(it.jobId, "videos").then(j => {
+    if (j && j.status === "done") { it.status = "done"; it.local = `videos/${encodeURIComponent(it.jobId)}.mp4`; }
+    else if (j && j.status === "failed") { it.status = "fail"; it.erro = (j.error || "A VIDEOAPI não conseguiu gerar") + " (créditos devolvidos)"; }
+    // ainda gerando depois de 15 min: o próximo giro da fila volta a acompanhar
+    it.vigiando = false; salvarFila(); girarFila();
+  });
+  it.vigiando = true;
+}
+let girando = false;
+async function girarFila() {
+  if (girando) return; girando = true;
+  try {
+    for (const it of fila) if (it.status === "run" && !it.vigiando) seguir(it);
+    while (fila.filter(x => x.status === "run" || x.status === "enviando").length < 2) {
+      const it = fila.find(x => x.status === "fila"); if (!it) break;
+      it.status = "enviando"; salvarFila();
+      try {
+        const r = await api("POST", "/v1/videos", corpoPedido({ prompt: it.prompt, duration_seconds: it.dur, aspect_ratio: it.fmt, conversation_id: it.convo, images: fotosFila.get(it.qid) }, true));
+        it.jobId = r.id; it.status = "run"; fotosFila.delete(it.qid); salvarFila(); filaHist(it); seguir(it);
+      } catch (e) { it.status = "fail"; it.erro = e.message || "Falha ao pedir a cena"; salvarFila(); }
+    }
+  } finally { girando = false; }
+}
+setInterval(girarFila, 15000); setTimeout(girarFila, 3000);
+app.post("/api/fila", (req, res) => {
+  const itens = (req.body && req.body.itens) || [];
+  if (!Array.isArray(itens) || !itens.length || itens.length > 60) return res.status(400).json({ message: "Nada para gerar." });
+  const novos = itens.map(x => {
+    const it = { qid: crypto.randomUUID(), convo: String(x.convo || "").slice(0, 64), key: String(x.key || x.convo || ""), title: String(x.title || "").slice(0, 120), idx: +x.idx || 0, label: String(x.label || "").slice(0, 60), prompt: String(x.prompt || "").slice(0, 5000), dur: +x.dur || 10, fmt: String(x.fmt || "9:16"), status: "fila", criado: Date.now() };
+    if (Array.isArray(x.images) && x.images.length) fotosFila.set(it.qid, x.images.slice(0, 3));
+    return it;
+  });
+  fila.push(...novos); salvarFila(); girarFila();
+  res.json(novos);
+});
+app.get("/api/fila", (req, res) => { const c = String(req.query.convo || ""); res.json(fila.filter(x => !c || x.convo === c).map(semFotos)); });
+app.post("/api/fila/cancelar", (req, res) => {
+  const c = String((req.body || {}).convo || ""); let n = 0;
+  for (const it of fila) if (it.convo === c && it.status === "fila") { it.status = "cancelado"; n++; }
+  salvarFila(); res.json({ cancelados: n });
+});
+
 app.get("/api/historico/removidos", (req, res) => res.json(lerRem()));
 // Exclui do histórico uma novela inteira (key) ou um vídeo (id) e apaga o MP4 guardado no servidor.
 // Não mexe na conta da VIDEOAPI; a exclusão fica marcada para o vídeo não voltar ao buscar de novo.
