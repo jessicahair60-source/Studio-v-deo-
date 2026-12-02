@@ -180,6 +180,9 @@ pre.prompt{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--subtle);
 .ritem{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
 .ritem .vbox{margin-top:6px;border-top:0;padding-top:0}
 #secScenes .rlist{max-height:none}
+#finalVid{width:100%;max-height:70vh;border-radius:12px;background:#000;margin-top:6px}
+.hhead{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.ghost.del{color:#B91C1C}
 .ritem:hover{border-color:var(--pink)}
 .ritem .rh{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;font-weight:700}
 .ritem video{width:100%;max-height:280px;border-radius:10px;background:#000;margin-top:8px}
@@ -336,8 +339,18 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
     <span class="lbl" style="margin-top:0">Formato do vídeo final</span>
     <div class="pills" id="outPills"><button class="pill on" data-out="9:16">Vertical 9:16 (Reels, TikTok, Shorts)</button><button class="pill" data-out="16:9">Horizontal 16:9 (YouTube)</button><button class="pill" data-out="1:1">Quadrado 1:1</button></div>
     <div class="info" id="joinInfo"></div>
-    <button class="btn" data-a="join" id="joinBtn">Juntar cenas e baixar</button>
+    <label class="fastopt"><input type="checkbox" id="caprChk" checked> <span><b>✨ Caprichar a montagem</b><br><small>Corta a imagem congelada no começo e no fim de cada bloco, faz uma transição suave entre eles e deixa o volume igual do começo ao fim.</small></span></label>
+    <button class="btn" data-a="join" id="joinBtn">Juntar e ver a prévia</button>
     <p class="note">Deixe esta aba aberta enquanto o vídeo é montado.</p>
+    <div id="finalPrev" hidden>
+      <span class="lbl">Prévia do vídeo final</span>
+      <video id="finalVid" controls playsinline preload="metadata"></video>
+      <div class="vrow" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn" style="flex:1;margin:0" data-a="final-dl">⬇ Baixar</button>
+        <button class="btn dark" style="flex:1;margin:0" data-a="final-edit">✂️ Mandar para o EDIT IA PRO</button>
+      </div>
+      <p class="note">No EDIT IA PRO: escolha o estilo no <a href="https://claude.ai/artifact/DsmKUe3uBZWsJNwwnV9Amy" target="_blank" rel="noopener">painel</a>, mande o vídeo na conversa e escreva “edita”. Peça para tirar as partes repetidas e os erros de cena.</p>
+    </div>
   </section>
 </div>
 
@@ -345,7 +358,7 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
   <div class="monitor" id="results">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">Seus vídeos</b><span class="note" style="margin:0" id="resSum"></span></div>
     <div id="resList" class="rlist"></div>
-    <button class="btn" data-a="join" style="margin-top:12px" id="joinBtn2" hidden>Juntar e baixar o vídeo final</button>
+    <button class="btn" data-a="join" style="margin-top:12px" id="joinBtn2" hidden>Juntar e ver a prévia</button>
   </div>
   <div class="monitor" hidden>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -782,11 +795,16 @@ function previewPrompt(){if(!S.story||!S.story.scenes.length){toast("Gere as fal
 
 async function serverJoin(){if(!window.ESTUDIO_SERVIDOR||!S.story)return false;const U=units().map(i=>S.story.scenes[i]).filter(c=>c.file&&c.ok!==false);if(!U.length||U.some(c=>!c.srvId))return false;
   if(S.busy)return true;S.busy=true;stopAll();prog(true,`Juntando ${U.length} vídeo${U.length>1?"s":""} no servidor…`,`Formato ${S.out}. Leva uns segundos por minuto de vídeo.`);
-  try{const r=await fetch("api/juntar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({formato:S.out,titulo:S.story.title,clips:U.map(c=>({id:c.srvId,url:c.job&&c.job.url,s:+c.s||0,e:+c.e||0}))})});
+  try{const r=await fetch("api/juntar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({formato:S.out,titulo:S.story.title,capricho:$("caprChk").checked,clips:U.map(c=>({id:c.srvId,url:c.job&&c.job.url,s:+c.s||0,e:+c.e||0}))})});
     if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.message||"erro")}
     const blob=await r.blob();const name=`${(S.story.title||"novela").replace(/[^\w\u00C0-\u00FA]+/g,"_")}_${S.out.replace(":","x")}.mp4`;
-    await keepVideo({title:S.story.title||"Vídeo",fmt:S.out,name,blob});await S.dl.save({filename:name,data:blob});toast(`Vídeo ${S.out} pronto e guardado no Histórico!`,"ok")}
+    await keepVideo({title:S.story.title||"Vídeo",fmt:S.out,name,blob});showFinal(blob,name);toast("Vídeo final pronto! Assista a prévia antes de baixar.","ok")}
   catch(e){toast("Não consegui juntar: "+(e.message||"erro"),"err")}finally{prog(false);S.busy=false}return true}
+function showFinal(blob,name){if(S.final&&S.final.url)URL.revokeObjectURL(S.final.url);S.final={blob,name,url:URL.createObjectURL(blob)};const v=$("finalVid");v.src=S.final.url;$("finalPrev").hidden=false;go($("finalPrev"))}
+async function finalDl(){if(!S.final)return;try{await S.dl.save({filename:S.final.name,data:S.final.blob})}catch(e){}}
+async function finalEdit(){if(!S.final)return;const file=new File([S.final.blob],S.final.name,{type:S.final.blob.type||"video/mp4"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:S.final.name,text:"edita"});return}catch(e){if(e&&e.name==="AbortError")return}}
+  await finalDl();toast("Vídeo baixado. Abra o EDIT IA PRO, mande o vídeo e escreva “edita”.");open("https://claude.ai/artifact/DsmKUe3uBZWsJNwwnV9Amy","_blank","noopener")}
 async function exportJoin(list){if(!list&&await serverJoin())return;const clips=list||(S.story?S.story.scenes.filter(c=>c.file&&c.ok!==false).map(c=>({url:c.file,s:+c.s||0,e:+c.e||0})):[]);
   if(!clips.length){toast("Nenhuma cena com vídeo carregado ainda.","err");return}
   if(!S.dl){toast("Download não disponível nesta visualização.","err");return}
@@ -824,9 +842,9 @@ function mergeHist(list){for(const h of list||[]){if(!h||!h.key)continue;const m
     const its=hItems(m).slice();for(const it of h.items||[])if(!its.some(x=>x.id===it.id))its.push(it);m.items=its;m.ids=[...new Set([...(m.ids||[]),...(h.ids||[])])];if((!m.title||/^Novela de /.test(m.title))&&h.title)m.title=h.title}
   S.hist.sort((a,b)=>String(b.key).localeCompare(String(a.key)));store.set("sn_hist",S.hist);refreshHeader()}
 function convoKey(c){return String(c||"").replace(/_b\d+$/,"")}
-async function pullHist(){if(window.ESTUDIO_SERVIDOR){try{const r=await fetch("api/historico");if(r.ok)mergeHist(await r.json())}catch(e){}}
+async function pullHist(){if(window.ESTUDIO_SERVIDOR){try{const q=await fetch("api/historico/removidos");if(q.ok)S.rem=await q.json()}catch(e){}applyRem();try{const r=await fetch("api/historico");if(r.ok)mergeHist(await r.json())}catch(e){}}
   let vs=null;try{vs=await call("list_videos",{limit:100})}catch(e){}vs=Array.isArray(vs)?vs:(vs&&(vs.videos||vs.data||vs.items))||[];const add=[];
-  for(const v of vs.slice().reverse()){if(!v||v.kind&&v.kind!=="video"||!v.conversation_id||!/^novela/.test(v.conversation_id))continue;const key=convoKey(v.conversation_id);
+  const R=S.rem||{keys:[],ids:[]};for(const v of vs.slice().reverse()){if(!v||v.kind&&v.kind!=="video"||!v.conversation_id||!/^novela/.test(v.conversation_id))continue;const key=convoKey(v.conversation_id);if(R.keys.includes(key)||R.ids.includes(v.id))continue;
     let h=S.hist.find(x=>x.key===key)||add.find(x=>x.key===key);const when=new Date(v.created_at||Date.now()).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
     if(!h){h={key,motor:"VIDEOAPI",title:"Novela de "+when,secs:0,fmt:v.aspect_ratio||"9:16",when,ids:[],items:[],credits:0};add.push(h)}
     const its=hItems(h);if(its.some(x=>x.id===v.id))continue;const m=String(v.prompt||"").match(/(BLOCO|CENA)\s+(\d+)/);
@@ -851,9 +869,16 @@ function hItems(h){return h.items&&h.items.length?h.items:(h.ids||[]).map((id,k)
 function hCard(h,i,it,k){const st=S.hrun&&S.hrun[it.id];const src="videos/"+encodeURIComponent(it.id)+".mp4";
   return`<div class="hvid" id="hv_${esc(it.id)}"><div class="rh"><b>${esc(it.label)}</b>${st?`<span class="vst run">⏳ ${esc(st)}</span>`:""}</div>
   ${st?`<div class="rempty"><div class="spin"></div>Gerando… aparece aqui quando ficar pronto</div>`:`<video controls playsinline preload="metadata" src="${src}" data-hv="${esc(it.id)}"></video><div class="hmiss" hidden>Este vídeo ainda não está pronto ou expirou. <a href="#" data-a="chk" data-h="${i}" data-k="${k}">Ver status</a></div>`}
-  <div class="vrow">${st?"":`<a class="ghost mini" href="${src}" download="${esc((h.title||"video")+" - "+it.label)}.mp4">⬇ Baixar</a>`}${it.prompt&&!st?`<button class="ghost mini" data-a="h-regen" data-h="${i}" data-k="${k}">🎬 Gerar de novo (100 créd.)</button>`:""}</div></div>`}
+  <div class="vrow">${st?"":`<a class="ghost mini" href="${src}" download="${esc((h.title||"video")+" - "+it.label)}.mp4">⬇ Baixar</a>`}${it.prompt&&!st?`<button class="ghost mini" data-a="h-regen" data-h="${i}" data-k="${k}">🎬 Gerar de novo (100 créd.)</button>`:""}${st?"":`<button class="ghost mini del" data-a="h-del" data-h="${i}" data-k="${k}">🗑 Excluir</button>`}</div></div>`}
 function renderHist(){renderSaved();const tot=S.hist.reduce((a,h)=>a+(h.credits||0),0);$("histSum").textContent=`${S.hist.length} produç${S.hist.length===1?"ão":"ões"} · ${tot} créditos usados`;
-  $("histList").innerHTML=S.hist.length?S.hist.map((h,i)=>`<div class="hrow"><b>${esc(h.title)}</b>${esc(h.motor)} · ${h.secs}s · ${esc(h.fmt)} · ${esc(h.when)} · ${h.credits} créd.${hItems(h).length?`<div class="hvids">${hItems(h).map((it,k)=>hCard(h,i,it,k)).join("")}</div>`:""}</div>`).join(""):`<p class="note">Nenhuma produção ainda.</p>`}
+  $("histList").innerHTML=S.hist.length?S.hist.map((h,i)=>`<div class="hrow"><div class="hhead"><b>${esc(h.title)}</b><button class="ghost mini del" data-a="h-del" data-h="${i}">🗑 Excluir novela</button></div>${esc(h.motor)} · ${h.secs}s · ${esc(h.fmt)} · ${esc(h.when)} · ${h.credits} créd.${hItems(h).length?`<div class="hvids">${hItems(h).map((it,k)=>hCard(h,i,it,k)).join("")}</div>`:""}</div>`).join(""):`<p class="note">Nenhuma produção ainda.</p>`}
+async function histDel(hi,k){const h=S.hist[hi];if(!h)return;const it=k===null?null:hItems(h)[k];if(k!==null&&!it)return;
+  const key="hd"+hi+"_"+k;const what=it?`o vídeo ${it.label}`:`a novela “${h.title}” e todos os vídeos dela`;
+  if(S.confirmKey!==key||Date.now()-S.confirmAt>8000){S.confirmKey=key;S.confirmAt=Date.now();toast(`Toque de novo em até 8s para excluir ${what}. Não dá para desfazer.`);return}S.confirmKey="";
+  if(window.ESTUDIO_SERVIDOR){try{const r=await fetch("api/historico/excluir",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(it?{id:it.id}:{key:h.key})});if(!r.ok)throw 0;S.rem=(await r.json()).removidos}catch(e){toast("Não consegui excluir agora. Tente de novo.","err");return}}
+  if(it){h.items=hItems(h).filter(x=>x.id!==it.id);h.ids=(h.ids||[]).filter(x=>x!==it.id)}else S.hist.splice(hi,1);
+  store.set("sn_hist",S.hist);refreshHeader();renderHist();toast(it?"Vídeo excluído.":"Novela excluída.","ok")}
+function applyRem(){const r=S.rem;if(!r)return;S.hist=S.hist.filter(h=>!r.keys.includes(h.key));for(const h of S.hist){h.items=hItems(h).filter(x=>!r.ids.includes(x.id));h.ids=(h.ids||[]).filter(x=>!r.ids.includes(x))}}
 async function histRegen(hi,k){const h=S.hist[hi];const it=h&&hItems(h)[k];if(!it||!it.prompt)return;S.hrun=S.hrun||{};
   const key="hr"+hi+"_"+k;if(S.confirmKey!==key||Date.now()-S.confirmAt>8000){S.confirmKey=key;S.confirmAt=Date.now();toast(`Toque de novo em até 8s para confirmar: gerar de novo ${it.label} = 100 créditos.`);return}S.confirmKey="";
   try{const b=await balance();if(!b)return;if(b.balance<100&&!b.free_videos){toast(`Saldo insuficiente: ${b.balance} créditos.`,"err");return}
@@ -900,6 +925,8 @@ document.addEventListener("click",e=>{if(e.target.closest("video"))return;const 
     "mark-bad":()=>{const c=S.story.scenes[+t.dataset.i];c.ok=c.ok===false?null:false;renderScenes()},
     join:()=>exportJoin(),
     "sv-dl":()=>savedAct("dl",t.dataset.id),"sv-rm":()=>savedAct("rm",t.dataset.id),"sv-rs":()=>savedAct("rs",t.dataset.id,t.dataset.f),
+    "final-dl":finalDl,"final-edit":finalEdit,
+    "h-del":()=>histDel(+t.dataset.h,t.dataset.k===undefined?null:+t.dataset.k),
     "h-regen":()=>histRegen(+t.dataset.h,+t.dataset.k),
     "clear-hist":()=>{S.hist=[];store.set("sn_hist",[]);renderHist();refreshHeader()}})[a]?.()});
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("on")}));

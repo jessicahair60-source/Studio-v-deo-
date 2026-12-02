@@ -317,11 +317,28 @@ async function duracao(f) {
   return parseFloat(o) || 0;
 }
 
+// Acha imagem congelada no começo ou no fim do bloco (comum nos vídeos de IA) e corta.
+async function congelados(f, s, e) {
+  try {
+    const p = spawn("ffmpeg", ["-hide_banner", "-ss", String(s), "-t", String(e - s), "-i", f, "-vf", "fps=10,scale=320:-2,freezedetect=n=0.003:d=0.6", "-an", "-f", "null", "-"]);
+    let log = ""; p.stderr.on("data", d => log += d);
+    await new Promise(ok => p.on("close", ok));
+    const ini = [...log.matchAll(/freeze_start: ([\d.]+)/g)].map(m => +m[1]), fim = [...log.matchAll(/freeze_end: ([\d.]+)/g)].map(m => +m[1]);
+    const d = e - s; let ns = s, ne = e;
+    ini.forEach((a, k) => {
+      const b = fim[k] ?? d;
+      if (a < 0.2 && b < d * 0.3) ns = s + b;            // congelado no começo
+      else if (a > d * 0.6 && b >= d - 0.2) ne = s + a + 0.1; // congelado até o fim
+    });
+    return ne - ns > 1 ? { s: ns, e: ne } : { s, e };
+  } catch { return { s, e }; }
+}
+
 const TAM = { "9:16": [1080, 1920], "16:9": [1920, 1080], "1:1": [1080, 1080] };
 let juntando = false;
 
 app.post("/api/juntar", async (req, res) => {
-  const { clips, formato = "9:16", titulo = "novela" } = req.body || {};
+  const { clips, formato = "9:16", titulo = "novela", capricho = true } = req.body || {};
   if (!Array.isArray(clips) || !clips.length) return res.status(400).json({ message: "Nenhum bloco para juntar." });
   if (juntando) return res.status(429).json({ message: "Já estou juntando outro vídeo. Espere terminar." });
   juntando = true;
@@ -334,8 +351,9 @@ app.post("/api/juntar", async (req, res) => {
         if (baixando.has(c.id)) await baixando.get(c.id);
       }
       if (!fs.existsSync(f)) throw new Error("Bloco sem vídeo no servidor: " + c.id);
-      const s = Math.max(0, +c.s || 0), total = await duracao(f);
-      const e = +c.e > s ? Math.min(+c.e, total || +c.e) : total;
+      let s = Math.max(0, +c.s || 0); const total = await duracao(f);
+      let e = +c.e > s ? Math.min(+c.e, total || +c.e) : total;
+      if (capricho) { const t = await congelados(f, s, e); s = t.s; e = t.e; }
       entradas.push({ f, s, d: Math.max(0.5, e - s), audio: await temAudio(f) });
     }
     const args = ["-y"];
@@ -347,12 +365,24 @@ app.post("/api/juntar", async (req, res) => {
       filtros.push(`[${i}:v]split[a${i}][b${i}]`,
         `[a${i}]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=30:3,eq=brightness=-0.25[f${i}]`,
         `[b${i}]scale=${W}:${H}:force_original_aspect_ratio=decrease[m${i}]`,
-        `[f${i}][m${i}]overlay=(W-w)/2:(H-h)/2,setsar=1,fps=30,format=yuv420p[v${i}]`);
+        `[f${i}][m${i}]overlay=(W-w)/2:(H-h)/2,setsar=1,fps=30,format=yuv420p,settb=AVTB[v${i}]`);
       if (x.audio) filtros.push(`[${i}:a]aresample=44100,aformat=channel_layouts=stereo[s${i}]`);
       else { args.push("-f", "lavfi", "-t", String(x.d), "-i", "anullsrc=r=44100:cl=stereo"); filtros.push(`[${n}:a]anull[s${i}]`); n++; }
     });
-    const pares = entradas.map((x, i) => `[v${i}][s${i}]`).join("");
-    filtros.push(`${pares}concat=n=${entradas.length}:v=1:a=1[v][a]`);
+    const T = 0.35; // transição suave entre os blocos
+    if (capricho && entradas.length > 1 && entradas.every(x => x.d > 2 * T + 0.5)) {
+      let ofs = 0, vAnt = "v0", aAnt = "s0";
+      for (let i = 1; i < entradas.length; i++) {
+        ofs += entradas[i - 1].d - T;
+        const vo = i === entradas.length - 1 ? "vx" : `vx${i}`, ao = i === entradas.length - 1 ? "ax" : `ax${i}`;
+        filtros.push(`[${vAnt}][v${i}]xfade=transition=fade:duration=${T}:offset=${ofs.toFixed(3)}[${vo}]`, `[${aAnt}][s${i}]acrossfade=d=${T}[${ao}]`);
+        vAnt = vo; aAnt = ao;
+      }
+      filtros.push(`[vx]null[v]`, `[ax]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100[a]`);
+    } else {
+      const pares = entradas.map((x, i) => `[v${i}][s${i}]`).join("");
+      filtros.push(`${pares}concat=n=${entradas.length}:v=1:a=1[v][a0]`, capricho ? `[a0]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100[a]` : `[a0]anull[a]`);
+    }
     const saida = path.join(FINAIS, `${Date.now()}_${formato.replace(":", "x")}.mp4`);
     args.push("-filter_complex", filtros.join(";"), "-map", "[v]", "-map", "[a]",
       "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", saida);
@@ -377,7 +407,15 @@ setInterval(async () => {
 
 // ---------- histórico salvo no servidor (não some se limpar o navegador) ----------
 const HIST = path.join(DATA, "historico.json");
-function lerHist() { try { return JSON.parse(fs.readFileSync(HIST, "utf8")); } catch { return []; } }
+const REMOVIDOS = path.join(DATA, "removidos.json");
+function lerRem() { try { const r = JSON.parse(fs.readFileSync(REMOVIDOS, "utf8")); return { keys: r.keys || [], ids: r.ids || [] }; } catch { return { keys: [], ids: [] }; } }
+function filtrar(list) {
+  const r = lerRem();
+  return list.filter(h => !r.keys.includes(h.key)).map(h => ({ ...h, items: (h.items || []).filter(i => !r.ids.includes(i.id)), ids: (h.ids || []).filter(i => !r.ids.includes(i)) }));
+}
+function lerHistBruto() { try { return JSON.parse(fs.readFileSync(HIST, "utf8")); } catch { return []; } }
+function lerHist() { return filtrar(lerHistBruto()); }
+async function gravar(f, dados) { await fsp.writeFile(f + ".tmp", JSON.stringify(dados)); await fsp.rename(f + ".tmp", f); }
 function juntarHist(a, b) {
   const out = a.map(h => ({ ...h, items: [...(h.items || [])] }));
   for (const h of b || []) {
@@ -392,9 +430,25 @@ function juntarHist(a, b) {
 }
 app.get("/api/historico", (req, res) => res.json(lerHist()));
 app.post("/api/historico", async (req, res) => {
-  const novo = juntarHist(lerHist(), Array.isArray(req.body) ? req.body : []);
-  await fsp.writeFile(HIST + ".tmp", JSON.stringify(novo)); await fsp.rename(HIST + ".tmp", HIST);
+  const novo = filtrar(juntarHist(lerHist(), filtrar(Array.isArray(req.body) ? req.body : [])));
+  await gravar(HIST, novo);
   res.json(novo);
+});
+app.get("/api/historico/removidos", (req, res) => res.json(lerRem()));
+// Exclui do histórico uma novela inteira (key) ou um vídeo (id) e apaga o MP4 guardado no servidor.
+// Não mexe na conta da VIDEOAPI; a exclusão fica marcada para o vídeo não voltar ao buscar de novo.
+app.post("/api/historico/excluir", async (req, res) => {
+  const { key, id } = req.body || {};
+  if (!key && !id) return res.status(400).json({ message: "Nada para excluir." });
+  const r = lerRem(); const hist = lerHistBruto();
+  let ids = [];
+  if (key) { r.keys = [...new Set([...r.keys, String(key)])]; const h = hist.find(x => x.key === key); if (h) ids = [...(h.ids || []), ...(h.items || []).map(i => i.id)]; }
+  if (id) ids.push(String(id));
+  r.ids = [...new Set([...r.ids, ...ids])].slice(-5000);
+  await gravar(REMOVIDOS, r);
+  for (const i of ids) await fsp.unlink(arquivoVideo(i)).catch(() => {});
+  const novo = filtrar(hist); await gravar(HIST, novo);
+  res.json({ ok: true, removidos: r });
 });
 
 app.get("/api/status", (req, res) => res.json({ ok: true, ia: !!process.env.ANTHROPIC_API_KEY, videoapi: !!VIDEOAPI_KEY }));
