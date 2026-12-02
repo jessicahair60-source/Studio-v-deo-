@@ -460,7 +460,7 @@ function units(){const sc=S.story&&S.story.scenes||[];const k=per();const u=[];f
 function uLen(i){return Math.min(per(),(S.story?S.story.scenes.length:S.n)-i)}
 function uName(i,cap){const k=per();if(k===1)return(cap?"Cena ":"cena ")+(i+1);const m=uLen(i);return(cap?"Bloco ":"bloco ")+(i/k+1)+` (cenas ${i+1}${m>1?"–"+(i+m):""})`}
 function nOpts(){return per()===3?[3,6,9,12]:[3,4,5,6,8]}
-function words(){return S.sec>=20?"12 a 18":"6 a 10"}
+function words(){return S.sec>=20?"16 a 26":"8 a 14"}
 function sizeN(){return S.size?Math.round(S.size*60/S.sec):0}
 function setSize(n){S.size=n;store.set("sn_min",n);document.querySelectorAll("#sizePills .pill").forEach(b=>b.classList.toggle("on",+b.dataset.size===n))}
 function mmss(t){return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}
@@ -486,7 +486,7 @@ function parseStory(t){const T=t.replace(/\r/g,"");const title=(T.match(/T[ÍI]T
   const cast=es<0?[]:T.slice(es).split("\n").slice(1).map(l=>l.replace(/^\s*[-*•]\s*/,"").split("|").map(x=>x.trim())).filter(a=>a.length>=4&&a[0]).map(a=>({name:a[0].replace(/\*/g,""),gender:/^f/i.test(a[1])?"F":"M",role:a[2],appearance:a.slice(3).join(", ")}));
   return{title:title.replace(/\*/g,"").trim(),fullText:body,cast}}
 function parseScenes(t,done){const lines=t.replace(/\r/g,"").split("\n");if(!done)lines.pop();
-  return lines.map(l=>l.replace(/^\s*[-*•]\s*/,"").split("|").map(x=>x.trim())).filter(a=>a.length>=5&&/^\d+$/.test(a[0].replace(/\D/g,""))&&a[3]).map(a=>({speaker:a[1].replace(/\*/g,""),emotion:a[2],dialogue:a[3].replace(/^["“]|["”]$/g,""),action:a[4]||"",visual:a.slice(5).join(", ")}))}
+  return lines.map(l=>l.replace(/^\s*[-*•]\s*/,"").split("|").map(x=>x.trim())).filter(a=>a.length>=5&&/^\d+$/.test(a[0].replace(/\D/g,""))&&(a[3]||a[4])).map(a=>({speaker:a[1].replace(/\*/g,""),emotion:a[2],dialogue:a[3].replace(/^["“]|["”]$/g,""),action:a[4]||"",visual:a.slice(5).join(", ")}))}
 function beats(n){if(n===3)return"1. Gancho e conflito: a primeira fala já mostra quem são e a injustiça\n2. Virada: a prova, o segredo ou a decisão que muda tudo\n3. Desfecho: quem errou recebe a consequência e a história fecha com uma frase marcante";return Array.from({length:n},(_,i)=>{if(i===0)return"Gancho: a primeira fala já deixa claro quem são essas pessoas e qual é o conflito";if(i===n-1)return"Desfecho: o conflito se resolve com uma frase marcante";if(i===n-2)return"Virada: a prova, o segredo ou a decisão que muda tudo aparece";
   const mid=["Provocação: o conflito esquenta","Reação: o outro lado responde e a tensão sobe","Complicação: surge um fato novo que piora a situação","Confronto: alguém enfrenta de frente"];return mid[(i-1)%4]}).map((b,i)=>`${i+1}. ${b}`).join("\n")}
 async function aiStory(idea,p,onText){
@@ -620,7 +620,7 @@ function startManual(){let nm=named();if(!nm.length){S.cast[0]=S.cast[0]||blank(
   stopAll();S.cast=nm;const sp=nm.map(c=>c.name);S.story={title:$("temaIn").value.trim().slice(0,60)||"Minha novela",fullText:"",cast:S.cast,convo:"novela_"+Date.now(),scenes:[{n:1,speaker:sp[0],emotion:"",dialogue:"",action:"",visual:""}]};
   renum();$("secStory").hidden=true;$("castScenes").appendChild($("castBlock"));renderCast();$("castWrap").open=true;$("scTitle").textContent=S.story.title;$("secScenes").hidden=false;setStep(3);S.cur=0;renderScenes();go($("secScenes"));setTimeout(()=>{const t=document.querySelector('[data-sd="0"]');t&&t.focus()},400)}
 function renum(){const sc=S.story.scenes;sc.forEach((c,i)=>c.n=i+1);S.n=sc.length;S.need=sc.length*S.sec;refreshHeader()}
-function maxW(){return S.sec>=20?20:11}
+function maxW(){return S.sec>=20?28:15}
 function wc(t){return(String(t).trim().match(/\S+/g)||[]).length}
 function jobsWarn(){if(S.story.scenes.some(c=>c.job||c.file))toast("Os vídeos já gerados não mudam sozinhos. Gere de novo os blocos que mudaram.")}
 // Divide sozinho as falas longas demais para a cena (no ponto final mais perto do meio, ou na metade das palavras).
@@ -683,7 +683,27 @@ function normGpt(t){t=fixRows(String(t).replace(/\r/g,"").replace(/```[a-z]*\n?/
     if(f){const k=f[1].toLowerCase();const v=f[2].replace(/^["“]|["”]$/g,"").trim();if(/^(quem|pers)/.test(k))blk.quem=v;else if(/^emo/.test(k))blk.emo=v;else if(k==="fala")blk.fala=v;else if(/^a/.test(k))blk.acao=v;else blk.vis=v;continue}
     if(blk&&!s)continue;flush();L.push(l)}
   flush();let o=L.join("\n");if(/^\d+ \|/m.test(o)&&!/CENAS:/i.test(o))o=o.replace(/^(\d+ \|)/m,"CENAS:\n$1");return o}
-async function usePasted(){$("storyWarn").hidden=true;const text=normGpt($("idea").value).trim();if(!text){toast("Cole a resposta do ChatGPT aqui.","err");$("idea").focus();return}if(!S.busy&&useFalas(text)){autoSplit();return}if(!S.busy&&!S.sample){if(localFalas(text)){autoSplit();return}S.allowNarr=true;let ok=false;try{ok=localFalas(text)}finally{S.allowNarr=false}
+// Roteiro "de novela" (NOME: fala, com CENA 1 - LUGAR, citações "> ", rubricas e lista de PERSONAGENS) -> formato de cenas do app
+function scriptParse(raw){const T=String(raw).replace(/\r/g,"").replace(/\*\*/g,"").replace(/^[ \t]*>[ \t]?/gm,"");const L=T.split("\n");
+  const spk=/^\s*[-•]?\s*([A-ZÀ-Ú][A-ZÀ-Ú.' ]{1,28}?)\s*(\(([^)]*)\))?\s*:\s*(.*)$/;if(L.filter(l=>spk.test(l)&&!/^(CENA|ONDE|PERSONAGENS|RESUMO|COMEÇO|MEIO|FIM|VILÕES)\b/.test(l.trim())).length<3)return null;
+  const tit=(T.match(/^#+\s*(?:NOVELA[^-–—"]*[-–—]\s*)?["“]?([^"\n”]+)["”]?\s*$/m)||[])[1]||"";
+  // personagens: "1. NOME - 35 anos, papel" + descrição na linha de baixo, ou "NOME - 40 anos, papel: descrição"
+  const cast=[];let cur=null,inCast=false;
+  for(const l0 of L){const l=l0.trim();if(/^#*\s*PERSONAGENS/i.test(l)){inCast=true;continue}if(inCast&&(/^(---|#+\s*(COMEÇO|CENA)|CENA\s+\d)/i.test(l))){inCast=false;cur=null}if(!inCast||!l)continue;
+    const m=l.match(/^(?:\d+\.\s*)?([A-ZÀ-Ú][A-ZÀ-Ú ]{1,30}?)\s*[-–—]\s*([^:]*?)(?::\s*(.*))?$/);
+    if(m&&!/^VIL/.test(m[1])){cur={name:m[1].trim(),role:m[2].trim(),ap:(m[3]||"").trim()};cast.push(cur)}else if(cur&&!/^\d+\.\s*[A-ZÀ-Ú ]+:?$/.test(l))cur.ap=(cur.ap+" "+l).trim()}
+  const tc=n=>n.toLowerCase().replace(/(^|\s)\S/g,x=>x.toUpperCase());const cn=cast.map(c=>({...c,name:tc(c.name)}));
+  const who=n=>{n=tc(n.trim());const e=cn.find(c=>c.name===n)||cn.find(c=>c.name.endsWith(" "+n))||cn.find(c=>c.name.split(" ")[0]===n);return e?e.name:n};
+  // cenas
+  const rows=[];let lugar="",acao="",dentro=false;
+  for(const l0 of L){const l=l0.trim();if(!l)continue;const c=l.match(/^#*\s*CENA\s+\d+\s*[-–—:.]?\s*(.*)$/i);if(c){lugar=c[1].replace(/[-–—,]?\s*(HUMILHAÇÃO|A REVELAÇÃO|FINAL.*)$/i,"").trim();acao="";dentro=true;continue}
+    if(!dentro||/^(#|---|RESUMO|Começo:|Meio:|Fim:|Tá tudo|Quer que)/i.test(l))continue;
+    const m=l.match(spk);if(m){let fala=m[4].trim(),emo=(m[3]||"").trim();const p=fala.match(/^\(([^)]*)\)\s*(.*)$/);if(p){emo=emo||p[1];fala=p[2].trim()}
+      rows.push([who(m[1]),emo.split(/[,;]/)[0].trim(),fala.replace(/\|/g,","),[emo,acao].filter(Boolean).join(". ").replace(/\|/g,","),lugar.replace(/\|/g,",")]);continue}
+    acao=l.replace(/\|/g,",")}
+  if(rows.length<2)return null;
+  return(tit?`TÍTULO: ${tit.trim()}\n`:"")+(cn.length?"ELENCO:\n"+cn.map(c=>`${c.name} | ${/mulher/i.test(c.ap)?"F":/homem/i.test(c.ap)?"M":"F"} | ${c.role} | ${c.ap}`).join("\n")+"\n":"")+"CENAS:\n"+rows.map((r,i)=>`${i+1} | ${r.join(" | ")}`).join("\n")}
+async function usePasted(){$("storyWarn").hidden=true;let text=normGpt($("idea").value).trim();{const sp=scriptParse($("idea").value);if(sp)text=sp}if(!text){toast("Cole a resposta do ChatGPT aqui.","err");$("idea").focus();return}if(!S.busy&&useFalas(text)){autoSplit();return}if(!S.busy&&!S.sample){if(localFalas(text)){autoSplit();return}S.allowNarr=true;let ok=false;try{ok=localFalas(text)}finally{S.allowNarr=false}
     if(ok){autoSplit(true);if(S.pendTitle){S.story.title=S.pendTitle;$("scTitle").textContent=S.pendTitle;S.pendTitle=""}const nm=storyNames(text);for(const n of nm)if(!S.cast.some(c=>c.name===n)&&S.cast.length<6)S.cast.push({...blank("F"),name:n});S.story.cast=S.cast;renderCast();
       toast(`Separei o texto em ${S.story.scenes.length} cenas de ${S.sec}s com narração. Se quiser, troque quem fala em cada cena.`,"ok")}
     else toast("Não consegui separar as cenas desse texto. Confira se colou a resposta inteira do ChatGPT.","err");return}if(text.split(/\s+/).length<40){toast("Cole a história completa (pelo menos algumas frases).","err");$("idea").focus();return}
@@ -829,7 +849,7 @@ function blockPrompt(b,bi,fix){const sc=S.story.scenes.slice(b.start,b.start+b.n
   const q=b.dur/sc.length;const tm=k=>`[${Math.round(k*q)}s–${Math.round(k*q+q)}s]`;
   const onScreen=c=>{const names=S.cast.filter(a=>a.name===c.speaker||new RegExp("\\b"+a.name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i").test(c.action+" "+c.visual));return names.map(a=>`${a.name} = ${figurino(a)}`).join("; ")};
   const regras="REGRAS: 1) Cada personagem usa EXATAMENTE o mesmo figurino do elenco em todas as cenas, sem trocar peça, cor ou acessório. 2) Cada personagem fala SOMENTE a sua fala, palavra por palavra, com a boca sincronizada, em português do Brasil, sem narração e sem falas extras. 3) Mesmo cenário e iluminação contínuos entre as cenas.";
-  let roteiro=sc.map((c,k)=>c.speaker==="Narrador"?`${tm(k)} Cena ${c.n} — NARRAÇÃO EM OFF (voz feminina de narradora de novela, ninguém fala na tela). Mostre os personagens vivendo exatamente o que a narração conta${c.action?": "+c.action:""}. Narração (português do Brasil): "${c.dialogue}" (${fmtTxt}${c.visual?", "+c.visual:""})`:`${tm(k)} Cena ${c.n} (${c.emotion}) — fala de ${c.speaker}. Em cena: ${onScreen(c)}. Ação: ${c.action} Fala de ${c.speaker} (português do Brasil): "${c.dialogue}" (${fmtTxt}, ${c.visual})`).join("\n");
+  let roteiro=sc.map((c,k)=>c.speaker==="Narrador"?`${tm(k)} Cena ${c.n} — NARRAÇÃO EM OFF (voz feminina de narradora de novela, ninguém fala na tela). Mostre os personagens vivendo exatamente o que a narração conta${c.action?": "+c.action:""}. Narração (português do Brasil): "${c.dialogue}" (${fmtTxt}${c.visual?", "+c.visual:""})`:(!c.dialogue.trim()?`${tm(k)} Cena ${c.n} — SEM FALA: ninguém fala nesta cena, só ação e expressão. Em cena: ${onScreen(c)}. Ação: ${c.action} (${fmtTxt}${c.visual?", "+c.visual:""})`:`${tm(k)} Cena ${c.n} (${c.emotion}) — fala de ${c.speaker}. Em cena: ${onScreen(c)}. Ação: ${c.action} Fala de ${c.speaker} (português do Brasil): "${c.dialogue}" (${fmtTxt}, ${c.visual})`)).join("\n");
   let p=`${head}\n${regras}\nELENCO FIXO (NÃO ALTERAR APARÊNCIA NEM FIGURINO):\n${elenco}\n\nROTEIRO ${b.n>1?"DESTE BLOCO":"DESTA CENA"} (${b.dur} SEGUNDOS):\n${roteiro}`;
   if(p.length>4900){roteiro=sc.map((c,k)=>`${tm(k)} ${c.speaker} (${figurino(actor(c.speaker)||{appearance:""})}): ${c.action} Fala: "${c.dialogue}"`).join("\n");p=`${head}\n${regras}\nELENCO FIXO:\n${elenco}\n\nROTEIRO (${b.dur}s):\n${roteiro}`.slice(0,4990)}
   return p}
@@ -889,7 +909,7 @@ function renderVids(){$("vids").innerHTML=S.videos.map((v,i)=>`<div class="vid">
 function playVideo(i){const v=S.videos[i];if(!v)return;stopAll();const el=$("vid");el.hidden=false;el.src=/^https:/.test(v.preview)?v.preview:"";
   el.onerror=()=>{el.hidden=true;toast("O vídeo não abre aqui dentro; use “Baixar MP4”.","err")};el.onended=()=>playVideo(i+1);el.play().catch(()=>{})}
 
-async function generate(){if(!S.story||!S.story.scenes.length)return;if(S.story.scenes.some(c=>!c.dialogue.trim())){toast("Há uma fala vazia. Preencha antes de gerar.","err");return}
+async function generate(){if(!S.story||!S.story.scenes.length)return;if(S.story.scenes.some(c=>!c.dialogue.trim()&&!String(c.action||"").trim())){toast("Há uma cena sem fala e sem ação. Preencha ou apague antes de gerar.","err");return}
   if(S.busy)return;const p=plan();const btn=$("genBtn");const todoN=S.motor==="videoapi"?units().filter(i=>{const c=S.story.scenes[i];return!(c.job&&(c.job.status==="done"||c.job.status==="run"))}).length:0;p.credits=units().filter(i=>{const c=S.story.scenes[i];return!(c.job&&(c.job.status==="done"||c.job.status==="run"))}).reduce((a,i)=>a+uPrice(i),0);const un=per()===3?["vídeo de 60s","vídeos de 60s"]:["cena","cenas"];
   if(S.motor==="videoapi"&&Date.now()-S.confirmAt>8000){S.confirmAt=Date.now();btn.classList.add("confirm");btn.textContent=`Confirmar: gerar ${todoN} ${un[todoN>1?1:0]} = ${p.credits} créditos`;setTimeout(()=>{btn.classList.remove("confirm");btn.textContent="Gerar todas as cenas"},8000);return}
   S.confirmAt=0;btn.classList.remove("confirm");btn.textContent="Gerar todas as cenas";S.busy=true;btn.disabled=true;stopAll();prog(true,"Preparando…","Conferindo o saldo");
