@@ -579,7 +579,7 @@ function useFalas(text){const T=text.replace(/\r/g,"");const sc=parseScenes(T,tr
   stopAll();mergeCast(elenco);S.n=sc.length;S.need=sc.length*S.sec;refreshHeader();
   S.story={title,fullText:T,cast:S.cast,convo:"novela_"+Date.now(),scenes:sc.map((c,i)=>({n:i+1,speaker:(actor(c.speaker)||{name:c.speaker}).name,emotion:c.emotion,dialogue:c.dialogue,action:c.action,visual:c.visual}))};
   $("secStory").hidden=true;$("castScenes").appendChild($("castBlock"));renderCast();$("scTitle").textContent=S.story.title||"Cenas e vídeos";$("secScenes").hidden=false;setStep(3);S.cur=0;renderScenes();showScene(0);go($("secScenes"));
-  const pl=plan(sc.length);toast(`Falas carregadas: ${sc.length} cenas (${pl.credits} créditos). Confira e gere o vídeo.`,"ok");if(S.cast.some(c=>!c.appearance.trim()))toast("Dica: preencha a aparência de cada personagem para o rosto não mudar entre os blocos.");return true}
+  const pl=plan(sc.length);toast(`Falas carregadas: ${sc.length} cenas (${pl.credits} créditos). Confira e gere o vídeo.`,"ok");return true}
 async function writeStory(){const idea=$("idea").value.trim();if(!idea){toast("Escreva primeiro o tema da história.","err");$("idea").focus();return}
   if(S.busy||!needAI())return;S.busy=true;stopAll();const p=plan();const prev=S.story;prog(true,"Escrevendo a história…","O texto aparece abaixo enquanto é escrito");
   $("secStory").hidden=false;$("secScenes").hidden=true;$("storyTitle").textContent="Escrevendo…";$("storyIn").value="";$("titleIn").value="";$("castStory").innerHTML=waitBox("O elenco aparece quando a história terminar…");$("castHome").hidden=true;setStep(2);go($("secStory"));
@@ -623,7 +623,7 @@ function cutWords(ws,max){if(ws.length<=max)return[ws.join(" ")];const mid=ws.le
 function chunks(t,max){const sent=(t.match(/[^.!?…]+[.!?…]*/g)||[t]).map(x=>x.trim()).filter(Boolean);const out=[];let cur=[];
   for(const x of sent){const w=x.split(/\s+/);if(w.length>max){if(cur.length){out.push(cur.join(" "));cur=[]}out.push(...cutWords(w,max));continue}if(cur.length+w.length>max){out.push(cur.join(" "));cur=[]}cur.push(...w)}
   if(cur.length)out.push(cur.join(" "));return out}
-function autoSplit(quiet){const sc=S.story.scenes,m=maxW();let n=0;for(let i=0;i<sc.length&&sc.length<300;i++){if(wc(sc[i].dialogue)>m){const parts=chunks(sc[i].dialogue,m);if(parts.length<2)continue;sc[i].dialogue=parts[0];sc.splice(i+1,0,...parts.slice(1).map(d=>({...sc[i],dialogue:d,job:null,file:null,ok:null})));n++;i+=parts.length-1}}
+function autoSplit(quiet){autoLook();const sc=S.story.scenes,m=maxW();let n=0;for(let i=0;i<sc.length&&sc.length<300;i++){if(wc(sc[i].dialogue)>m){const parts=chunks(sc[i].dialogue,m);if(parts.length<2)continue;sc[i].dialogue=parts[0];sc.splice(i+1,0,...parts.slice(1).map(d=>({...sc[i],dialogue:d,job:null,file:null,ok:null})));n++;i+=parts.length-1}}
   if(!n)return;renum();renderScenes();if(!quiet)setTimeout(()=>toast(`${n} fala${n>1?"s":""} longa${n>1?"s":""} demais para ${S.sec}s ${n>1?"foram divididas":"foi dividida"} em mais cenas. Agora são ${sc.length} cenas.`,"ok"),300)}
 function sceneOp(op,i){const sc=S.story.scenes;const c=sc[i];
   if(op==="add"){const last=sc[sc.length-1];const names=S.cast.map(a=>a.name);const nx=last?names[(names.indexOf(last.speaker)+1)%names.length]:names[0];sc.push({n:0,speaker:nx||"",emotion:"",dialogue:"",action:"",visual:""});i=sc.length-1}
@@ -635,10 +635,14 @@ function sceneOp(op,i){const sc=S.story.scenes;const c=sc[i];
     else{const h=Math.ceil(ws.length/2);a=ws.slice(0,h).join(" ");var b=ws.slice(h).join(" ")}
     c.dialogue=a;sc.splice(i+1,0,{...c,n:0,dialogue:b,job:null,file:null,ok:null});jobsWarn();toast(`Cena ${i+1} dividida em duas.`,"ok")}
   renum();S.cur=i;renderScenes();if(op==="add"){setTimeout(()=>{const t=document.querySelector(`[data-sd="${i}"]`);if(t){t.scrollIntoView({block:"center"});t.focus()}},50)}}
+function nmFix(n,out){if(n===n.toUpperCase())n=n.toLowerCase().replace(/(^|\s)\S/g,x=>x.toUpperCase());const same=out.find(o=>o.speaker.toLowerCase()===n.toLowerCase());return same?same.speaker:n}
+// Personagem sem aparência ganha uma cor de roupa fixa e diferente dos outros (ajuda a VIDEOAPI a não trocar as pessoas).
+function autoLook(){const cores=["azul","vermelha","verde","preta","branca","roxa"];const usadas=S.cast.map(c=>(String(c.appearance).match(/usa (?:roupa )?(\w+)/)||[])[1]);let k=0;
+  for(const c of S.cast){if(!c.name||c.name==="Narrador"||String(c.appearance||"").trim())continue;while(usadas.includes(cores[k%cores.length]))k++;c.appearance=`usa roupa ${cores[k%cores.length]} lisa`;usadas.push(cores[k%cores.length]);k++}renderCast()}
 function localFalas(text){const T=text.replace(/\r/g,"");const title=((T.match(/T[ÍI]TULO:\s*(.+)/i)||[])[1]||"").replace(/\*/g,"").trim();
   const skip=/^(t[íi]tulo|elenco|cenas?|hist[óo]ria|cena \d+|parte \d+|narra[çc][ãa]o)$/i;const out=[];
   for(const l of T.split("\n")){const m=l.replace(/\*/g,"").match(/^\s*[-•]?\s*([A-ZÀ-Ú][\wÀ-ú ]{0,24}?)\s*(\(([^)]*)\))?\s*[:—–]\s*(.+)$/);
-    if(m&&!skip.test(m[1].trim())&&m[4].trim())out.push({speaker:m[1].trim(),emotion:(m[3]||"").trim(),dialogue:m[4].replace(/\|/g,",").replace(/^["“]|["”]$/g,"").trim()})}
+    if(m&&!skip.test(m[1].trim())&&m[4].trim())out.push({speaker:nmFix(m[1].trim(),out),emotion:(m[3]||"").trim(),dialogue:m[4].replace(/\|/g,",").replace(/^["“]|["”]$/g,"").trim()})}
   let sc=out;if(sc.length<2&&!S.allowNarr)return false;if(sc.length<2){const body=T.replace(/T[ÍI]TULO:.*\n?/i,"").replace(/\s+/g," ").trim();const sent=body.match(/[^.!?…]+[.!?…]*/g)||[];const max=maxW();sc=[];let cur="";
     for(const x of sent){if(cur&&(cur+" "+x).split(/\s+/).length>max){sc.push(cur.trim());cur=x}else cur+=" "+x}if(cur.trim())sc.push(cur.trim());
     if(!title&&sc.length>2&&wc(sc[0])<=5){S.pendTitle=sc.shift().replace(/[.!?…]+$/,"")}
