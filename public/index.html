@@ -649,7 +649,17 @@ function localFalas(text){const T=text.replace(/\r/g,"");const title=((T.match(/
     sc=sc.map(d=>({speaker:"Narrador",emotion:"",dialogue:d.replace(/\|/g,",")}))}
   if(sc.length<2)return false;
   return useFalas((title?"TÍTULO: "+title+"\n":"")+sc.map((c,i)=>`${i+1} | ${c.speaker} | ${c.emotion} | ${c.dialogue} | `).join("\n"))}
-function normGpt(t){t=String(t).replace(/\r/g,"").replace(/```[a-z]*\n?/gi,"").replace(/\*\*/g,"");
+// Deixa qualquer jeito de resposta com "|" no formato: número | quem fala | emoção | fala | ação | prompt visual
+function fixRows(t){if(t.split("\n").length<4&&(t.match(/\|/g)||[]).length>=4)t=t.replace(/\s+(?=(T[ÍI]TULO|ELENCO|CENAS)\s*:)/gi,"\n").replace(/\s+(?=(?:cena\s*)?\d{1,2}\s*\|)/gi,"\n");
+  const L=[];for(const raw of t.split("\n")){const l=raw.trim();if(/^\|/.test(l)&&!/\|$/.test(l)&&L.length&&/\|/.test(L[L.length-1])){L[L.length-1]+=" "+l;continue}L.push(raw)}
+  let sec="";let n=0;return L.map(raw=>{let l=raw.trim();if(/^ELENCO\s*:/i.test(l)){sec="e";return raw}if(/^CENAS\s*:/i.test(l)){sec="c";return raw}if(/^T[ÍI]TULO\s*:/i.test(l))return raw;
+    if((l.match(/\|/g)||[]).length<2||/^\|.*\|$/.test(l))return raw;
+    l=l.replace(/^[-*•]\s*/,"").replace(/^(?:cena\s*)?(\d{1,2})\s*[:.)\-–—]\s*(?=[^|]*\|)/i,"$1 | ");let a=l.split("|").map(x=>x.trim());
+    if(a.every(x=>/^(n[ºo°]?\.?|#|cena|nome|quem fala|personagem|emo[çc][ãa]o|fala|a[çc][ãa]o|prompt( visual)?|sexo|papel|apar[êe]ncia)?$/i.test(x)))return"";
+    if(/^\d+$/.test(a[0].replace(/\D/g,"")) && /\d/.test(a[0])&&a[0].replace(/\D/g,"").length<=3){n=+a[0].replace(/\D/g,"");return a.join(" | ")}
+    if(sec==="e"||/^[FM]$/i.test(a[1]||""))return raw;
+    n++;if(a.length===3)a=[a[0],"",a[1],a[2]];else if(a.length===4)a=[a[0],"",a[1],a[2],a[3]];return[n,...a].join(" | ")}).join("\n")}
+function normGpt(t){t=fixRows(String(t).replace(/\r/g,"").replace(/```[a-z]*\n?/gi,"").replace(/\*\*/g,""));
   const L=[];let blk=null;const flush=()=>{if(blk&&blk.fala)L.push(`${blk.n} | ${blk.quem||""} | ${blk.emo||""} | ${blk.fala} | ${blk.acao||""} | ${blk.vis||""}`);blk=null};
   for(let l of t.split("\n")){const s=l.trim();
     if(/^\|?\s*:?-{2,}/.test(s)&&!/[A-Za-zÀ-ú]/.test(s))continue;
@@ -662,7 +672,7 @@ function normGpt(t){t=String(t).replace(/\r/g,"").replace(/```[a-z]*\n?/gi,"").r
 async function usePasted(){$("storyWarn").hidden=true;const text=normGpt($("idea").value).trim();if(!text){toast("Cole a resposta do ChatGPT aqui.","err");$("idea").focus();return}if(!S.busy&&useFalas(text)){autoSplit();return}if(!S.busy&&!S.sample){if(localFalas(text)){autoSplit();return}S.allowNarr=true;let ok=false;try{ok=localFalas(text)}finally{S.allowNarr=false}
     if(ok){autoSplit(true);if(S.pendTitle){S.story.title=S.pendTitle;$("scTitle").textContent=S.pendTitle;S.pendTitle=""}const nm=storyNames(text);for(const n of nm)if(!S.cast.some(c=>c.name===n)&&S.cast.length<6)S.cast.push({...blank("F"),name:n});S.story.cast=S.cast;renderCast();
       toast(`Separei o texto em ${S.story.scenes.length} cenas de ${S.sec}s com narração. Se quiser, troque quem fala em cada cena.`,"ok")}
-    else toast("O texto é curto demais para virar cenas. Cole a história inteira.","err");return}if(text.split(/\s+/).length<40){toast("Cole a história completa (pelo menos algumas frases).","err");$("idea").focus();return}
+    else toast("Não consegui separar as cenas desse texto. Confira se colou a resposta inteira do ChatGPT.","err");return}if(text.split(/\s+/).length<40){toast("Cole a história completa (pelo menos algumas frases).","err");$("idea").focus();return}
   if(S.busy||!needAI())return;S.busy=true;stopAll();const prev=S.story;prog(true,"Lendo a sua história…","Identificando título e personagens");
   $("secStory").hidden=false;$("secScenes").hidden=true;$("storyTitle").textContent="Lendo…";$("titleIn").value="";$("storyIn").value=text;$("castStory").innerHTML=waitBox("Encontrando os personagens da história…");$("castHome").hidden=true;setStep(2);go($("secStory"));
   let ok=false;
