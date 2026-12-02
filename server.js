@@ -229,7 +229,13 @@ const ACOES = {
     const saldo = +bal.balance || 0;
     return { ...bal, balance: saldo, price_per_video: p60, remaining_videos: Math.floor(saldo / p60), free_videos: key.free_tests || bal.free_tests || 0, video_prices: key.video_prices, price_per_image: key.price_per_image };
   },
-  async list_videos(b) { return await api("GET", `/v1/videos?limit=${Math.min(500, +b.limit || 50)}${b.kind === "all" ? "&kind=all" : ""}`); },
+  async list_videos(b) {
+    const r = await api("GET", `/v1/videos?limit=${Math.min(500, +b.limit || 50)}${b.kind === "all" ? "&kind=all" : ""}`);
+    // Guarda no servidor os vídeos prontos antes que o link da VIDEOAPI vença (~24h).
+    const lista = Array.isArray(r) ? r : (r && (r.videos || r.data || r.items)) || [];
+    for (const j of lista) if (j && j.status === "done" && !j.expired && (j.kind || "video") === "video") comLocal(j);
+    return r;
+  },
 };
 
 app.post("/api/videoapi/:acao", async (req, res) => {
@@ -368,6 +374,28 @@ setInterval(async () => {
     try { if ((await fsp.stat(p)).mtimeMs < limite) await fsp.unlink(p); } catch {}
   }
 }, 6 * 3600e3).unref();
+
+// ---------- histórico salvo no servidor (não some se limpar o navegador) ----------
+const HIST = path.join(DATA, "historico.json");
+function lerHist() { try { return JSON.parse(fs.readFileSync(HIST, "utf8")); } catch { return []; } }
+function juntarHist(a, b) {
+  const out = a.map(h => ({ ...h, items: [...(h.items || [])] }));
+  for (const h of b || []) {
+    if (!h || !h.key) continue;
+    const m = out.find(x => x.key === h.key && x.motor === h.motor);
+    if (!m) { out.push(h); continue; }
+    for (const k of ["title", "secs", "fmt", "when", "credits"]) if (h[k] != null && h[k] !== "") m[k] = h[k];
+    for (const it of h.items || []) { const i = m.items.findIndex(x => x.id === it.id); if (i < 0) m.items.push(it); else m.items[i] = { ...m.items[i], ...it }; }
+    m.ids = [...new Set([...(m.ids || []), ...(h.ids || [])])];
+  }
+  return out.sort((x, y) => String(y.key).localeCompare(String(x.key))).slice(0, 200);
+}
+app.get("/api/historico", (req, res) => res.json(lerHist()));
+app.post("/api/historico", async (req, res) => {
+  const novo = juntarHist(lerHist(), Array.isArray(req.body) ? req.body : []);
+  await fsp.writeFile(HIST + ".tmp", JSON.stringify(novo)); await fsp.rename(HIST + ".tmp", HIST);
+  res.json(novo);
+});
 
 app.get("/api/status", (req, res) => res.json({ ok: true, ia: !!process.env.ANTHROPIC_API_KEY, videoapi: !!VIDEOAPI_KEY }));
 app.use(express.static(path.join(DIR, "public"), { index: "index.html" }));
