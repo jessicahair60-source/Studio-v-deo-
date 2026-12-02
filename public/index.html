@@ -510,7 +510,7 @@ Regras:
 - De 2 a 4 personagens. Cada um usa UMA roupa simples de cor forte, diferente dos outros, sem casaco.
 - No prompt visual (em inglês), chame os personagens só pelo nome, sem descrever roupa ou aparência.
 
-Responda EXATAMENTE neste formato, sem markdown e sem nada a mais:
+Responda EXATAMENTE neste formato, em texto simples (sem tabela, sem markdown e sem nada a mais):
 TÍTULO: título curto e chamativo
 ELENCO:
 Nome | F ou M | papel | aparência fixa (idade, rosto, cabelo, pele) e termina com: usa + roupa
@@ -555,7 +555,17 @@ function localFalas(text){const T=text.replace(/\r/g,"");const title=((T.match(/
     sc=sc.map(d=>({speaker:"Narrador",emotion:"",dialogue:d.replace(/\|/g,",")}))}
   if(sc.length<2)return false;
   return useFalas((title?"TÍTULO: "+title+"\n":"")+sc.map((c,i)=>`${i+1} | ${c.speaker} | ${c.emotion} | ${c.dialogue} | `).join("\n"))}
-async function usePasted(){const text=$("idea").value.trim();if(!text){toast("Cole a resposta do ChatGPT aqui.","err");$("idea").focus();return}if(!S.busy&&useFalas(text))return;if(!S.busy&&!S.sample){if(!localFalas(text))toast("Não achei as falas. Toque em “Copiar pedido para o ChatGPT”, cole no ChatGPT e traga a resposta.","err");return}if(text.split(/\s+/).length<40){toast("Cole a história completa (pelo menos algumas frases).","err");$("idea").focus();return}
+function normGpt(t){t=String(t).replace(/\r/g,"").replace(/```[a-z]*\n?/gi,"").replace(/\*\*/g,"");
+  const L=[];let blk=null;const flush=()=>{if(blk&&blk.fala)L.push(`${blk.n} | ${blk.quem||""} | ${blk.emo||""} | ${blk.fala} | ${blk.acao||""} | ${blk.vis||""}`);blk=null};
+  for(let l of t.split("\n")){const s=l.trim();
+    if(/^\|?\s*:?-{2,}/.test(s)&&!/[A-Za-zÀ-ú]/.test(s))continue;
+    if(/^\|.*\|$/.test(s)){const a=s.slice(1,-1).split("|").map(x=>x.trim());if(/^(n[ºo°]?\.?|#|cena|nome)$/i.test(a[0]))continue;flush();L.push(a.join(" | "));continue}
+    const c=s.match(/^#*\s*cena\s*(\d+)\s*[:.\-–—]?\s*$/i);if(c){flush();blk={n:c[1]};continue}
+    const f=blk&&s.match(/^[-•]?\s*(quem fala|personagem|emo[çc][ãa]o|fala|a[çc][ãa]o(?: vis[íi]vel)?|prompt(?: visual)?)\s*:\s*(.*)$/i);
+    if(f){const k=f[1].toLowerCase();const v=f[2].replace(/^["“]|["”]$/g,"").trim();if(/^(quem|pers)/.test(k))blk.quem=v;else if(/^emo/.test(k))blk.emo=v;else if(k==="fala")blk.fala=v;else if(/^a/.test(k))blk.acao=v;else blk.vis=v;continue}
+    if(blk&&!s)continue;flush();L.push(l)}
+  flush();let o=L.join("\n");if(/^\d+ \|/m.test(o)&&!/CENAS:/i.test(o))o=o.replace(/^(\d+ \|)/m,"CENAS:\n$1");return o}
+async function usePasted(){const text=normGpt($("idea").value).trim();if(!text){toast("Cole a resposta do ChatGPT aqui.","err");$("idea").focus();return}if(!S.busy&&useFalas(text))return;if(!S.busy&&!S.sample){if(!localFalas(text))toast("Não achei as falas. Toque em “Copiar pedido para o ChatGPT”, cole no ChatGPT e traga a resposta.","err");return}if(text.split(/\s+/).length<40){toast("Cole a história completa (pelo menos algumas frases).","err");$("idea").focus();return}
   if(S.busy||!needAI())return;S.busy=true;stopAll();const prev=S.story;prog(true,"Lendo a sua história…","Identificando título e personagens");
   $("secStory").hidden=false;$("secScenes").hidden=true;$("storyTitle").textContent="Lendo…";$("titleIn").value="";$("storyIn").value=text;$("castStory").innerHTML=waitBox("Encontrando os personagens da história…");$("castHome").hidden=true;setStep(2);go($("secStory"));
   let ok=false;
