@@ -626,7 +626,9 @@ async function buildScript(){if(!S.story)return;const txt=$("storyIn").value.tri
   catch(e){S.story.scenes=old;if(old.length)renderScenes();else{$("secScenes").hidden=true;setStep(2)}toast("A IA não terminou as falas. Tente de novo.","err")}
   finally{prog(false);S.busy=false}}
 function actor(name){return S.cast.find(c=>c.name.toLowerCase()===String(name).toLowerCase())}
-function renderScenes(){const sc=S.story.scenes;const miss=S.cast.filter(a=>!sc.some(c=>c.speaker===a.name)).map(a=>a.name);$("syncTxt").textContent=`${sc.length} cenas · ${sc.length*S.sec}s`+(miss.length?` · sem fala: ${miss.join(", ")}`:" · todos falam");$("syncTxt").classList.toggle("off",!!miss.length);
+function renderScenes(){const a=document.activeElement,d=a&&a.dataset||{},k=Object.keys(d).find(x=>/^s[ndts]$|^t[se]$/.test(x)),pos=k&&a.selectionStart;renderScenes0();
+  if(k){const n=document.querySelector(`[data-${k}="${d[k]}"]`);if(n&&n!==a){n.focus({preventScroll:true});try{n.setSelectionRange(pos,pos)}catch(e){}}}}
+function renderScenes0(){const sc=S.story.scenes;const miss=S.cast.filter(a=>!sc.some(c=>c.speaker===a.name)).map(a=>a.name);$("syncTxt").textContent=`${sc.length} cenas · ${sc.length*S.sec}s`+(miss.length?` · sem fala: ${miss.join(", ")}`:" · todos falam");$("syncTxt").classList.toggle("off",!!miss.length);
   $("scenes").innerHTML=sc.map((c,i)=>`<div class="scene${i===S.cur?" on":""}" data-sc="${i}"><div class="row"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">Cena ${c.n} · ${i*S.sec}–${i*S.sec+S.sec}s</span><select class="spk" data-ss="${i}" aria-label="Quem fala">${S.cast.map(a=>a.name).map(n=>`<option${n===c.speaker?" selected":""}>${esc(n)}</option>`).join("")}</select>${c.emotion?`<span class="tag">${esc(c.emotion)}</span>`:""}</div><button class="ghost" data-a="play-one" data-i="${i}">🔊 Ouvir</button></div><textarea rows="2" data-sd="${i}" aria-label="Fala da cena ${c.n}">${esc(c.dialogue)}</textarea><div class="act">${esc(c.action)}</div>${(i===sc.length-1||(i+1)%per()===0)?vbox(sc[lead(i)],lead(i)):""}</div>`).join("");joinInfo()}
 function markScene(i){document.querySelectorAll(".scene").forEach(el=>el.classList.toggle("on",+el.dataset.sc===i))}
 
@@ -703,14 +705,15 @@ async function waitJob(id,label){for(let k=0;k<12;k++){prog(true,label,`Renderiz
     try{j=await call("wait_for_video",{id,timeout_seconds:110})}catch(e){if(e&&(e.code==="server_unavailable"||e.code==="upstream_error")){try{j=await call("get_video",{id})}catch(_){continue}}else throw e}
     if(j&&j.status==="done")return j;if(j&&j.status==="failed")throw{code:"tool_error",message:(j.error||"falhou")+" (créditos devolvidos)"}}
   throw{code:"timeout",message:"Ainda gerando. Veja depois no Histórico."}}
-function rvid(c,i){const j=c.job||{};const u=j.preview||j.url;if(S.noRemote||j.status!=="done"||!/^https:/.test(u||""))return"";return`<video controls playsinline preload="metadata" data-rv="${i}" src="${esc(u)}"></video>`}
+function rvid(c,i){const j=c.job||{};if(j.status!=="done")return"";if(j.local)return`<video controls playsinline preload="metadata" src="${esc(j.local)}"></video>`;const u=j.preview||j.url;if(S.noRemote||!/^https:/.test(u||""))return"";return`<video controls playsinline preload="metadata" data-rv="${i}" src="${esc(u)}"></video>`}
 function vbox(c,i){if(S.motor!=="videoapi"&&!c.job&&!c.file)return"";const j=c.job||{};let h=`<div class="vbox">${per()===3?`<b class="vtit">🎬 Vídeo do ${uName(i)}</b>`:""}<div class="vrow">`;
   const st=c.ok===true?'<span class="vst ok">✓ Aprovada</span>':c.ok===false?'<span class="vst bad">✗ Com erro</span>':j.status==="run"?'<span class="vst run">⏳ Gerando…</span>':j.status==="done"?'<span class="vst">Pronta para revisar</span>':j.status==="fail"?'<span class="vst bad">Falhou (créditos devolvidos)</span>':'<span class="vst">Vídeo ainda não gerado</span>';
-  h+=st;if(j.status==="done"&&/^https:/.test(j.url||""))h+=`<a class="ghost" href="${esc(j.url)}" target="_blank" rel="noopener">⬇ Baixar MP4</a>`;
+  h+=st;
   if(j.status==="done"||c.file)h+=`<label class="ghost filebtn">📂 ${c.file?"Trocar vídeo":"Carregar o MP4 baixado"}<input type="file" accept="video/*" data-sf="${i}" hidden></label>`;
   if(j.status!=="run")h+=`<button class="ghost" data-a="gen-one" data-i="${i}">🎬 ${j.status==="done"?"Gerar de novo":per()===3?"Gerar este bloco":"Gerar esta cena"} (100 créd.)</button>`;
   h+=`</div>`;
   if(!c.file)h+=rvid(c,i);
+  if(j.status==="done"&&(j.local||/^https:/.test(j.url||"")))h+=`<div class="vrow"><a class="ghost" href="${esc(j.local||j.url)}" download="${esc(uName(i,1))}.mp4" target="_blank" rel="noopener">⬇ Baixar MP4</a></div>`;
   if(c.file){h+=`<video controls playsinline preload="metadata" src="${c.file}#t=${c.s||0},${c.e||""}"></video><div class="trim">Usar de <input type="number" min="0" step="0.5" value="${c.s||0}" data-ts="${i}"> até <input type="number" min="0" step="0.5" value="${c.e||""}" data-te="${i}"> segundos</div>`}
   if(j.status==="done"||c.file){h+=`<div class="vrow"><button class="okbtn${c.ok===true?" on":""}" data-a="mark-ok" data-i="${i}">✓ Está OK</button><button class="badbtn${c.ok===false?" on":""}" data-a="mark-bad" data-i="${i}">✗ Tem erro</button></div>`;
     if(c.ok===false)h+=`<textarea rows="2" data-sn="${i}" placeholder="O que está errado? Ex.: a Lúcia apareceu de casaco; a fala saiu cortada">${esc(c.note||"")}</textarea><button class="btn" style="margin-top:0" data-a="redo" data-i="${i}">Refazer ${per()===3?"este bloco":"esta cena"} com a correção (100 créd.)</button>`}
@@ -719,7 +722,7 @@ async function genScene(i,fix){i=lead(i);const sc=S.story.scenes[i];const p=plan
   sc.job={status:"run"};sc.ok=null;renderScenes();prog(true,lbl,m>1?"Cada vídeo de 60s leva uns 3 a 7 minutos":"Cada cena leva uns 2 a 4 minutos");
   try{const job=await call("create_video",{prompt:blockPrompt(b,bi,fix),duration_seconds:b.dur,aspect_ratio:S.fmt,conversation_id:S.story.convo});
     const id=job&&(job.id||job.job_id);if(!id)throw{code:"tool_error",message:"resposta sem id"};sc.job={status:"run",id};S.story.jobs=(S.story.jobs||[]).concat(id);saveHist("VIDEOAPI",p,S.story.jobs);
-    const done=await waitJob(id,lbl);sc.job={status:"done",id,url:done.download_url||done.url,preview:done.preview_url||done.url,local:done.local};renderScenes();
+    const done=await waitJob(id,lbl);sc.job={status:"done",id,url:done.download_url||done.url,preview:done.preview_url||done.url,local:done.local};renderScenes();if(S.busy)toast(`${uName(i,1)} pronto! Já pode assistir e revisar.`,"ok");
     tryAutoLoad(i);return true}
   catch(e){sc.job={status:e&&e.code==="timeout"?"run":"fail",id:sc.job&&sc.job.id};renderScenes();toast(`${uName(i,1)}: `+(e&&e.code==="timeout"?e.message:mcpMsg(e)),"err");return false}}
 async function tryAutoLoad(i){const sc=S.story.scenes[i];const id=sc.job&&sc.job.id;try{const r=await fetch(sc.job.local||sc.job.preview||sc.job.url);if(!r.ok)return;const bl=await r.blob();if(!/video/.test(bl.type))return;setSceneFile(i,bl);if(sc.job.local)sc.srvId=id}catch(e){}}
@@ -742,11 +745,11 @@ async function generate(){if(!S.story||!S.story.scenes.length)return;if(S.story.
     else{$("vid").hidden=true;saveHist("Modo Grátis",p,[]);toast("Prévia montada! Dê Play para ver com as vozes.","ok");playFrom(0)}}
   catch(e){toast(e&&e.code==="timeout"?e.message:mcpMsg(e),"err")}finally{prog(false);S.busy=false;btn.disabled=false}}
 
-async function oneScene(i,isRedo){if(S.busy)return;if(S.motor!=="videoapi"){toast("Escolha VIDEOAPI em “Motor” para gerar vídeo.","err");return}
-  i=lead(i);const c=S.story.scenes[i];const fix=isRedo?(c.note||"").trim():"";if(isRedo&&!fix){toast("Escreva o que está errado antes de refazer.","err");return}
+async function oneScene(i,isRedo){if(S.motor!=="videoapi"){toast("Escolha VIDEOAPI em “Motor” para gerar vídeo.","err");return}
+  i=lead(i);const c=S.story.scenes[i];if(c.job&&c.job.status==="run"){toast(`${uName(i,1)} já está gerando.`);return}const fix=isRedo?(c.note||"").trim():"";if(isRedo&&!fix){toast("Escreva o que está errado antes de refazer.","err");return}
   const key="one"+i;if(S.confirmKey!==key||Date.now()-S.confirmAt>8000){S.confirmKey=key;S.confirmAt=Date.now();toast(`Clique de novo em até 8s para confirmar: ${uName(i)} = 100 créditos.`);return}
-  S.confirmKey="";S.busy=true;try{const b=await balance();if(!b)return;if(b.balance<100&&!b.free_videos){toast(`Saldo insuficiente: ${b.balance} créditos.`,"err");return}
-    if(await genScene(i,fix))toast(`${uName(i,1)} pronto! Revise e marque ✓ ou ✗.`,"ok")}finally{prog(false);S.busy=false}}
+  S.confirmKey="";const solo=!S.busy;if(solo)S.busy=true;try{const b=await balance();if(!b)return;if(b.balance<100&&!b.free_videos){toast(`Saldo insuficiente: ${b.balance} créditos.`,"err");return}
+    await genScene(i,fix)}finally{if(solo){prog(false);S.busy=false}}}
 function renderResults(){const box=$("resList");if(!box)return;const sc=S.story&&S.story.scenes||[];
   if(!sc.length){box.innerHTML='<p class="note">As cenas aparecem aqui assim que você gerar as falas. Cada vídeo gerado aparece na sua cena.</p>';$("resSum").textContent="";$("joinBtn2").hidden=true;return}
   const U=units();const okN=U.filter(i=>sc[i].ok===true).length,vid=U.filter(i=>sc[i].file).length;$("resSum").textContent=`${okN} de ${U.length} aprovad${per()===3?"os":"as"}`;$("joinBtn2").hidden=!vid;
