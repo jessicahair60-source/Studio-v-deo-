@@ -155,6 +155,9 @@ async function api(metodo, caminho, corpo) {
     }
     if (r.ok) return dados;
     const podeRepetir = (r.status === 429 && dados.code !== "daily_limit") || (r.status >= 500 && metodo !== "POST");
+    // Fila cheia (máx. 2 vídeos ao mesmo tempo por chave): espera vagar, até ~10 min. 429 não cobra nada.
+    const filaCheia = r.status === 429 && /queue/i.test(JSON.stringify(dados));
+    if (filaCheia && tentativa < 40) { await sleep(15000); continue; }
     if (podeRepetir && tentativa < 4) {
       const ra = +dados.retry_after || +r.headers.get("retry-after") || 0;
       await sleep(Math.max(ra * 1000, espera)); espera *= 2; continue;

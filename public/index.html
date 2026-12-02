@@ -785,7 +785,10 @@ function mcpMsg(e){const c=e&&e.code;return c==="server_not_connected"?"Conector
 async function call(tool,input){if(!S.mcp)throw{code:"not_granted"};const r=await S.mcp.callTool(SERVER,tool,input,{cache:false});return tryParse(r.payload)}
 async function balance(){try{const b=await call("get_balance",{});if(b&&b.video_prices&&Object.keys(b.video_prices).length){S.prices=b.video_prices;store.set("sn_prices",S.prices);priceLabels();if(S.story)refreshHeader()}const box=$("balBox");box.style.display="flex";box.textContent=`Saldo: ${b.balance} créditos · cobre ${b.remaining_videos} vídeos (${b.price_per_video} créd. cada)`+(b.free_videos?` · ${b.free_videos} grátis`:"");return b}
   catch(e){toast(mcpMsg(e),"err");return null}}
-function refs(){return S.cast.filter(c=>c.name.trim()&&c.file).slice(0,3)}
+function refs(){return(S.curRefs||S.cast.filter(c=>c.name.trim()&&c.file)).slice(0,3)}
+// Só vão as fotos de quem aparece no bloco (a VIDEOAPI usa a 1ª foto como primeiro quadro do vídeo).
+function blockRefs(b){const sc=S.story.scenes.slice(b.start,b.start+b.n);const txt=sc.map(c=>c.speaker+" "+c.action+" "+c.dialogue).join(" ");
+  const who=S.cast.filter(c=>c.name.trim()&&c.file&&(sc.some(x=>x.speaker===c.name)||txt.includes(c.name)));const sp=sc[0]&&sc[0].speaker;who.sort((a,b)=>(b.name===sp)-(a.name===sp));return who}
 function refN(a){return refs().indexOf(a)+1}
 function figurino(a){if(refN(a))return`roupa e aparência da FOTO ${refN(a)}`;const ap=String(a.appearance||"");const m=ap.match(/\b(usa|veste|vestindo|usando|com roupa)\b\s+([^.;]+)/i);return(m?m[2]:ap).trim().slice(0,170)}
 function blockPrompt(b,bi,fix){const sc=S.story.scenes.slice(b.start,b.start+b.n);const elenco=S.cast.map(c=>refN(c)?`- ${c.name} (${c.role}): IGUAL à FOTO ${refN(c)} anexada (mesmo rosto, cabelo, pele, corpo e roupa da foto; ignore qualquer descrição em texto)`:`- ${c.name} (${c.role}): ${c.appearance}`).join("\n");
@@ -815,19 +818,20 @@ function vbox(c,i){if(S.motor!=="videoapi"&&!c.job&&!c.file)return"";const j=c.j
   return h+(t?`<div class="vrow">${t}</div>`:"")+`</div>`}
 async function genScene(i,fix){i=lead(i);const sc=S.story.scenes[i];const p=plan(S.story.scenes.length);const m=uLen(i);const b={dur:m*S.sec,n:m,start:i};const bi=i/per();const lbl=`Gerando ${uName(i)}, ${bi+1} de ${p.blocks.length}…`;
   sc.job={status:"run"};sc.ok=null;renderScenes();if(S.genAll)progSum();else prog(true,lbl,m>1?"Cada vídeo de 60s leva uns 3 a 7 minutos":"Cada cena leva uns 2 a 4 minutos");
-  try{const images=await refImages();const prompt=blockPrompt(b,bi,fix);const job=await call("create_video",{prompt,duration_seconds:b.dur,aspect_ratio:S.fmt,conversation_id:S.fast?S.story.convo+"_b"+bi:S.story.convo,...(images.length?{images}:{})});
+  try{const rs=blockRefs(b);S.curRefs=rs;let prompt;try{prompt=blockPrompt(b,bi,fix)}finally{S.curRefs=null}const images=await refImages(rs.slice(0,3));const job=await call("create_video",{prompt,duration_seconds:b.dur,aspect_ratio:S.fmt,conversation_id:S.fast?S.story.convo+"_b"+bi:S.story.convo,...(images.length?{images}:{})});
     const id=job&&(job.id||job.job_id);if(!id)throw{code:"tool_error",message:"resposta sem id"};sc.job={status:"run",id};S.story.jobs=(S.story.jobs||[]).concat(id);S.story.items=(S.story.items||[]).concat({id,label:uName(i,1)+(fix?" · refeito":""),prompt,dur:b.dur,fmt:S.fmt});saveHist("VIDEOAPI",p,S.story.jobs,S.story.items);
     const done=await waitJob(id,lbl);sc.job={status:"done",id,url:done.download_url||done.url,preview:done.preview_url||done.url,local:done.local};renderScenes();if(S.busy)toast(`${uName(i,1)} pronto! Já pode assistir e revisar.`,"ok");
     tryAutoLoad(i);return true}
   catch(e){sc.job={status:e&&e.code==="timeout"?"run":"fail",id:sc.job&&sc.job.id};renderScenes();toast(`${uName(i,1)}: `+(e&&e.code==="timeout"?e.message:mcpMsg(e)),"err");return false}}
 async function jpeg(file){const im=await createImageBitmap(file);const k=Math.min(1,1024/Math.max(im.width,im.height));const cv=document.createElement("canvas");cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);return cv.toDataURL("image/jpeg",.85).split(",")[1]}
-async function refImages(){const out=[];for(const c of refs()){try{if(!c.b64)c.b64=await jpeg(c.file);out.push({mime_type:"image/jpeg",data_base64:c.b64})}catch(e){}}return out}
+async function refImages(list){const out=[];for(const c of list||refs()){try{if(!c.b64)c.b64=await jpeg(c.file);out.push({mime_type:"image/jpeg",data_base64:c.b64})}catch(e){}}return out}
 async function tryAutoLoad(i){const sc=S.story.scenes[i];const id=sc.job&&sc.job.id;try{const r=await fetch(sc.job.local||sc.job.preview||sc.job.url);if(!r.ok)return;const bl=await r.blob();if(!/video/.test(bl.type))return;setSceneFile(i,bl);if(sc.job.local)sc.srvId=id}catch(e){}}
 function setSceneFile(i,blob){const sc=S.story.scenes[i];sc.srvId=null;if(sc.file)URL.revokeObjectURL(sc.file);sc.file=URL.createObjectURL(blob);sc.s=0;sc.e="";
   const v=document.createElement("video");v.preload="metadata";v.onloadedmetadata=()=>{sc.dur=v.duration;sc.e=Math.round(v.duration*2)/2;renderScenes()};v.src=sc.file;renderScenes()}
 async function genVideoApi(){const todo=units().filter(i=>{const c=S.story.scenes[i];return!(c.job&&(c.job.status==="done"||c.job.status==="run"))});
   if(!todo.length){toast("Tudo já tem vídeo. Use “Gerar de novo” onde quiser refazer.");return}
-  S.stopGen=false;S.genAll=true;placeRes();setTimeout(()=>go($("results")),400);try{if(window.ESTUDIO_SERVIDOR){const ps=[];for(const i of todo){if(S.stopGen)break;ps.push(genScene(i));await new Promise(r=>setTimeout(r,4000))}await Promise.all(ps);return}for(const i of todo){if(S.stopGen)break;const ok=await genScene(i);if(!ok&&!confirmContinue())break}}finally{S.genAll=false}}
+  S.stopGen=false;S.genAll=true;placeRes();setTimeout(()=>go($("results")),400);try{if(window.ESTUDIO_SERVIDOR){// a VIDEOAPI aceita só 2 vídeos ao mesmo tempo por chave: 2 "esteiras", cada uma pega a próxima cena quando a sua fica pronta
+    const q=todo.slice();const lane=async k=>{await new Promise(r=>setTimeout(r,k*1500));while(q.length&&!S.stopGen){await genScene(q.shift())}};await Promise.all([lane(0),lane(1)]);return}for(const i of todo){if(S.stopGen)break;const ok=await genScene(i);if(!ok&&!confirmContinue())break}}finally{S.genAll=false}}
 function confirmContinue(){return false}
 function renderVids(){$("vids").innerHTML=S.videos.map((v,i)=>`<div class="vid"><span>Bloco ${v.block} · ${v.dur}s</span><span><a href="#" data-a="pv" data-i="${i}">Assistir</a> · <a href="${esc(/^https:/.test(v.url)?v.url:"#")}" target="_blank" rel="noopener">Baixar MP4</a></span></div>`).join("")}
 function playVideo(i){const v=S.videos[i];if(!v)return;stopAll();const el=$("vid");el.hidden=false;el.src=/^https:/.test(v.preview)?v.preview:"";
