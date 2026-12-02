@@ -243,6 +243,7 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
 @media(prefers-reduced-motion:reduce){.tool{transition:none}}
 .grid2{grid-template-columns:minmax(0,1fr)}
 #durPills{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+#sizePills{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}#sizePills .pill{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px;flex:1 1 40%}#sizePills small{font-weight:500;opacity:.75;font-size:11px}
 #durPills .pill{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px}
 #durPills .pill b{font-size:15px}#durPills .pill small{font-size:11.5px;opacity:.8;font-weight:500}
 @media(max-width:600px){.home{padding-top:28px}.hero{margin-bottom:22px}}
@@ -283,7 +284,7 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
       <button class="pill on" data-mode="pronta">📋 História do ChatGPT</button>
     </div>
     <textarea id="idea" rows="3" placeholder="Ex.: Kore, cadeirante, é humilhada pela sogra Leda na mansão, mas grava tudo e expõe a vilã diante do marido Orus."></textarea>
-    <p class="note" id="modeNote" hidden>Cole aqui a história inteira (do ChatGPT ou escrita por você). O app mantém o texto do jeito que está, calcula quantas cenas a história precisa e escolhe a duração que gasta menos crédito.<br>Quer as falas prontas do ChatGPT? <button class="ghost" type="button" data-a="gptCopy" style="margin-top:6px">📋 Copiar pedido para o ChatGPT</button> Cole no ChatGPT, troque o tema, e cole a resposta aqui.</p>
+    <p class="note" id="modeNote" hidden>Cole aqui a história inteira (do ChatGPT ou escrita por você). O app mantém o texto do jeito que está, calcula quantas cenas a história precisa e escolhe a duração que gasta menos crédito.<span class="lbl">Tamanho da novela</span><span class="pills" id="sizePills"><button class="pill" type="button" data-size="3">Curtinha<small>1 min · 3 cenas · 100 créd.</small></button><button class="pill" type="button" data-size="6">Média<small>2 min · 6 cenas · 200 créd.</small></button><button class="pill" type="button" data-size="9">Completa<small>3 min · 9 cenas · 300 créd.</small></button><button class="pill" type="button" data-size="0">Livre<small>a história decide</small></button></span><br>Quer as falas prontas do ChatGPT? <button class="ghost" type="button" data-a="gptCopy" style="margin-top:6px">📋 Copiar pedido para o ChatGPT</button> Cole no ChatGPT, troque o tema, e cole a resposta aqui.</p>
     <div class="grid2">
       <div><span class="lbl">Duração</span><div class="pills" id="durPills">
         <button class="pill" data-n="3"></button><button class="pill on" data-n="4"></button><button class="pill" data-n="5"></button><button class="pill" data-n="6"></button><button class="pill" data-n="8"></button></div></div>
@@ -440,7 +441,8 @@ function units(){const sc=S.story&&S.story.scenes||[];const k=per();const u=[];f
 function uLen(i){return Math.min(per(),(S.story?S.story.scenes.length:S.n)-i)}
 function uName(i,cap){const k=per();if(k===1)return(cap?"Cena ":"cena ")+(i+1);const m=uLen(i);return(cap?"Bloco ":"bloco ")+(i/k+1)+` (cenas ${i+1}${m>1?"–"+(i+m):""})`}
 function nOpts(){return per()===3?[3,6,9,12]:[3,4,5,6,8]}
-function words(){return S.sec>=20?"16 a 26":"8 a 14"}
+function words(){return S.sec>=20?"12 a 18":"6 a 10"}
+function setSize(n){S.size=n;store.set("sn_size",n);document.querySelectorAll("#sizePills .pill").forEach(b=>b.classList.toggle("on",+b.dataset.size===n))}
 function mmss(t){return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}
 function refreshHeader(){const opts=nOpts();if(!S.need&&!opts.includes(S.n))S.n=opts.reduce((a,b)=>Math.abs(b-S.n)<Math.abs(a-S.n)?b:a);
   $("durPills").innerHTML=opts.map(n=>`<button class="pill${n===S.n?" on":""}" data-n="${n}"><b>${mmss(n*S.sec).replace(/:00$/," min")}</b><small>${n} cenas · ${plan(n).credits} créd.</small></button>`).join("");
@@ -465,7 +467,7 @@ function parseStory(t){const T=t.replace(/\r/g,"");const title=(T.match(/T[ÍI]T
   return{title:title.replace(/\*/g,"").trim(),fullText:body,cast}}
 function parseScenes(t,done){const lines=t.replace(/\r/g,"").split("\n");if(!done)lines.pop();
   return lines.map(l=>l.replace(/^\s*[-*•]\s*/,"").split("|").map(x=>x.trim())).filter(a=>a.length>=5&&/^\d+$/.test(a[0].replace(/\D/g,""))&&a[3]).map(a=>({speaker:a[1].replace(/\*/g,""),emotion:a[2],dialogue:a[3].replace(/^["“]|["”]$/g,""),action:a[4]||"",visual:a.slice(5).join(", ")}))}
-function beats(n){return Array.from({length:n},(_,i)=>{if(i===0)return"Gancho: a primeira fala já deixa claro quem são essas pessoas e qual é o conflito";if(i===n-1)return"Desfecho: o conflito se resolve com uma frase marcante";if(i===n-2)return"Virada: a prova, o segredo ou a decisão que muda tudo aparece";
+function beats(n){if(n===3)return"1. Gancho e conflito: a primeira fala já mostra quem são e a injustiça\n2. Virada: a prova, o segredo ou a decisão que muda tudo\n3. Desfecho: quem errou recebe a consequência e a história fecha com uma frase marcante";return Array.from({length:n},(_,i)=>{if(i===0)return"Gancho: a primeira fala já deixa claro quem são essas pessoas e qual é o conflito";if(i===n-1)return"Desfecho: o conflito se resolve com uma frase marcante";if(i===n-2)return"Virada: a prova, o segredo ou a decisão que muda tudo aparece";
   const mid=["Provocação: o conflito esquenta","Reação: o outro lado responde e a tensão sobe","Complicação: surge um fato novo que piora a situação","Confronto: alguém enfrenta de frente"];return mid[(i-1)%4]}).map((b,i)=>`${i+1}. ${b}`).join("\n")}
 async function aiStory(idea,p,onText){
   return stream(`Você é roteirista-chefe de novelas brasileiras curtas para Reels e TikTok. Escreva uma história curta, COERENTE e bem amarrada, em português do Brasil.
@@ -527,12 +529,17 @@ async function aiViral(idea){
 
 /* ---------- Passo 1 ---------- */
 function needAI(){if(S.sample)return true;toast("A IA não está ligada. Use “Já tenho a história pronta” e cole as falas do ChatGPT.","err");return false}
-function gptPrompt(){const n=per()===3?6:6;return`Crie uma novela curta brasileira sobre este tema: [ESCREVA O TEMA AQUI]
+function gptPrompt(){const n=S.size||0;const est=n?`- EXATAMENTE ${n} cenas de ${S.sec} segundos (novela de ${mmss(n*S.sec).replace(/^0:/,"0:")}). A história tem começo, meio e FIM dentro dessas ${n} cenas.
+- Papel de cada cena:
+${beats(n).split("\n").map(l=>"  "+l).join("\n")}`:`- Use quantas cenas de ${S.sec} segundos a história precisar para ficar COMPLETA (de 3 a 15), sem enrolar e sem cortar o final. De preferência em múltiplos de 3.
+- A primeira cena é o gancho (já mostra o conflito), as do meio sobem a tensão, a penúltima é a virada (a prova ou o segredo aparece) e a ÚLTIMA é o desfecho.`;
+  return`Crie uma novela curta brasileira sobre este tema: [ESCREVA O TEMA AQUI]
 
 Regras:
-- ${n} cenas de ${S.sec} segundos (posso pedir mais cenas, sempre em múltiplos de 3).
+${est}
+- A ÚLTIMA cena fecha a história de vez: o conflito se resolve, quem errou recebe a consequência e termina com uma frase marcante. Nada fica em aberto, sem "continua".
 - Sem narrador: só os personagens falam. Cada fala responde a anterior, e dá para entender a história só pelas falas.
-- Cada fala tem de ${words()} palavras, frases curtas, números por extenso, sem aspas e sem o nome de quem fala na frente.
+- Cada fala tem de ${words()} palavras (para caber inteira em ${S.sec} segundos), frases curtas, números por extenso, sem aspas e sem o nome de quem fala na frente.
 - De 2 a 4 personagens. Cada um usa UMA roupa simples de cor forte, diferente dos outros, sem casaco.
 - No prompt visual (em inglês), chame os personagens só pelo nome, sem descrever roupa ou aparência.
 
@@ -722,7 +729,7 @@ function refs(){return S.cast.filter(c=>c.name.trim()&&c.file).slice(0,3)}
 function refN(a){return refs().indexOf(a)+1}
 function figurino(a){if(refN(a))return`roupa e aparência da FOTO ${refN(a)}`;const ap=String(a.appearance||"");const m=ap.match(/\b(usa|veste|vestindo|usando|com roupa)\b\s+([^.;]+)/i);return(m?m[2]:ap).trim().slice(0,170)}
 function blockPrompt(b,bi,fix){const sc=S.story.scenes.slice(b.start,b.start+b.n);const elenco=S.cast.map(c=>refN(c)?`- ${c.name} (${c.role}): IGUAL à FOTO ${refN(c)} anexada (mesmo rosto, cabelo, pele, corpo e roupa da foto; ignore qualquer descrição em texto)`:`- ${c.name} (${c.role}): ${c.appearance}`).join("\n");
-  const U=b.n>1?"BLOCO":"CENA",rng=sc.length>1?`as cenas ${sc[0].n} a ${sc[sc.length-1].n}`:`a cena ${sc[0].n}`;const head=(bi===0?`NOVELA BRASILEIRA REALISTA (qualidade de cinema 4K, atuação emocional natural, iluminação dramática, diálogos falados em português do Brasil). Este é o ${U} 1 da novela.`:`MESMA NOVELA, ${U} ${bi+1}, com exatamente os mesmos atores, rostos, penteados, figurinos e iluminação.`)+` Este vídeo mostra SOMENTE ${rng} do roteiro abaixo, nada antes e nada depois.`+(bi>0?` NÃO repita nenhuma cena, fala ou ação dos vídeos anteriores: comece direto na cena ${sc[0].n}, que acontece logo depois da cena ${sc[0].n-1}.`:"")+(b.n>1?" Mostre as cenas na ordem, uma depois da outra, cada personagem falando só no seu tempo, e cada cena aparece uma única vez.":"")+(fix?`\nREFAÇA SOMENTE ${U==="BLOCO"?"O BLOCO":"A CENA"} ${bi+1} (${rng}), corrigindo o seguinte problema da versão anterior: ${fix}. Não mostre cenas de outros ${b.n>1?"blocos":"vídeos"}.`:"");
+  const nb=plan(S.story.scenes.length).blocks.length,last=b.start+b.n>=S.story.scenes.length;const U=per()>1?"BLOCO":"CENA",rng=sc.length>1?`as cenas ${sc[0].n} a ${sc[sc.length-1].n}`:`a cena ${sc[0].n}`;const head=(bi===0?`NOVELA BRASILEIRA REALISTA (qualidade de cinema 4K, atuação emocional natural, iluminação dramática, diálogos falados em português do Brasil). Este é o ${U} 1 de ${nb} da novela.`:`MESMA NOVELA, ${U} ${bi+1} de ${nb}, com exatamente os mesmos atores, rostos, penteados, figurinos e iluminação.`)+` Este vídeo mostra SOMENTE ${rng} do roteiro abaixo, nada antes e nada depois.`+(bi>0?` NÃO repita nenhuma cena, fala ou ação dos vídeos anteriores: comece direto na cena ${sc[0].n}, que acontece logo depois da cena ${sc[0].n-1}.`:"")+(b.n>1?" Mostre as cenas na ordem, uma depois da outra, cada personagem falando só no seu tempo, e cada cena aparece uma única vez.":"")+(last&&nb>1?` ${U==="BLOCO"?"ESTE É O ÚLTIMO BLOCO":"ESTA É A ÚLTIMA CENA"}: é o FINAL da novela. Feche a história com clareza, deixe a última fala terminar inteira e acabe num plano final parado de 1 segundo, sem começar nada novo.`:"")+(fix?`\nREFAÇA SOMENTE ${U==="BLOCO"?"O BLOCO":"A CENA"} ${bi+1} (${rng}), corrigindo o seguinte problema da versão anterior: ${fix}. Não mostre cenas de outros ${b.n>1?"blocos":"vídeos"}.`:"");
   const fmtTxt=S.fmt==="9:16"?"Vertical video":S.fmt==="1:1"?"Square video":"Horizontal video";
   const q=b.dur/sc.length;const tm=k=>`[${Math.round(k*q)}s–${Math.round(k*q+q)}s]`;
   const onScreen=c=>{const names=S.cast.filter(a=>a.name===c.speaker||new RegExp("\\b"+a.name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i").test(c.action+" "+c.visual));return names.map(a=>`${a.name} = ${figurino(a)}`).join("; ")};
@@ -950,6 +957,7 @@ document.addEventListener("change",e=>{const t=e.target;const d=t.dataset||{};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".modal").forEach(m=>m.classList.remove("on"))});
 
 function showView(v){document.body.dataset.view=v==="home"?"home":"tool";scrollTo({top:0})}
+setSize(+store.get("sn_size",6));document.getElementById("sizePills").addEventListener("click",e=>{const b=e.target.closest("[data-size]");if(b)setSize(+b.dataset.size)});
 S.fast=store.get("sn_fast",true);$("fastChk").checked=S.fast;$("fastChk").addEventListener("change",e=>{S.fast=e.target.checked;store.set("sn_fast",S.fast)});
 showView("home");setMode("pronta");refreshHeader();setFmt("9:16");setStep(1);renderCast();renderResults();requestAnimationFrame(loop);
 const C=window.claude;
