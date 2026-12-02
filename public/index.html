@@ -572,9 +572,15 @@ CENAS:
 async function copyText(t){try{if(navigator.clipboard&&isSecureContext){await navigator.clipboard.writeText(t);return true}}catch(e){}
   const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();return ok}
 async function gptCopy(){const t=gptPrompt();if(await copyText(t))toast("Pedido copiado! Cole no ChatGPT, troque o tema e traga a resposta para cá.","ok");else{$("idea").value=t;toast("Copie o texto da caixa e cole no ChatGPT.")}}
+// Elenco em qualquer jeito: "Nome | F | papel | aparência" ou "Nome, F, papel, aparência", um por linha ou vários na mesma linha
+function parseElenco(t){t=String(t).replace(/\*/g,"");const re=/([A-ZÀ-Ú][\wÀ-ú.]*(?: [A-ZÀ-Ú\wÀ-ú.]+){0,3}?)\s*[|,–—-]\s*([FM])\s*[|,–—-]\s*/g;const hits=[...t.matchAll(re)];
+  if(!hits.length)return t.split("\n").map(l=>l.replace(/^\s*[-*•]\s*/,"").split("|").map(x=>x.trim())).filter(a=>a.length>=3&&a[0]&&!/^\d+$/.test(a[0])).map(a=>({name:a[0],gender:a[1],role:a[2],appearance:a.slice(3).join(", ")}));
+  return hits.map((m,k)=>{const end=k+1<hits.length?hits[k+1].index:t.length;let rest=t.slice(m.index+m[0].length,end).replace(/\n/g," ").trim().replace(/[.;]\s*$/,"");
+    const p=rest.split(/\s*\|\s*/);let role,ap;if(p.length>=2){role=p[0];ap=p.slice(1).join(", ")}else{const c=rest.indexOf(",");role=c>0?rest.slice(0,c):rest;ap=c>0?rest.slice(c+1).trim():""}
+    return{name:m[1].replace(/^[-•\s]+/,"").trim(),gender:m[2].toUpperCase(),role:role.trim(),appearance:ap.trim()}})}
 function useFalas(text){const T=text.replace(/\r/g,"");const sc=parseScenes(T,true);if(sc.length<2)return false;
   const title=((T.match(/T[ÍI]TULO:\s*(.+)/i)||[])[1]||"Minha novela").replace(/\*/g,"").trim();
-  const ei=T.search(/ELENCO:/i),ci=T.search(/CENAS:/i);const elenco=ei<0?[]:T.slice(T.indexOf(":",ei)+1,ci>ei?ci:undefined).split("\n").map(l=>l.replace(/^\s*[-*•]\s*/,"").split("|").map(x=>x.trim())).filter(a=>a.length>=3&&a[0]&&!/^\d+$/.test(a[0])).map(a=>({name:a[0].replace(/\*/g,""),gender:a[1],role:a[2],appearance:a.slice(3).join(", ")}));
+  const ei=T.search(/ELENCO:/i),ci=T.search(/CENAS:/i);const elenco=ei<0?[]:parseElenco(T.slice(T.indexOf(":",ei)+1,ci>ei?ci:undefined));
   for(const c of sc)if(!elenco.some(e=>e.name.toLowerCase()===c.speaker.toLowerCase()))elenco.push({name:c.speaker,gender:"F",role:"",appearance:""});
   stopAll();mergeCast(elenco);S.n=sc.length;S.need=sc.length*S.sec;refreshHeader();
   S.story={title,fullText:T,cast:S.cast,convo:"novela_"+Date.now(),scenes:sc.map((c,i)=>({n:i+1,speaker:(actor(c.speaker)||{name:c.speaker}).name,emotion:c.emotion,dialogue:c.dialogue,action:c.action,visual:c.visual}))};
@@ -637,8 +643,9 @@ function sceneOp(op,i){const sc=S.story.scenes;const c=sc[i];
   renum();S.cur=i;renderScenes();if(op==="add"){setTimeout(()=>{const t=document.querySelector(`[data-sd="${i}"]`);if(t){t.scrollIntoView({block:"center"});t.focus()}},50)}}
 function nmFix(n,out){if(n===n.toUpperCase())n=n.toLowerCase().replace(/(^|\s)\S/g,x=>x.toUpperCase());const same=out.find(o=>o.speaker.toLowerCase()===n.toLowerCase());return same?same.speaker:n}
 // Personagem sem aparência ganha uma cor de roupa fixa e diferente dos outros (ajuda a VIDEOAPI a não trocar as pessoas).
-function autoLook(){const cores=["azul","vermelha","verde","preta","branca","roxa"];const usadas=S.cast.map(c=>(String(c.appearance).match(/usa (?:roupa )?(\w+)/)||[])[1]);let k=0;
-  for(const c of S.cast){if(!c.name||c.name==="Narrador"||String(c.appearance||"").trim())continue;while(usadas.includes(cores[k%cores.length]))k++;c.appearance=`usa roupa ${cores[k%cores.length]} lisa`;usadas.push(cores[k%cores.length]);k++}renderCast()}
+function autoLook(){const cores=[["azul","azul"],["verde","verde"],["roxa","rox"],["preta","pret"],["branca","branc"],["laranja","laranj"],["vermelha","vermelh"],["amarela","amarel"]];
+  const txt=()=>S.cast.map(c=>String(c.appearance||"")).join(" ").toLowerCase();
+  for(const c of S.cast){if(!c.name||c.name==="Narrador"||String(c.appearance||"").trim())continue;const t=txt();const cor=cores.find(x=>!t.includes(x[1]))||cores[0];c.appearance=`usa roupa ${cor[0]} lisa`}renderCast()}
 function localFalas(text){const T=text.replace(/\r/g,"");const title=((T.match(/T[ÍI]TULO:\s*(.+)/i)||[])[1]||"").replace(/\*/g,"").trim();
   const skip=/^(t[íi]tulo|elenco|cenas?|hist[óo]ria|cena \d+|parte \d+|narra[çc][ãa]o)$/i;const out=[];
   for(const l of T.split("\n")){const m=l.replace(/\*/g,"").match(/^\s*[-•]?\s*([A-ZÀ-Ú][\wÀ-ú ]{0,24}?)\s*(\(([^)]*)\))?\s*[:—–]\s*(.+)$/);
