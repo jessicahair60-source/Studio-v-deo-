@@ -284,18 +284,18 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
 <div>
   <section class="card">
     <div class="head">
-      <div><span class="step" data-n="1">Passo 1 de 3</span><h2>Trazer as cenas</h2></div>
+      <div><span class="step" data-n="1">Passo 1 de 3</span><h2>Roteiro</h2></div>
       <span class="ai-tag off" id="aiTag" hidden>Verificando IA…</span>
     </div>
     <div class="pills" id="modePills" style="margin-bottom:10px" hidden>
       <button class="pill on" data-mode="pronta">📋 História do ChatGPT</button>
     </div>
     <div id="gptFlow">
-      <span class="lbl" style="margin-top:0">Cenas do ChatGPT</span>
-      <textarea id="idea" rows="8" placeholder="Cole aqui a resposta do ChatGPT"></textarea>
-      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn dark" style="flex:1;margin:0" data-a="paste-resp">📋 Colar</button><button class="btn" style="flex:2;margin:0" data-a="write" id="writeBtn">Usar estas cenas</button></div>
+      <button class="btn" style="margin-top:0;min-height:64px;font-size:18px" data-a="paste-resp">📋 Colar roteiro das cenas</button>
+      <p class="note" style="text-align:center">O app monta as cenas sozinho. Depois é só conferir e gerar.</p>
+      <textarea id="idea" rows="4" placeholder="…ou segure o dedo aqui e toque em Colar"></textarea>
+      <button class="btn dark" style="margin-top:8px" data-a="write" id="writeBtn" hidden>Montar as cenas</button>
       <div id="storyWarn" class="info" hidden></div>
-      <p class="note"><button class="linkbtn" type="button" data-a="gptCopy">Copiar o pedido para o ChatGPT</button> · <button class="linkbtn" type="button" data-a="manual">Escrever as cenas uma por uma</button></p>
       <div hidden><textarea id="temaIn"></textarea><span class="pills" id="sizePills"><button class="pill" type="button" data-size="1">Curtinha<small>1 min · 3 cenas · 100 créd.</small></button><button class="pill" type="button" data-size="2">Média<small>2 min · 6 cenas · 200 créd.</small></button><button class="pill" type="button" data-size="3">Completa<small>3 min · 9 cenas · 300 créd.</small></button><button class="pill" type="button" data-size="0">Livre<small>a história decide</small></button></span></div>
     </div>
     <p class="note" id="modeNote" hidden></p>
@@ -362,7 +362,7 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
 </div>
 
 <aside class="side" id="side0">
-  <div class="monitor" id="results">
+  <div class="monitor" id="results" hidden>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">Seus vídeos</b><span class="note" style="margin:0" id="resSum"></span></div>
     <div id="resList" class="rlist"></div>
     <button class="btn" data-a="join" style="margin-top:12px" id="joinBtn2" hidden>Juntar e ver a prévia</button>
@@ -597,7 +597,7 @@ function mergeCast(ai){const mine=named();const out=mine.slice();
     else if(out.length<6)out.push({name:nm,role:String(c.role||""),gender:/^f/i.test(c.gender)?"F":"M",appearance:String(c.appearance||"")})}
   out.forEach((c,i)=>{c.voice=VOICES[i%4];if(!c.role)c.role=i===0?"Protagonista":"Personagem"});S.cast=out}
 function setMode(m){S.mode=m;document.querySelectorAll("#modePills .pill").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));const pr=m==="pronta";
-  $("modeNote").hidden=true;$("gptFlow").hidden=!pr;$("idea").rows=pr?8:3;$("idea").placeholder=pr?"Cole aqui a resposta do ChatGPT":"Ex.: Kore, cadeirante, é humilhada pela sogra Leda na mansão, mas grava tudo e expõe a vilã diante do marido Orus.";
+  $("modeNote").hidden=true;$("gptFlow").hidden=!pr;$("idea").rows=pr?4:3;$("idea").placeholder=pr?"…ou segure o dedo aqui e toque em Colar":"Ex.: Kore, cadeirante, é humilhada pela sogra Leda na mansão, mas grava tudo e expõe a vilã diante do marido Orus.";
   $("writeBtn").textContent=pr?"Usar estas cenas":"Escrever a história";$("durPills").parentElement.hidden=pr;if(!pr){S.need=0;refreshHeader()}$("viralBtn").hidden=pr;$("stylePills").previousElementSibling.hidden=pr;$("stylePills").hidden=pr}
 async function gptOpen(fromStory){if(!fromStory)S.storyToConvert="";const tema=$("temaIn").value.trim();if(!tema&&!S.storyToConvert){toast("Escreva primeiro o tema da novela.","err");$("temaIn").focus();return}
   const t=gptPrompt();copyText(t);const w=open("https://chatgpt.com/?q="+encodeURIComponent(t),"_blank");if(!w)location.href="https://chatgpt.com/?q="+encodeURIComponent(t);
@@ -1048,7 +1048,8 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelect
 function showView(v){document.body.dataset.view=v==="home"?"home":"tool";scrollTo({top:0})}
 setSize(0);document.getElementById("sizePills").addEventListener("click",e=>{const b=e.target.closest("[data-size]");if(b)setSize(+b.dataset.size)});
 priceLabels();setTimeout(()=>call("get_balance",{}).then(b=>{if(b&&b.video_prices&&Object.keys(b.video_prices).length){S.prices=b.video_prices;store.set("sn_prices",S.prices);priceLabels();if(S.story)refreshHeader()}}).catch(()=>{}),2000);
-S.fast=false;S.sec=10;S.per=1;
+S.fast=false;$("idea").addEventListener("paste",()=>setTimeout(()=>{if($("idea").value.trim())usePasted()},60));
+$("idea").addEventListener("input",e=>{if(e.inputType!=="insertFromPaste")$("writeBtn").hidden=!$("idea").value.trim()});S.sec=10;S.per=1;
 showView("home");setMode("pronta");refreshHeader();setFmt("9:16");setStep(1);renderCast();renderResults();requestAnimationFrame(loop);
 const C=window.claude;
 if(C&&C.use){
