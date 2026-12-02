@@ -349,7 +349,7 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
     </div>
     <div class="scenes" id="scenes"></div>
     <button class="ghost" data-a="preview-prompt" style="width:100%;margin-top:14px;min-height:46px">👁 Ver o roteiro que vai para a VIDEOAPI (grátis)</button>
-    <label class="fastopt"><input type="checkbox" id="fastChk"> <span><b>⚡ Rápido: gerar todos os blocos ao mesmo tempo</b><br><small>Fica pronto em uns 7 minutos, em vez de 7 minutos por bloco. Desligado, a VIDEOAPI faz um bloco depois do outro e lembra do anterior (rostos um pouco mais parecidos, mas demora mais).</small></span></label>
+    <p class="note">As cenas vão na mesma conversa da VIDEOAPI, uma depois da outra, para ela lembrar dos personagens e manter os mesmos rostos.</p>
     <button class="btn green" id="genBtn" data-a="gen">Gerar todas as cenas</button>
     <p class="note" id="genNote"></p>
   </section>
@@ -1030,7 +1030,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelect
 function showView(v){document.body.dataset.view=v==="home"?"home":"tool";scrollTo({top:0})}
 setSize(+store.get("sn_min",2));document.getElementById("sizePills").addEventListener("click",e=>{const b=e.target.closest("[data-size]");if(b)setSize(+b.dataset.size)});
 priceLabels();setTimeout(()=>call("get_balance",{}).then(b=>{if(b&&b.video_prices&&Object.keys(b.video_prices).length){S.prices=b.video_prices;store.set("sn_prices",S.prices);priceLabels();if(S.story)refreshHeader()}}).catch(()=>{}),2000);
-S.fast=store.get("sn_fast",true);$("fastChk").checked=S.fast;$("fastChk").addEventListener("change",e=>{S.fast=e.target.checked;store.set("sn_fast",S.fast)});
+S.fast=false;
 showView("home");setMode("pronta");refreshHeader();setFmt("9:16");setStep(1);renderCast();renderResults();requestAnimationFrame(loop);
 const C=window.claude;
 if(C&&C.use){
