@@ -145,11 +145,12 @@ async function api(metodo, caminho, corpo) {
       });
       dados = await r.json().catch(() => ({}));
     } catch (e) {
-      if (tentativa < 4) { await sleep(espera); espera *= 2; continue; }
+      // Pedido que gasta crédito (POST) não é repetido: a VIDEOAPI pode ter recebido e gerar em dobro.
+      if (tentativa < 4 && metodo !== "POST") { await sleep(espera); espera *= 2; continue; }
       throw new ErroVideoApi(503, "rede", "Sem conexão com a VIDEOAPI.");
     }
     if (r.ok) return dados;
-    const podeRepetir = (r.status === 429 && dados.code !== "daily_limit") || r.status >= 500;
+    const podeRepetir = (r.status === 429 && dados.code !== "daily_limit") || (r.status >= 500 && metodo !== "POST");
     if (podeRepetir && tentativa < 4) {
       const ra = +dados.retry_after || +r.headers.get("retry-after") || 0;
       await sleep(Math.max(ra * 1000, espera)); espera *= 2; continue;
