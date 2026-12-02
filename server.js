@@ -351,7 +351,7 @@ app.post("/api/juntar", async (req, res) => {
   juntando = true;
   const [W, H] = TAM[formato] || TAM["9:16"];
   try {
-    const entradas = [];
+    const entradas = []; let puladas = 0;
     for (const c of clips) {
       const f = arquivoVideo(c.id);
       if (!fs.existsSync(f)) {
@@ -363,12 +363,13 @@ app.post("/api/juntar", async (req, res) => {
         const u = j && j.status === "done" && (j.download_url || j.url);
         if (u) await baixar(c.id, u).catch(() => {});
       }
-      if (!fs.existsSync(f)) throw new Error("Uma das cenas não está mais disponível (o vídeo venceu na VIDEOAPI). Desmarque ela e tente de novo.");
+      if (!fs.existsSync(f)) { puladas++; continue; } // take que falhou ou venceu: pula
       let s = Math.max(0, +c.s || 0); const total = await duracao(f);
       let e = +c.e > s ? Math.min(+c.e, total || +c.e) : total;
       if (capricho) { const t = await congelados(f, s, e); s = t.s; e = t.e; }
       entradas.push({ f, s, d: Math.max(0.5, e - s), audio: await temAudio(f) });
     }
+    if (!entradas.length) throw new Error("Nenhuma das cenas marcadas está mais disponível (os vídeos venceram ou falharam).");
     const args = ["-y"];
     entradas.forEach(x => { if (x.s > 0) args.push("-ss", String(x.s)); args.push("-t", String(x.d), "-i", x.f); });
     const filtros = [];
@@ -378,8 +379,9 @@ app.post("/api/juntar", async (req, res) => {
       filtros.push(`[${i}:v]split[a${i}][b${i}]`,
         `[a${i}]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=30:3,eq=brightness=-0.25[f${i}]`,
         `[b${i}]scale=${W}:${H}:force_original_aspect_ratio=decrease[m${i}]`,
-        `[f${i}][m${i}]overlay=(W-w)/2:(H-h)/2,setsar=1,fps=30,format=yuv420p,settb=AVTB[v${i}]`);
-      if (x.audio) filtros.push(`[${i}:a]aresample=44100,aformat=channel_layouts=stereo[s${i}]`);
+        `[f${i}][m${i}]overlay=(W-w)/2:(H-h)/2,setsar=1,fps=30,format=yuv420p,tpad=stop_mode=clone:stop_duration=2,trim=duration=${x.d.toFixed(3)},setpts=PTS-STARTPTS,settb=AVTB[v${i}]`);
+      // áudio com o mesmo tamanho exato do vídeo (senão a transição desalinha)
+      if (x.audio) filtros.push(`[${i}:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=duration=${x.d.toFixed(3)},asetpts=PTS-STARTPTS[s${i}]`);
       else { args.push("-f", "lavfi", "-t", String(x.d), "-i", "anullsrc=r=44100:cl=stereo"); filtros.push(`[${n}:a]anull[s${i}]`); n++; }
     });
     const T = 0.35; // transição suave entre os blocos
@@ -402,10 +404,11 @@ app.post("/api/juntar", async (req, res) => {
     await roda("ffmpeg", args);
     const nome = `${String(titulo).replace(/[^\wÀ-ú]+/g, "_").slice(0, 60) || "novela"}_${formato.replace(":", "x")}.mp4`;
     res.set("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(nome)}`);
+    res.set("X-Puladas", String(puladas)); res.set("Access-Control-Expose-Headers", "X-Puladas");
     res.sendFile(saida);
   } catch (e) {
     console.error("Juntar:", e.message.slice(-800));
-    res.status(500).json({ message: "Não consegui juntar os vídeos." });
+    res.status(500).json({ message: /mais disponível/.test(e.message) ? e.message : "Não consegui juntar os vídeos. Tente de novo; se repetir, desmarque a última cena que você adicionou." });
   } finally { juntando = false; }
 });
 

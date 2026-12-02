@@ -967,7 +967,7 @@ function mergeHist(list){for(const h of list||[]){if(!h||!h.key)continue;const m
 function convoKey(c){return String(c||"").replace(/_b\d+$/,"")}
 async function pullHist(){if(window.ESTUDIO_SERVIDOR){try{const q=await fetch("api/historico/removidos");if(q.ok)S.rem=await q.json()}catch(e){}applyRem();try{const r=await fetch("api/historico");if(r.ok)mergeHist(await r.json())}catch(e){}}
   let vs=null;try{vs=await call("list_videos",{limit:100})}catch(e){}vs=Array.isArray(vs)?vs:(vs&&(vs.videos||vs.data||vs.items))||[];const add=[];
-  const R=S.rem||{keys:[],ids:[]};for(const v of vs.slice().reverse()){if(!v||v.kind&&v.kind!=="video"||!v.conversation_id||!/^novela/.test(v.conversation_id))continue;const key=convoKey(v.conversation_id);if(R.keys.includes(key)||R.ids.includes(v.id))continue;
+  const R=S.rem||{keys:[],ids:[]};for(const v of vs.slice().reverse()){if(!v||v.status!=="done"||v.kind&&v.kind!=="video"||!v.conversation_id||!/^novela/.test(v.conversation_id))continue;const key=convoKey(v.conversation_id);if(R.keys.includes(key)||R.ids.includes(v.id))continue;
     let h=S.hist.find(x=>x.key===key)||add.find(x=>x.key===key);const when=new Date(v.created_at||Date.now()).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
     if(!h){h={key,motor:"VIDEOAPI",title:"Novela de "+when,secs:0,fmt:v.aspect_ratio||"9:16",when,ids:[],items:[],credits:0};add.push(h)}
     const its=hItems(h);if(its.some(x=>x.id===v.id))continue;const m=String(v.prompt||"").match(/(BLOCO|CENA)\s+(\d+)/);
@@ -997,6 +997,7 @@ async function histJoin(hi){const h=S.hist[hi];if(!h)return;const its=hItems(h);
   try{const fmt=h.fmt||S.fmt;const r=await fetch("api/juntar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({formato:fmt,titulo:h.title,capricho:true,clips:ord.map(x=>({id:x.id}))})});
     if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.message||"erro")}const blob=await r.blob();const name=`${(h.title||"novela").replace(/[^\w\u00C0-\u00FA]+/g,"_")}_${fmt.replace(":","x")}.mp4`;
     if(S.final&&S.final.url)URL.revokeObjectURL(S.final.url);S.final={blob,name,url:URL.createObjectURL(blob)};await keepVideo({title:h.title||"Vídeo",fmt,name,blob}).catch(()=>{});
+    const pul=+r.headers.get("X-Puladas")||0;if(pul)setTimeout(()=>toast(`${pul} cena${pul>1?"s":""} marcada${pul>1?"s":""} não ${pul>1?"estavam":"estava"} mais disponível e ficou de fora. Confira a prévia.`),600);
     box.innerHTML=`<span class="lbl">Prévia do vídeo final</span><video controls playsinline preload="metadata" src="${S.final.url}" style="width:100%;max-height:60vh;border-radius:12px;background:#000"></video><div class="vrow" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" style="flex:1;margin:0" data-a="final-dl">⬇ Baixar</button><button class="btn dark" style="flex:1;margin:0" data-a="final-edit">✂️ EDIT IA PRO</button></div>`;toast("Vídeo final pronto! Assista antes de baixar.","ok")}
   catch(e){box.innerHTML="";toast("Não consegui juntar: "+(e.message||"erro"),"err")}finally{S.busy=false}}
 function hCard(h,i,it,k){const st=S.hrun&&S.hrun[it.id];const src="videos/"+encodeURIComponent(it.id)+".mp4";
