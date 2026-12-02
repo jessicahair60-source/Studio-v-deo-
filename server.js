@@ -341,76 +341,88 @@ async function congelados(f, s, e) {
   } catch { return { s, e }; }
 }
 
-const TAM = { "9:16": [1080, 1920], "16:9": [1920, 1080], "1:1": [1080, 1080] };
+const TAM = { "9:16": [720, 1280], "16:9": [1280, 720], "1:1": [960, 960] };
 let juntando = false;
 
+// Monta o vídeo final (pode levar 1–3 min). Roda em segundo plano; a tela pergunta o andamento,
+// assim a conexão do celular não cai no meio.
+async function montar({ clips, formato = "9:16", capricho = true }) {
+  const [W, H] = TAM[formato] || TAM["9:16"];
+    const entradas = []; let puladas = 0;
+  for (const c of clips) {
+    const f = arquivoVideo(c.id);
+    if (!fs.existsSync(f)) {
+      if (baixando.has(c.id)) await baixando.get(c.id);
+    }
+    if (!fs.existsSync(f)) {
+      // vídeo antigo ainda não guardado: busca na VIDEOAPI (só leitura, não gasta crédito)
+      const j = await api("GET", `/v1/videos/${encodeURIComponent(c.id)}`).catch(() => null);
+      const u = j && j.status === "done" && (j.download_url || j.url);
+      if (u) await baixar(c.id, u).catch(() => {});
+    }
+    if (!fs.existsSync(f)) { puladas++; continue; } // take que falhou ou venceu: pula
+    let s = Math.max(0, +c.s || 0); const total = await duracao(f);
+    let e = +c.e > s ? Math.min(+c.e, total || +c.e) : total;
+    if (capricho) { const t = await congelados(f, s, e); s = t.s; e = t.e; }
+    const wh = (await roda("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", f]).catch(() => "")).trim().split(",").map(Number);
+    entradas.push({ f, s, d: Math.max(0.5, e - s), audio: await temAudio(f), igual: wh[0] > 0 && Math.abs(wh[0] / wh[1] - W / H) < 0.03 });
+  }
+  if (!entradas.length) throw new Error("Nenhuma das cenas marcadas está mais disponível (os vídeos venceram ou falharam).");
+  const args = ["-y"];
+  entradas.forEach(x => { if (x.s > 0) args.push("-ss", String(x.s)); args.push("-t", String(x.d), "-i", x.f); });
+  const filtros = [];
+  let n = entradas.length;
+  entradas.forEach((x, i) => {
+    const fim = `setsar=1,fps=30,format=yuv420p,tpad=stop_mode=clone:stop_duration=2,trim=duration=${x.d.toFixed(3)},setpts=PTS-STARTPTS,settb=AVTB[v${i}]`;
+    // mesmo formato do vídeo final: só ajusta o tamanho (bem mais rápido)
+    if (x.igual) filtros.push(`[${i}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},${fim}`);
+    // formato diferente: fundo desfocado + vídeo inteiro no meio
+    else filtros.push(`[${i}:v]split[a${i}][b${i}]`,
+      `[a${i}]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=30:3,eq=brightness=-0.25[f${i}]`,
+      `[b${i}]scale=${W}:${H}:force_original_aspect_ratio=decrease[m${i}]`,
+      `[f${i}][m${i}]overlay=(W-w)/2:(H-h)/2,${fim}`);
+    // áudio com o mesmo tamanho exato do vídeo (senão a transição desalinha)
+    if (x.audio) filtros.push(`[${i}:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=duration=${x.d.toFixed(3)},asetpts=PTS-STARTPTS[s${i}]`);
+    else { args.push("-f", "lavfi", "-t", String(x.d), "-i", "anullsrc=r=44100:cl=stereo"); filtros.push(`[${n}:a]anull[s${i}]`); n++; }
+  });
+  const T = 0.35; // transição suave entre os blocos
+  if (capricho && entradas.length > 1 && entradas.every(x => x.d > 2 * T + 0.5)) {
+    let ofs = 0, vAnt = "v0", aAnt = "s0";
+    for (let i = 1; i < entradas.length; i++) {
+      ofs += entradas[i - 1].d - T;
+      const vo = i === entradas.length - 1 ? "vx" : `vx${i}`, ao = i === entradas.length - 1 ? "ax" : `ax${i}`;
+      filtros.push(`[${vAnt}][v${i}]xfade=transition=fade:duration=${T}:offset=${ofs.toFixed(3)}[${vo}]`, `[${aAnt}][s${i}]acrossfade=d=${T}[${ao}]`);
+      vAnt = vo; aAnt = ao;
+    }
+    filtros.push(`[vx]null[v]`, `[ax]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100[a]`);
+  } else {
+    const pares = entradas.map((x, i) => `[v${i}][s${i}]`).join("");
+    filtros.push(`${pares}concat=n=${entradas.length}:v=1:a=1[v][a0]`, capricho ? `[a0]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100[a]` : `[a0]anull[a]`);
+  }
+  const saida = path.join(FINAIS, `${Date.now()}_${formato.replace(":", "x")}.mp4`);
+  args.push("-filter_complex", filtros.join(";"), "-map", "[v]", "-map", "[a]",
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", saida);
+  await roda("ffmpeg", args);
+  return { saida, puladas };
+}
+const montagens = new Map(); // id -> { status, saida, nome, puladas, message }
 app.post("/api/juntar", async (req, res) => {
   const { clips, formato = "9:16", titulo = "novela", capricho = true } = req.body || {};
   if (!Array.isArray(clips) || !clips.length) return res.status(400).json({ message: "Nenhum bloco para juntar." });
   if (juntando) return res.status(429).json({ message: "Já estou juntando outro vídeo. Espere terminar." });
+  const nome = `${String(titulo).replace(/[^\wÀ-ú]+/g, "_").slice(0, 60) || "novela"}_${formato.replace(":", "x")}.mp4`;
+  const id = crypto.randomUUID(); const m = { status: "run", nome }; montagens.set(id, m);
   juntando = true;
-  const [W, H] = TAM[formato] || TAM["9:16"];
-  try {
-    const entradas = []; let puladas = 0;
-    for (const c of clips) {
-      const f = arquivoVideo(c.id);
-      if (!fs.existsSync(f)) {
-        if (baixando.has(c.id)) await baixando.get(c.id);
-      }
-      if (!fs.existsSync(f)) {
-        // vídeo antigo ainda não guardado: busca na VIDEOAPI (só leitura, não gasta crédito)
-        const j = await api("GET", `/v1/videos/${encodeURIComponent(c.id)}`).catch(() => null);
-        const u = j && j.status === "done" && (j.download_url || j.url);
-        if (u) await baixar(c.id, u).catch(() => {});
-      }
-      if (!fs.existsSync(f)) { puladas++; continue; } // take que falhou ou venceu: pula
-      let s = Math.max(0, +c.s || 0); const total = await duracao(f);
-      let e = +c.e > s ? Math.min(+c.e, total || +c.e) : total;
-      if (capricho) { const t = await congelados(f, s, e); s = t.s; e = t.e; }
-      entradas.push({ f, s, d: Math.max(0.5, e - s), audio: await temAudio(f) });
-    }
-    if (!entradas.length) throw new Error("Nenhuma das cenas marcadas está mais disponível (os vídeos venceram ou falharam).");
-    const args = ["-y"];
-    entradas.forEach(x => { if (x.s > 0) args.push("-ss", String(x.s)); args.push("-t", String(x.d), "-i", x.f); });
-    const filtros = [];
-    let n = entradas.length;
-    entradas.forEach((x, i) => {
-      // fundo desfocado + vídeo inteiro no meio (mesmo visual do app)
-      filtros.push(`[${i}:v]split[a${i}][b${i}]`,
-        `[a${i}]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=30:3,eq=brightness=-0.25[f${i}]`,
-        `[b${i}]scale=${W}:${H}:force_original_aspect_ratio=decrease[m${i}]`,
-        `[f${i}][m${i}]overlay=(W-w)/2:(H-h)/2,setsar=1,fps=30,format=yuv420p,tpad=stop_mode=clone:stop_duration=2,trim=duration=${x.d.toFixed(3)},setpts=PTS-STARTPTS,settb=AVTB[v${i}]`);
-      // áudio com o mesmo tamanho exato do vídeo (senão a transição desalinha)
-      if (x.audio) filtros.push(`[${i}:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=duration=${x.d.toFixed(3)},asetpts=PTS-STARTPTS[s${i}]`);
-      else { args.push("-f", "lavfi", "-t", String(x.d), "-i", "anullsrc=r=44100:cl=stereo"); filtros.push(`[${n}:a]anull[s${i}]`); n++; }
-    });
-    const T = 0.35; // transição suave entre os blocos
-    if (capricho && entradas.length > 1 && entradas.every(x => x.d > 2 * T + 0.5)) {
-      let ofs = 0, vAnt = "v0", aAnt = "s0";
-      for (let i = 1; i < entradas.length; i++) {
-        ofs += entradas[i - 1].d - T;
-        const vo = i === entradas.length - 1 ? "vx" : `vx${i}`, ao = i === entradas.length - 1 ? "ax" : `ax${i}`;
-        filtros.push(`[${vAnt}][v${i}]xfade=transition=fade:duration=${T}:offset=${ofs.toFixed(3)}[${vo}]`, `[${aAnt}][s${i}]acrossfade=d=${T}[${ao}]`);
-        vAnt = vo; aAnt = ao;
-      }
-      filtros.push(`[vx]null[v]`, `[ax]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100[a]`);
-    } else {
-      const pares = entradas.map((x, i) => `[v${i}][s${i}]`).join("");
-      filtros.push(`${pares}concat=n=${entradas.length}:v=1:a=1[v][a0]`, capricho ? `[a0]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100[a]` : `[a0]anull[a]`);
-    }
-    const saida = path.join(FINAIS, `${Date.now()}_${formato.replace(":", "x")}.mp4`);
-    args.push("-filter_complex", filtros.join(";"), "-map", "[v]", "-map", "[a]",
-      "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", saida);
-    await roda("ffmpeg", args);
-    const nome = `${String(titulo).replace(/[^\wÀ-ú]+/g, "_").slice(0, 60) || "novela"}_${formato.replace(":", "x")}.mp4`;
-    res.set("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(nome)}`);
-    res.set("X-Puladas", String(puladas)); res.set("Access-Control-Expose-Headers", "X-Puladas");
-    res.sendFile(saida);
-  } catch (e) {
-    console.error("Juntar:", e.message.slice(-800));
-    res.status(500).json({ message: /mais disponível/.test(e.message) ? e.message : "Não consegui juntar os vídeos. Tente de novo; se repetir, desmarque a última cena que você adicionou." });
-  } finally { juntando = false; }
+  const p = montar({ clips, formato, capricho }).then(r => { m.status = "done"; m.saida = r.saida; m.puladas = r.puladas; })
+    .catch(e => { console.error("Juntar:", String(e.message).slice(-800)); m.status = "fail"; m.message = /mais disponível/.test(e.message) ? e.message : "Não consegui juntar os vídeos. Tente de novo; se repetir, desmarque a última cena que você adicionou."; })
+    .finally(() => { juntando = false; setTimeout(() => montagens.delete(id), 3 * 3600e3); });
+  if (req.body.async) return res.json({ job: id });
+  await p; // jeito antigo: espera e devolve o arquivo
+  if (m.status !== "done") return res.status(500).json({ message: m.message });
+  res.set("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(nome)}`); res.set("X-Puladas", String(m.puladas || 0)); res.sendFile(m.saida);
 });
+app.get("/api/juntar/:id", (req, res) => { const m = montagens.get(req.params.id); if (!m) return res.status(404).json({ status: "fail", message: "Montagem não encontrada. Junte de novo." }); res.json({ status: m.status, message: m.message, puladas: m.puladas || 0 }); });
+app.get("/api/juntar/:id/arquivo", (req, res) => { const m = montagens.get(req.params.id); if (!m || m.status !== "done") return res.status(404).send("Ainda não está pronto"); res.set("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(m.nome)}`); res.sendFile(m.saida); });
 
 // limpeza: apaga vídeos com mais de 15 dias
 setInterval(async () => {
