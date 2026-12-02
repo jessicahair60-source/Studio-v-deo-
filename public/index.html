@@ -616,10 +616,20 @@ function renum(){const sc=S.story.scenes;sc.forEach((c,i)=>c.n=i+1);S.n=sc.lengt
 function maxW(){return S.sec>=20?20:11}
 function wc(t){return(String(t).trim().match(/\S+/g)||[]).length}
 function jobsWarn(){if(S.story.scenes.some(c=>c.job||c.file))toast("Os vídeos já gerados não mudam sozinhos. Gere de novo os blocos que mudaram.")}
+// Divide sozinho as falas longas demais para a cena (no ponto final mais perto do meio, ou na metade das palavras).
+function cutWords(ws,max){if(ws.length<=max)return[ws.join(" ")];const mid=ws.length/2;let best=-1,bs=1e9;
+  for(let k=2;k<=ws.length-2;k++){const a=k,b=ws.length-k;if(a>max&&b>max)continue;let sc=Math.abs(k-mid);if(/[,;:]$/.test(ws[k-1]))sc-=3;else if(/^(enquanto|mas|porque|quando|que|pois|então|porém|e|se|até|depois|antes)$/i.test(ws[k]))sc-=2;if(sc<bs){bs=sc;best=k}}
+  if(best<0)best=Math.ceil(mid);return[...cutWords(ws.slice(0,best),max),...cutWords(ws.slice(best),max)]}
+function chunks(t,max){const sent=(t.match(/[^.!?…]+[.!?…]*/g)||[t]).map(x=>x.trim()).filter(Boolean);const out=[];let cur=[];
+  for(const x of sent){const w=x.split(/\s+/);if(w.length>max){if(cur.length){out.push(cur.join(" "));cur=[]}out.push(...cutWords(w,max));continue}if(cur.length+w.length>max){out.push(cur.join(" "));cur=[]}cur.push(...w)}
+  if(cur.length)out.push(cur.join(" "));return out}
+function autoSplit(quiet){const sc=S.story.scenes,m=maxW();let n=0;for(let i=0;i<sc.length&&sc.length<300;i++){if(wc(sc[i].dialogue)>m){const parts=chunks(sc[i].dialogue,m);if(parts.length<2)continue;sc[i].dialogue=parts[0];sc.splice(i+1,0,...parts.slice(1).map(d=>({...sc[i],dialogue:d,job:null,file:null,ok:null})));n++;i+=parts.length-1}}
+  if(!n)return;renum();renderScenes();if(!quiet)setTimeout(()=>toast(`${n} fala${n>1?"s":""} longa${n>1?"s":""} demais para ${S.sec}s ${n>1?"foram divididas":"foi dividida"} em mais cenas. Agora são ${sc.length} cenas.`,"ok"),300)}
 function sceneOp(op,i){const sc=S.story.scenes;const c=sc[i];
   if(op==="add"){const last=sc[sc.length-1];const names=S.cast.map(a=>a.name);const nx=last?names[(names.indexOf(last.speaker)+1)%names.length]:names[0];sc.push({n:0,speaker:nx||"",emotion:"",dialogue:"",action:"",visual:""});i=sc.length-1}
   else if(op==="del"){if(sc.length<=1){toast("A novela precisa de pelo menos uma cena.","err");return}const k="del"+i;if(S.confirmKey!==k||Date.now()-S.confirmAt>6000){S.confirmKey=k;S.confirmAt=Date.now();toast(`Toque de novo no 🗑 para apagar a cena ${i+1}.`);return}S.confirmKey="";sc.splice(i,1);i=Math.min(i,sc.length-1);jobsWarn()}
   else if(op==="up"||op==="down"){const j=op==="up"?i-1:i+1;if(j<0||j>=sc.length)return;[sc[i],sc[j]]=[sc[j],sc[i]];i=j;jobsWarn()}
+  else if(op==="split"&&wc(c.dialogue)>maxW()){const parts=chunks(c.dialogue,maxW());c.dialogue=parts[0];sc.splice(i+1,0,...parts.slice(1).map(d=>({...c,n:0,dialogue:d,job:null,file:null,ok:null})));jobsWarn();toast(`Cena ${i+1} dividida em ${parts.length}.`,"ok")}
   else if(op==="split"){const ws=c.dialogue.trim().split(/\s+/);if(ws.length<4)return;const sent=c.dialogue.match(/[^.!?…]+[.!?…]*/g)||[c.dialogue];let a="",cut=0;
     if(sent.length>1){let best=1e9;for(let k=1;k<sent.length;k++){const l=wc(sent.slice(0,k).join(" "));if(Math.abs(l-ws.length/2)<best){best=Math.abs(l-ws.length/2);cut=k}}a=sent.slice(0,cut).join(" ").trim();var b=sent.slice(cut).join(" ").trim()}
     else{const h=Math.ceil(ws.length/2);a=ws.slice(0,h).join(" ");var b=ws.slice(h).join(" ")}
@@ -645,8 +655,8 @@ function normGpt(t){t=String(t).replace(/\r/g,"").replace(/```[a-z]*\n?/gi,"").r
     if(f){const k=f[1].toLowerCase();const v=f[2].replace(/^["“]|["”]$/g,"").trim();if(/^(quem|pers)/.test(k))blk.quem=v;else if(/^emo/.test(k))blk.emo=v;else if(k==="fala")blk.fala=v;else if(/^a/.test(k))blk.acao=v;else blk.vis=v;continue}
     if(blk&&!s)continue;flush();L.push(l)}
   flush();let o=L.join("\n");if(/^\d+ \|/m.test(o)&&!/CENAS:/i.test(o))o=o.replace(/^(\d+ \|)/m,"CENAS:\n$1");return o}
-async function usePasted(){$("storyWarn").hidden=true;const text=normGpt($("idea").value).trim();if(!text){toast("Cole a resposta do ChatGPT aqui.","err");$("idea").focus();return}if(!S.busy&&useFalas(text))return;if(!S.busy&&!S.sample){if(localFalas(text))return;S.allowNarr=true;let ok=false;try{ok=localFalas(text)}finally{S.allowNarr=false}
-    if(ok){if(S.pendTitle){S.story.title=S.pendTitle;$("scTitle").textContent=S.pendTitle;S.pendTitle=""}const nm=storyNames(text);for(const n of nm)if(!S.cast.some(c=>c.name===n)&&S.cast.length<6)S.cast.push({...blank("F"),name:n});S.story.cast=S.cast;renderCast();
+async function usePasted(){$("storyWarn").hidden=true;const text=normGpt($("idea").value).trim();if(!text){toast("Cole a resposta do ChatGPT aqui.","err");$("idea").focus();return}if(!S.busy&&useFalas(text)){autoSplit();return}if(!S.busy&&!S.sample){if(localFalas(text)){autoSplit();return}S.allowNarr=true;let ok=false;try{ok=localFalas(text)}finally{S.allowNarr=false}
+    if(ok){autoSplit(true);if(S.pendTitle){S.story.title=S.pendTitle;$("scTitle").textContent=S.pendTitle;S.pendTitle=""}const nm=storyNames(text);for(const n of nm)if(!S.cast.some(c=>c.name===n)&&S.cast.length<6)S.cast.push({...blank("F"),name:n});S.story.cast=S.cast;renderCast();
       toast(`Separei o texto em ${S.story.scenes.length} cenas de ${S.sec}s com narração. Se quiser, troque quem fala em cada cena.`,"ok")}
     else toast("O texto é curto demais para virar cenas. Cole a história inteira.","err");return}if(text.split(/\s+/).length<40){toast("Cole a história completa (pelo menos algumas frases).","err");$("idea").focus();return}
   if(S.busy||!needAI())return;S.busy=true;stopAll();const prev=S.story;prog(true,"Lendo a sua história…","Identificando título e personagens");
