@@ -24,11 +24,15 @@ const SENHA = process.env.APP_SENHA || "";
 const IA_MODELO = process.env.IA_MODELO || "claude-opus-5-5";
 const IA_ESFORCO = process.env.IA_ESFORCO || "low";
 const VIDEOAPI_BASE = (process.env.VIDEOAPI_BASE_URL || "https://www.videoapi.com.br").replace(/\/$/, "");
-const VIDEOAPI_KEY = process.env.VIDEOAPI_KEY || "";
+// A chave pode ser trocada pela tela (Saldo → Chave da VIDEOAPI). A da tela vale mais que a do painel do servidor.
+const CONFIG = path.join(DATA, "config.json");
+function lerConfig() { try { return JSON.parse(fs.readFileSync(CONFIG, "utf8")); } catch { return {}; } }
+let chaveTela = lerConfig().videoapiKey || "";
+const chave = () => chaveTela || process.env.VIDEOAPI_KEY || "";
 
 if (!SENHA) console.warn("⚠ APP_SENHA vazia: qualquer pessoa com o link pode gastar seus créditos. Defina no arquivo .env.");
 if (!process.env.ANTHROPIC_API_KEY) console.warn("⚠ ANTHROPIC_API_KEY vazia: a IA das histórias não vai funcionar.");
-if (!VIDEOAPI_KEY) console.warn("⚠ VIDEOAPI_KEY vazia: a geração de vídeo não vai funcionar.");
+if (!chave()) console.warn("⚠ VIDEOAPI_KEY vazia: a geração de vídeo não vai funcionar.");
 
 const app = express();
 app.disable("x-powered-by");
@@ -118,7 +122,7 @@ class ErroVideoApi extends Error {
 
 function mensagemErro(status, corpo) {
   const c = corpo || {};
-  if (status === 401) return "Chave da VIDEOAPI inválida ou bloqueada. Confira a VIDEOAPI_KEY no painel.";
+  if (status === 401) return "Chave da VIDEOAPI inválida ou bloqueada. Cole a chave nova em Saldo → Chave da VIDEOAPI.";
   if (status === 402) return `Saldo insuficiente na VIDEOAPI: você tem ${c.balance ?? "?"} créditos e este pedido custa ${c.cost ?? "?"}. Resgate um plano para continuar.`;
   if (status === 403 && c.code === "key_expired") return "Seu plano da VIDEOAPI venceu. Resgate um novo código de plano.";
   if (status === 403 && c.code === "network_limit") return "A chave da VIDEOAPI passou do limite de rede de 24h.";
@@ -132,14 +136,14 @@ function mensagemErro(status, corpo) {
 
 // Uma chamada com novas tentativas para 429 (fila/limite por minuto) e 5xx (espera crescente).
 async function api(metodo, caminho, corpo) {
-  if (!VIDEOAPI_KEY) throw new ErroVideoApi(500, "config", "Configure a variável VIDEOAPI_KEY no painel.");
+  if (!chave()) throw new ErroVideoApi(500, "config", "Cole a chave da VIDEOAPI em Saldo → Chave da VIDEOAPI.");
   let espera = 2000;
   for (let tentativa = 1; ; tentativa++) {
     let r, dados;
     try {
       r = await fetch(VIDEOAPI_BASE + caminho, {
         method: metodo,
-        headers: { Authorization: `Bearer ${VIDEOAPI_KEY}`, ...(corpo ? { "Content-Type": "application/json" } : {}) },
+        headers: { Authorization: `Bearer ${chave()}`, ...(corpo ? { "Content-Type": "application/json" } : {}) },
         body: corpo ? JSON.stringify(corpo) : undefined,
         signal: AbortSignal.timeout(60000),
       });
@@ -451,7 +455,25 @@ app.post("/api/historico/excluir", async (req, res) => {
   res.json({ ok: true, removidos: r });
 });
 
-app.get("/api/status", (req, res) => res.json({ ok: true, ia: !!process.env.ANTHROPIC_API_KEY, videoapi: !!VIDEOAPI_KEY }));
+app.get("/api/status", (req, res) => res.json({ ok: true, ia: !!process.env.ANTHROPIC_API_KEY, videoapi: !!chave() }));
+
+// ---------- chave da VIDEOAPI pela tela ----------
+const mascara = k => k ? "••••" + k.slice(-4) : "";
+app.get("/api/chave", (req, res) => res.json({ tem: !!chave(), final: mascara(chave()), origem: chaveTela ? "tela" : chave() ? "servidor" : "" }));
+app.post("/api/chave", async (req, res) => {
+  const k = String((req.body || {}).chave || "").trim().replace(/^Bearer\s+/i, "");
+  if (k.length < 10 || /\s/.test(k)) return res.status(400).json({ message: "Essa chave parece incompleta. Copie a chave inteira." });
+  try {
+    const r = await fetch(VIDEOAPI_BASE + "/v1/balance", { headers: { Authorization: `Bearer ${k}` }, signal: AbortSignal.timeout(20000) });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401 || r.status === 403) return res.status(400).json({ message: mensagemErro(r.status, d).replace(/ Cole a chave.*$/, "") });
+    if (!r.ok) return res.status(502).json({ message: "Não consegui conferir a chave agora. Tente de novo em instantes." });
+    const cfg = lerConfig(); cfg.videoapiKey = k;
+    await fsp.writeFile(CONFIG + ".tmp", JSON.stringify(cfg)); await fsp.rename(CONFIG + ".tmp", CONFIG);
+    chaveTela = k;
+    res.json({ ok: true, final: mascara(k), balance: +d.balance || 0 });
+  } catch { res.status(502).json({ message: "Não consegui falar com a VIDEOAPI para conferir a chave." }); }
+});
 app.use(express.static(path.join(DIR, "public"), { index: "index.html" }));
 
 const HOST = process.env.HOST || "0.0.0.0";

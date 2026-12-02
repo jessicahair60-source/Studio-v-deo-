@@ -386,7 +386,12 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
 
 <div class="modal" id="mMotor"><div class="box">
   <h3>Motor de vídeo</h3>
-  <p class="note">A VIDEOAPI usa o conector já ligado à sua conta Claude. Não precisa colar chave.</p>
+  <div id="keyBox" hidden>
+    <span class="lbl" style="margin-top:4px">🔑 Chave da VIDEOAPI</span>
+    <p class="note" id="keyNow" style="margin:0 0 6px">Verificando…</p>
+    <div style="display:flex;gap:8px"><input id="keyIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole aqui a chave nova" style="flex:1"><button class="btn" style="margin:0;width:auto;padding:0 16px" data-a="save-key">Salvar</button></div>
+    <p class="note">Comprou uma chave nova? Cole aqui e toque em Salvar. O app confere se ela funciona e passa a usar ela no lugar da antiga.</p>
+  </div>
   <button class="opt" data-motor="local" hidden><b>Modo Grátis (0 créditos)</b><small>Prévia ilustrada com legendas e vozes no navegador. Baixa um .webm sem áudio.</small></button>
   <button class="opt" data-motor="videoapi"><b>VIDEOAPI (vídeo realista com IA)</b><small>Até 60s por bloco, 100 créditos cada. Blocos da mesma história seguem a mesma conversa, para manter os rostos.</small></button>
   <div id="balBox" class="info" style="display:none"></div>
@@ -879,6 +884,11 @@ function hCard(h,i,it,k){const st=S.hrun&&S.hrun[it.id];const src="videos/"+enco
   <div class="vrow">${st?"":`<a class="ghost mini" href="${src}" download="${esc((h.title||"video")+" - "+it.label)}.mp4">⬇ Baixar</a>`}${it.prompt&&!st?`<button class="ghost mini" data-a="h-regen" data-h="${i}" data-k="${k}">🎬 Gerar de novo (100 créd.)</button>`:""}${st?"":`<button class="ghost mini del" data-a="h-del" data-h="${i}" data-k="${k}">🗑 Excluir</button>`}</div></div>`}
 function renderHist(){renderSaved();const tot=S.hist.reduce((a,h)=>a+(h.credits||0),0);$("histSum").textContent=`${S.hist.length} produç${S.hist.length===1?"ão":"ões"} · ${tot} créditos usados`;
   $("histList").innerHTML=S.hist.length?S.hist.map((h,i)=>`<div class="hrow"><div class="hhead"><b>${esc(h.title)}</b><button class="ghost mini del" data-a="h-del" data-h="${i}">🗑 Excluir novela</button></div>${esc(h.motor)} · ${h.secs}s · ${esc(h.fmt)} · ${esc(h.when)} · ${h.credits} créd.${hItems(h).length?`<div class="hvids">${hItems(h).map((it,k)=>hCard(h,i,it,k)).join("")}</div>`:""}</div>`).join(""):`<p class="note">Nenhuma produção ainda.</p>`}
+async function keyStatus(){if(!window.ESTUDIO_SERVIDOR)return;$("keyBox").hidden=false;try{const d=await(await fetch("api/chave")).json();$("keyNow").textContent=d.tem?`Chave em uso: ${d.final}`:"Nenhuma chave salva ainda."}catch(e){$("keyNow").textContent="Não consegui verificar a chave."}}
+async function saveKey(){const k=$("keyIn").value.trim();if(!k){toast("Cole a chave primeiro.","err");$("keyIn").focus();return}
+  prog(true,"Conferindo a chave…","");try{const r=await fetch("api/chave",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chave:k})});const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.message||"Chave não aceita.");$("keyIn").value="";$("keyNow").textContent=`Chave em uso: ${d.final}`;toast(`Chave salva! Saldo: ${d.balance} créditos.`,"ok");balance()}
+  catch(e){toast(e.message,"err")}finally{prog(false)}}
 async function histDel(hi,k){const h=S.hist[hi];if(!h)return;const it=k===null?null:hItems(h)[k];if(k!==null&&!it)return;
   const key="hd"+hi+"_"+k;const what=it?`o vídeo ${it.label}`:`a novela “${h.title}” e todos os vídeos dela`;
   if(S.confirmKey!==key||Date.now()-S.confirmAt>8000){S.confirmKey=key;S.confirmAt=Date.now();toast(`Toque de novo em até 8s para excluir ${what}. Não dá para desfazer.`);return}S.confirmKey="";
@@ -921,7 +931,7 @@ document.addEventListener("click",e=>{if(e.target.closest("video"))return;const 
     toggle:()=>{if(!$("vid").hidden&&$("vid").src){const v=$("vid");v.paused?v.play().catch(()=>{}):v.pause();return}S.playing?stopAll():playFrom(S.cur)},
     restart:()=>{if(!$("vid").hidden&&S.videos.length){playVideo(0);return}playFrom(0)},
     pv:()=>playVideo(+t.dataset.i),chk:()=>checkJob(+t.dataset.h,+t.dataset.k),
-    "home":()=>showView("home"),"open-novela":()=>showView("novela"),"open-motor":()=>{refreshHeader();$("mMotor").classList.add("on")},"open-hist":()=>{renderHist();$("mHist").classList.add("on");pullHist().then(()=>{if($("mHist").classList.contains("on"))renderHist()})},
+    "home":()=>showView("home"),"open-novela":()=>showView("novela"),"open-motor":()=>{refreshHeader();$("mMotor").classList.add("on");keyStatus()},"save-key":saveKey,"open-hist":()=>{renderHist();$("mHist").classList.add("on");pullHist().then(()=>{if($("mHist").classList.contains("on"))renderHist()})},
     close:()=>document.querySelectorAll(".modal").forEach(m=>m.classList.remove("on")),
     "add-actor":()=>{if(S.cast.length>=6)return;S.cast.push(blank(S.cast.length%2?"M":"F"));renderCast();const ins=document.querySelectorAll("[data-cn]");ins[ins.length-1]?.focus()},
     "rm-actor":()=>{const i=+t.dataset.i;const c=S.cast[i];if(c&&c.name.trim()&&S.story&&S.story.scenes.some(x=>x.speaker===c.name)){S.story.scenes.forEach(x=>{if(x.speaker===c.name)x.speaker=(S.cast.find(o=>o!==c)||{name:""}).name})}S.cast.splice(i,1);if(!S.cast.length)S.cast.push(blank("F"));S.cast.forEach((c,k)=>c.voice=VOICES[k%4]);if(S.story)S.story.cast=S.cast;renderCast()},
