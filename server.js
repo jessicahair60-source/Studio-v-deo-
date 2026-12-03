@@ -276,6 +276,7 @@ function baixar(id, url) {
         const tmp = dest + ".part";
         await fsp.writeFile(tmp, Buffer.from(await r.arrayBuffer()));
         await fsp.rename(tmp, dest);
+        setTimeout(() => preparar(id, "9:16").catch(() => {}), 500); // já deixa a cena pronta para juntar
         return dest;
       } catch (e) {
         console.error(`Download ${id} falhou (${k + 1}/3):`, e.message);
@@ -343,6 +344,57 @@ async function congelados(f, s, e) {
 
 const TAM = { "9:16": [720, 1280], "16:9": [1280, 720], "1:1": [960, 960] };
 let juntando = false;
+
+// ---------- cena preparada: mesmo tamanho, 30 fps, som igualado, sem congelado e com entrada/saída suaves ----------
+// Feita em segundo plano quando a cena fica pronta. Na hora de juntar é só emendar os arquivos (segundos).
+const PRONTOS = path.join(DATA, "prontos");
+fs.mkdirSync(PRONTOS, { recursive: true });
+const preparando = new Map(); let filaPrep = Promise.resolve();
+const arqPronto = (id, formato) => path.join(PRONTOS, `${idSeguro(id)}_${formato.replace(":", "x")}.mp4`);
+function preparar(id, formato) {
+  const out = arqPronto(id, formato), k = id + "|" + formato;
+  if (fs.existsSync(out)) return Promise.resolve(out);
+  if (preparando.has(k)) return preparando.get(k);
+  const p = (filaPrep = filaPrep.catch(() => {}).then(async () => {
+    if (fs.existsSync(out)) return out;
+    const f = arquivoVideo(id); if (!fs.existsSync(f)) throw new Error("sem arquivo");
+    const total = await duracao(f).catch(() => 0); if (!(total > 0.3)) throw new Error("arquivo quebrado");
+    const t = await congelados(f, 0, total); const d = Math.max(0.5, t.e - t.s);
+    const [W, H] = TAM[formato] || TAM["9:16"];
+    const wh = (await roda("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", f]).catch(() => "")).trim().split(",").map(Number);
+    const igual = wh[0] > 0 && Math.abs(wh[0] / wh[1] - W / H) < 0.03;
+    const F = 0.18, fo = Math.max(0, d - F).toFixed(3);
+    const vf = (igual ? `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}` : `split[a][b];[a]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=30:3,eq=brightness=-0.25[f];[b]scale=${W}:${H}:force_original_aspect_ratio=decrease[m];[f][m]overlay=(W-w)/2:(H-h)/2`)
+      + `,setsar=1,fps=30,format=yuv420p,tpad=stop_mode=clone:stop_duration=2,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS,fade=t=in:st=0:d=${F},fade=t=out:st=${fo}:d=${F}`;
+    const audio = await temAudio(f);
+    const args = ["-y", "-ss", String(t.s), "-t", String(d), "-i", f];
+    if (!audio) args.push("-f", "lavfi", "-t", String(d), "-i", "anullsrc=r=44100:cl=stereo");
+    const af = `aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=duration=${d.toFixed(3)},afade=t=in:st=0:d=0.08,afade=t=out:st=${Math.max(0, d - 0.12).toFixed(3)}:d=0.12,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100`;
+    args.push("-filter_complex", `[0:v]${vf}[v];[${audio ? 0 : 1}:a]${af}[a]`, "-map", "[v]", "-map", "[a]",
+      "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-r", "30", "-video_track_timescale", "15360", "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart", out + ".tmp.mp4");
+    await roda("ffmpeg", args); await fsp.rename(out + ".tmp.mp4", out); return out;
+  })).finally(() => preparando.delete(k));
+  preparando.set(k, p); return p;
+}
+// Junta rápido: prepara o que faltar e emenda sem recodificar
+async function juntarRapido(clips, formato) {
+  let puladas = 0; const arqs = [];
+  for (const c of clips) {
+    const f = arquivoVideo(c.id);
+    if (!fs.existsSync(f)) { if (baixando.has(c.id)) await baixando.get(c.id).catch(() => {}); }
+    if (!fs.existsSync(f)) { const j = await api("GET", `/v1/videos/${encodeURIComponent(c.id)}`).catch(() => null); const u = j && j.status === "done" && (j.download_url || j.url); if (u) await baixar(c.id, u).catch(() => {}); }
+    if (!fs.existsSync(f)) { puladas++; continue; }
+    arqs.push(preparar(c.id, formato).catch(() => { puladas++; return null; }));
+  }
+  const prontos = (await Promise.all(arqs)).filter(Boolean);
+  if (!prontos.length) throw new Error("Nenhuma das cenas marcadas está mais disponível (os vídeos venceram ou falharam).");
+  const lista = path.join(FINAIS, `lista_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.txt`);
+  await fsp.writeFile(lista, prontos.map(p => `file '${p.replace(/'/g, "'\\''")}'`).join("\n"));
+  const saida = path.join(FINAIS, `${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${formato.replace(":", "x")}.mp4`);
+  try { await roda("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy", "-movflags", "+faststart", saida]); }
+  finally { fsp.unlink(lista).catch(() => {}); }
+  return { saida, puladas };
+}
 
 // Monta o vídeo final (pode levar 1–3 min). Roda em segundo plano; a tela pergunta o andamento,
 // assim a conexão do celular não cai no meio.
@@ -429,7 +481,8 @@ app.post("/api/juntar", async (req, res) => {
   const id = crypto.randomUUID(); const m = { status: "run", nome }; montagens.set(id, m);
   juntando = true;
   // se a montagem caprichada falhar, tenta de novo do jeito simples (emenda direta, sem transição)
-  const p = montar({ clips, formato, capricho }).catch(e => { if (!capricho || /mais disponível/.test(e.message)) throw e; console.error("Juntar (caprichado) falhou, tentando simples:", String(e.message).slice(-400)); return montar({ clips, formato, capricho: false }); }).then(r => { m.status = "done"; m.saida = r.saida; m.puladas = r.puladas; })
+  const rapido = capricho && clips.every(c => !(+c.s > 0) && !(+c.e > 0));
+  const p = (rapido ? juntarRapido(clips, formato).catch(e => { if (/mais disponível/.test(e.message)) throw e; console.error("Juntar rápido falhou, indo pelo caminho completo:", String(e.message).slice(-300)); return montar({ clips, formato, capricho }); }) : montar({ clips, formato, capricho })).catch(e => { if (!capricho || /mais disponível/.test(e.message)) throw e; console.error("Juntar (caprichado) falhou, tentando simples:", String(e.message).slice(-400)); return montar({ clips, formato, capricho: false }); }).then(r => { m.status = "done"; m.saida = r.saida; m.puladas = r.puladas; })
     .catch(e => { console.error("Juntar:", String(e.message).slice(-800)); m.status = "fail"; const det = String(e.message || "").trim().split("\n").filter(Boolean).slice(-1)[0] || ""; m.message = /mais disponível/.test(e.message) ? e.message : "Não consegui juntar os vídeos. Detalhe: " + det.slice(0, 160); })
     .finally(() => { juntando = false; setTimeout(() => montagens.delete(id), 3 * 3600e3); });
   if (req.body.async) return res.json({ job: id });
@@ -552,7 +605,7 @@ app.post("/api/historico/excluir", async (req, res) => {
   if (id) ids.push(String(id));
   r.ids = [...new Set([...r.ids, ...ids])].slice(-5000);
   await gravar(REMOVIDOS, r);
-  for (const i of ids) await fsp.unlink(arquivoVideo(i)).catch(() => {});
+  for (const i of ids) { await fsp.unlink(arquivoVideo(i)).catch(() => {}); for (const fm of Object.keys(TAM)) await fsp.unlink(arqPronto(i, fm)).catch(() => {}); }
   const novo = filtrar(hist); await gravar(HIST, novo);
   res.json({ ok: true, removidos: r });
 });
