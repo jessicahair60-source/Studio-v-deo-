@@ -491,9 +491,14 @@ async function filaHist(it) {
   const novo = filtrar(juntarHist(lerHist(), [{ key: it.key, motor: "VIDEOAPI", title: it.title || "Novela", secs: 0, fmt: it.fmt, when: new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }), ids: [it.jobId], items: [{ id: it.jobId, label: it.label, prompt: it.prompt, dur: it.dur, fmt: it.fmt }] }]));
   await gravar(HIST, novo).catch(() => {});
 }
+// Limite diário da VIDEOAPI: não é erro da cena. A fila pausa e tenta de novo sozinha mais tarde (nada é cobrado).
+let pausaAte = 0;
+const ehLimite = t => /limite di[aá]rio|limite de v[ií]deos|últimas 24 horas|daily.?limit|quota|too many videos/i.test(String(t || ""));
+function pausar(it, motivo) { it.status = "fila"; it.jobId = null; it.erro = null; pausaAte = Date.now() + 30 * 60e3; it.pausa = pausaAte; console.warn("Fila pausada 30 min:", String(motivo).slice(0, 200)); }
 function seguir(it) {
   acompanhar(it.jobId, "videos").then(j => {
     if (j && j.status === "done") { it.status = "done"; it.local = `videos/${encodeURIComponent(it.jobId)}.mp4`; }
+    else if (j && j.status === "failed" && ehLimite(j.error)) pausar(it, j.error);
     else if (j && j.status === "failed") { it.status = "fail"; it.erro = (j.error || "A VIDEOAPI não conseguiu gerar") + " (créditos devolvidos)"; }
     // ainda gerando depois de 15 min: o próximo giro da fila volta a acompanhar
     it.vigiando = false; salvarFila(); girarFila();
@@ -505,13 +510,13 @@ async function girarFila() {
   if (girando) return; girando = true;
   try {
     for (const it of fila) if (it.status === "run" && !it.vigiando) seguir(it);
-    while (fila.filter(x => x.status === "run" || x.status === "enviando").length < 2) {
+    while (Date.now() >= pausaAte && fila.filter(x => x.status === "run" || x.status === "enviando").length < 2) {
       const it = fila.find(x => x.status === "fila"); if (!it) break;
       it.status = "enviando"; salvarFila();
       try {
         const r = await api("POST", "/v1/videos", corpoPedido({ prompt: it.prompt, duration_seconds: it.dur, aspect_ratio: it.fmt, conversation_id: it.convo, images: fotosFila.get(it.qid) }, true));
         it.jobId = r.id; it.status = "run"; fotosFila.delete(it.qid); salvarFila(); filaHist(it); seguir(it);
-      } catch (e) { it.status = "fail"; it.erro = e.message || "Falha ao pedir a cena"; salvarFila(); }
+      } catch (e) { if (e.code === "daily_limit" || ehLimite(e.message)) { pausar(it, e.message); salvarFila(); break; } it.status = "fail"; it.erro = e.message || "Falha ao pedir a cena"; salvarFila(); }
     }
   } finally { girando = false; }
 }
@@ -527,7 +532,7 @@ app.post("/api/fila", (req, res) => {
   fila.push(...novos); salvarFila(); girarFila();
   res.json(novos);
 });
-app.get("/api/fila", (req, res) => { const c = String(req.query.convo || ""); res.json(fila.filter(x => !c || x.convo === c).map(semFotos)); });
+app.get("/api/fila", (req, res) => { const c = String(req.query.convo || ""); res.json(fila.filter(x => !c || x.convo === c).map(x => ({ ...semFotos(x), pausa: x.status === "fila" && pausaAte > Date.now() ? pausaAte : 0 }))); });
 app.post("/api/fila/cancelar", (req, res) => {
   const c = String((req.body || {}).convo || ""); let n = 0;
   for (const it of fila) if (it.convo === c && it.status === "fila") { it.status = "cancelado"; n++; }
