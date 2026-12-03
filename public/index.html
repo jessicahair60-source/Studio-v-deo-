@@ -977,7 +977,7 @@ async function stopFila(){if(!S.story)return;const k="stopf";if(S.confirmKey!==k
 function startPoll(){if(S.pollT)return;S.pollT=setInterval(pollFila,5000);pollFila()}
 async function pollFila(){if(!S.story){clearInterval(S.pollT);S.pollT=null;$("stopBtn").hidden=true;return}const sc=S.story.scenes;if(!sc.some(c=>c.job&&c.job.qid&&c.job.status==="run")){clearInterval(S.pollT);S.pollT=null;prog(false);$("stopBtn").hidden=true;return}
   let L;try{L=await(await fetch("api/fila?convo="+encodeURIComponent(S.story.convo))).json()}catch(e){return}const by=new Map(L.map(x=>[x.qid,x]));let ch=false;
-  sc.forEach((c,i)=>{const j=c.job;if(!j||!j.qid||j.status!=="run")return;const it=by.get(j.qid);if(!it)return;
+  sc.forEach((c,i)=>{const j=c.job;if(!j||!j.qid||j.status!=="run")return;const it=by.get(j.qid);if(!it){c.job=null;ch=true;return}
     if(it.status==="done"){c.job={status:"done",qid:j.qid,id:it.jobId,local:it.local};c.srvId=it.jobId;ch=true;toast(`${uName(i,1)} pronto! Já pode assistir e revisar.`,"ok")}
     else if(it.status==="cancelado"){c.job=null;ch=true}
     else if(it.status==="fail"){c.job={status:"fail",qid:j.qid,id:it.jobId};ch=true;toast(`${uName(i,1)}: ${it.erro||"falhou"}`,"err")}
@@ -990,7 +990,7 @@ async function pollFila(){if(!S.story){clearInterval(S.pollT);S.pollT=null;$("st
 // guarda a novela aberta para voltar nela depois de fechar o app
 function saveCur(){if(!S.story)return;try{store.set("sn_cur",{story:{...S.story,scenes:S.story.scenes.map(({file,...c})=>c)},cast:S.cast.map(({photo,file,b64,img,...c})=>c),fmt:S.fmt})}catch(e){}}
 function restoreCur(){const c=store.get("sn_cur",null);if(!c||!c.story||!c.story.scenes||!c.story.scenes.length)return;S.story=c.story;S.cast=(c.cast||[]).map(x=>({...blank(x.gender||"F"),...x}));if(c.fmt)S.fmt=c.fmt;
-  S.story.scenes.forEach(x=>{x.file=null});$("castScenes").appendChild($("castBlock"));renderCast();
+  S.story.scenes.forEach(x=>{x.file=null;if(x.job&&x.job.status==="run"&&!x.job.qid)x.job=null});$("castScenes").appendChild($("castBlock"));renderCast();
   S.cast.forEach((x,i)=>{if(x.ficha)fetch(x.ficha).then(r=>r.ok?r.blob():null).then(b=>{if(b)setPhoto(i,new File([b],x.name+".jpg",{type:b.type||"image/jpeg"}),true)}).catch(()=>{})});$("scTitle").textContent=S.story.title||"Cenas e vídeos";$("secScenes").hidden=false;S.n=S.story.scenes.length;refreshHeader();setStep(3);renderScenes();
   if(S.story.scenes.some(x=>x.job&&x.job.qid&&x.job.status==="run"))startPoll()}
 async function genVideoApi(){const todo=units().filter(i=>{const c=S.story.scenes[i];return!(c.job&&(c.job.status==="done"||c.job.status==="run"))});
