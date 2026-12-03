@@ -342,6 +342,7 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
     <details class="more" id="castWrap"><summary>👥 Personagens (rosto e roupa)</summary><div id="castScenes"></div></details>
     <div class="scenes" id="scenes"></div>
     <button class="btn green" id="genBtn" data-a="gen">Gerar todas as cenas</button>
+    <button class="btn" id="stopBtn" data-a="stop-fila" hidden style="background:#B91C1C">⏹ Cancelar as cenas que ainda não começaram</button>
     <p class="note" id="genNote"></p>
   </section>
 
@@ -906,14 +907,21 @@ async function enqueue(list,fix){const itens=[];for(const i of list)itens.push(a
   const r=await fetch("api/fila",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({itens})});const d=await r.json().catch(()=>null);if(!r.ok||!Array.isArray(d))throw{code:"tool_error",message:(d&&d.message)||"Não consegui colocar as cenas na fila."};
   d.forEach(it=>{const sc=S.story.scenes[it.idx];sc.job={status:"run",qid:it.qid};sc.ok=null;sc.file=null;sc.srvId=null});saveCur();renderScenes();startPoll();
   toast(`${d.length} cena${d.length>1?"s":""} na fila. Pode fechar o app: o servidor continua gerando e elas aparecem aqui quando você voltar.`,"ok")}
+// Cancela as cenas que ainda esperam na fila. As que já começaram na VIDEOAPI não têm como parar (ela não oferece cancelamento) e terminam normalmente.
+async function stopFila(){if(!S.story)return;const k="stopf";if(S.confirmKey!==k||Date.now()-S.confirmAt>6000){S.confirmKey=k;S.confirmAt=Date.now();toast("Toque de novo para cancelar as cenas que ainda não começaram. Elas não são cobradas.");return}S.confirmKey="";
+  try{const r=await fetch("api/fila/cancelar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({convo:S.story.convo})});const d=await r.json();await pollFila();
+    const rodando=S.story.scenes.filter(c=>c.job&&c.job.status==="run").length;toast(`${d.cancelados||0} cena${d.cancelados===1?"":"s"} cancelada${d.cancelados===1?"":"s"}, sem cobrança.`+(rodando?` ${rodando} já ${rodando>1?"estavam":"estava"} sendo ${rodando>1?"geradas":"gerada"} e ${rodando>1?"vão":"vai"} terminar.`:""),"ok")}
+  catch(e){toast("Não consegui cancelar agora. Tente de novo.","err")}}
 function startPoll(){if(S.pollT)return;S.pollT=setInterval(pollFila,5000);pollFila()}
-async function pollFila(){if(!S.story){clearInterval(S.pollT);S.pollT=null;return}const sc=S.story.scenes;if(!sc.some(c=>c.job&&c.job.qid&&c.job.status==="run")){clearInterval(S.pollT);S.pollT=null;prog(false);return}
+async function pollFila(){if(!S.story){clearInterval(S.pollT);S.pollT=null;$("stopBtn").hidden=true;return}const sc=S.story.scenes;if(!sc.some(c=>c.job&&c.job.qid&&c.job.status==="run")){clearInterval(S.pollT);S.pollT=null;prog(false);$("stopBtn").hidden=true;return}
   let L;try{L=await(await fetch("api/fila?convo="+encodeURIComponent(S.story.convo))).json()}catch(e){return}const by=new Map(L.map(x=>[x.qid,x]));let ch=false;
   sc.forEach((c,i)=>{const j=c.job;if(!j||!j.qid||j.status!=="run")return;const it=by.get(j.qid);if(!it)return;
     if(it.status==="done"){c.job={status:"done",qid:j.qid,id:it.jobId,local:it.local};c.srvId=it.jobId;ch=true;toast(`${uName(i,1)} pronto! Já pode assistir e revisar.`,"ok")}
-    else if(it.status==="fail"||it.status==="cancelado"){c.job={status:"fail",qid:j.qid,id:it.jobId};ch=true;if(it.status==="fail")toast(`${uName(i,1)}: ${it.erro||"falhou"}`,"err")}
+    else if(it.status==="cancelado"){c.job=null;ch=true}
+    else if(it.status==="fail"){c.job={status:"fail",qid:j.qid,id:it.jobId};ch=true;toast(`${uName(i,1)}: ${it.erro||"falhou"}`,"err")}
     else if(it.jobId&&!j.id){j.id=it.jobId;ch=true}});
   if(ch){saveCur();renderScenes()}const U=units();const d=U.filter(i=>sc[i].job&&sc[i].job.status==="done").length,r=U.filter(i=>sc[i].job&&sc[i].job.status==="run").length;
+  const esperando=L.filter(x=>x.status==="fila").length;$("stopBtn").hidden=!esperando;if(esperando)$("stopBtn").textContent=`⏹ Cancelar ${esperando} cena${esperando>1?"s":""} que ainda não começ${esperando>1?"aram":"ou"}`;
   const pz=Math.max(0,...L.map(x=>x.pausa||0));
   if(r&&pz>Date.now()){const hh=new Date(pz).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});prog(true,`${d} de ${U.length} prontas · limite diário da VIDEOAPI atingido`,`O servidor tenta de novo sozinho às ${hh}. Nada é cobrado enquanto isso.`);if(!S.pzWarn){S.pzWarn=1;toast(`A VIDEOAPI atingiu o limite de vídeos das últimas 24 horas. As cenas ficam na fila e o servidor tenta de novo sozinho às ${hh}, sem cobrar nada.`)}}
   else if(r)prog(true,`${d} de ${U.length} prontas · ${r} na fila`,"Pode fechar o app: o servidor continua gerando");else prog(false)}
@@ -1130,7 +1138,7 @@ document.addEventListener("click",e=>{if(e.target.closest("video"))return;const 
     "mark-bad":()=>{const c=S.story.scenes[+t.dataset.i];c.ok=c.ok===false?null:false;renderScenes()},
     join:()=>exportJoin(),
     "sv-dl":()=>savedAct("dl",t.dataset.id),"sv-rm":()=>savedAct("rm",t.dataset.id),"sv-rs":()=>savedAct("rs",t.dataset.id,t.dataset.f),
-    "final-dl":finalDl,"ficha":()=>fichaAcao(+t.dataset.i),"ficha-todos":fichaTodos,
+    "final-dl":finalDl,"stop-fila":stopFila,"ficha":()=>fichaAcao(+t.dataset.i),"ficha-todos":fichaTodos,
     "rm-photo":()=>{const c=S.cast[+t.dataset.i];if(!c)return;if(c.photo)URL.revokeObjectURL(c.photo);c.photo=null;c.file=null;c.b64=null;c.ficha=null;renderCast();saveCur();toast("Foto tirada. O vídeo volta a usar a descrição.")},"gpt-open":()=>gptOpen(false),"gpt-story":()=>gptOpen(true),"paste-resp":pasteResp,manual:startManual,
     "sc-add":()=>sceneOp("add"),"sc-del":()=>sceneOp("del",+t.dataset.i),"sc-up":()=>sceneOp("up",+t.dataset.i),"sc-down":()=>sceneOp("down",+t.dataset.i),"sc-split":()=>sceneOp("split",+t.dataset.i),"final-edit":finalEdit,
     "h-del":()=>histDel(+t.dataset.h,t.dataset.k===undefined?null:+t.dataset.k),
