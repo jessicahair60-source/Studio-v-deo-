@@ -3,7 +3,7 @@
 <title>Estúdio Vídeos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday: estúdio de novela, caloroso e direto
    IDEA uma claquete + roteiro de novela: passos numerados, falas como páginas de roteiro
@@ -257,15 +257,79 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
 #durPills .pill{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px}
 #durPills .pill b{font-size:15px}#durPills .pill small{font-size:11.5px;opacity:.8;font-weight:500}
 @media(max-width:600px){.home{padding-top:28px}.hero{margin-bottom:22px}}
+
+/* ===== PREMIUM: marfim, tinta quase preta, rosé discreto, títulos com serifa, sem ícones ===== */
+:root{--bg:#FAF8F6;--card:#FFFFFF;--subtle:#F5F1EE;--line:#E9E3DE;--ink:#17131A;--muted:#7A7379;--accent:#A8235A;--accent-h:#8A1C4A;--accent-soft:#F8EEF2;
+--pink:#A8235A;--pink2:#E7C9D6;--blush:#F8EEF2;--rose-ink:#7A1B44;--ok:#1F5F55;--danger:#9B1C1C;--shadow:0 1px 2px rgba(23,19,26,.04),0 10px 30px rgba(23,19,26,.05)}
+body{background:var(--bg);font-size:15px;letter-spacing:.005em}
+.top{background:color-mix(in srgb,var(--bg) 92%,transparent);border-bottom:1px solid var(--line)}
+body::before{background:var(--bg)}
+.logo{background:var(--ink)!important;color:#fff;border:0;border-radius:12px;font:600 15px/1 Fraunces,Georgia,serif;letter-spacing:.04em}
+.brand h1{font:600 22px/1.05 Fraunces,Georgia,serif;letter-spacing:-.01em}
+.brand h1 span{color:var(--accent);font-style:italic}
+.chip{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500;letter-spacing:.02em}
+.chip:hover{border-color:var(--ink)}.chip b{color:var(--ink);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:24px}
+.card h2,.hero h2{font:600 28px/1.1 Fraunces,Georgia,serif!important;letter-spacing:-.015em}
+.step{color:var(--muted)!important;font-size:11px!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.16em}
+.step::before{display:none!important}
+.lbl{color:var(--muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.14em}
+.btn{background:var(--ink)!important;color:#fff!important;border:0;border-radius:14px;font-weight:600;letter-spacing:.02em;box-shadow:0 6px 18px rgba(23,19,26,.14)}
+.btn:hover{background:#2B2530!important}
+.btn.dark{background:transparent!important;color:var(--ink)!important;border:1px solid var(--ink)!important;box-shadow:none}
+.btn.dark:hover{background:var(--subtle)!important}
+.btn.green{background:var(--accent)!important}.btn.green:hover{background:var(--accent-h)!important}
+.btn.confirm{background:var(--danger)!important}
+.ghost,.ghost.mini{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500;border-radius:10px}
+.ghost:hover{border-color:var(--ink)}
+.ghost.del{color:var(--danger);border-color:#EFD6D6}
+.pill{background:transparent!important;border:1px solid var(--line)!important;color:var(--ink)!important;font-weight:500;border-radius:12px}
+.pill.on{background:var(--ink)!important;border-color:var(--ink)!important;color:#fff!important}
+.pill small{opacity:.7}
+input,textarea,select{border:1px solid var(--line);border-radius:12px;background:#fff}
+input:focus,textarea:focus,select:focus{outline:1px solid var(--ink);outline-offset:0;border-color:var(--ink)}
+.toast{background:var(--ink)!important;color:#fff!important;font-weight:500;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.toast.ok{background:var(--ink)!important}.toast.err{background:var(--danger)!important}
+.info,.eco,.vlink{background:var(--subtle)!important;border:1px solid var(--line)!important;border-style:solid!important;border-radius:14px}
+.vlink b{color:var(--accent)}
+.vst{background:var(--subtle)!important;color:var(--ink)!important;font-weight:500;border-radius:999px;font-size:12px;letter-spacing:.02em}
+.vst.ok{background:#E6F0EE!important;color:var(--ok)!important}.vst.bad{background:#F7E6E6!important;color:var(--danger)!important}.vst.run{background:var(--accent-soft)!important;color:var(--accent)!important}
+.okbtn{border-color:var(--ok)!important;color:var(--ok)!important;background:transparent!important}.okbtn.on{background:var(--ok)!important;color:#fff!important}
+.badbtn{border-color:var(--danger)!important;color:var(--danger)!important;background:transparent!important}.badbtn.on{background:var(--danger)!important;color:#fff!important}
+.ritem,.hvid,.hrow,.actor,.scene{border-color:var(--line)!important;border-radius:16px!important;background:#fff!important}
+.modal .box{border-radius:24px;background:var(--bg)}
+.modal h3{font:600 24px/1.1 Fraunces,Georgia,serif}
+.tool{border-radius:20px;box-shadow:var(--shadow)}
+.tool b{font:600 20px/1.2 Fraunces,Georgia,serif}
+.kicker{color:var(--muted);text-transform:uppercase;letter-spacing:.16em;font-size:11px;font-weight:600}
+.prog{background:var(--ink)!important;color:#fff}
+#stopBtn{background:transparent!important;color:var(--danger)!important;border:1px solid var(--danger)!important;box-shadow:none}
+.linkbtn{color:var(--accent)}
+details.more{border-color:var(--line);border-radius:16px;background:#fff}
+details.more summary{font-weight:600;letter-spacing:.01em}
+.hsel input{accent-color:var(--ink)}
+.stepnav button{background:transparent!important;border:1px solid var(--line)!important;color:var(--muted)!important;font-weight:500!important}
+.stepnav button.on{background:var(--ink)!important;border-color:var(--ink)!important;color:#fff!important}
+.stepnav button.ok{background:transparent!important;color:var(--ok)!important}
+.chip{background:transparent!important}
+.tag{background:transparent!important;border:1px solid var(--line);color:var(--muted)!important;font-weight:500!important;border-radius:999px!important}
+.spk{background:#fff!important;color:var(--ink)!important;border:1px solid var(--ink)!important;font-weight:600}
+.kicker{background:transparent!important;border:0!important;padding:0!important}
+.tool.soon{background:transparent!important;border:1px dashed var(--line)!important}
+.tool .go{color:var(--accent)!important;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:12px}
+#syncTxt{background:transparent!important;border:1px solid var(--line);color:var(--muted)!important;font-weight:500!important}
+.monitor .pill.on{background:var(--ink)!important;border-color:var(--ink)!important}
+.monitor .bar i{background:var(--ink)!important}
+details summary{list-style:none}details summary::-webkit-details-marker{display:none}details summary::after{content:" — abrir";color:var(--muted);font-weight:400;font-size:12px}details[open] summary::after{content:" — fechar"}
 </style>
 
 <header class="top"><div class="top-in">
-  <div class="brand"><button class="logo" data-a="home" aria-label="Menu inicial"><svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button><div><h1>Estúdio <span>Vídeos</span></h1><p class="home-only">Crie vídeos com inteligência artificial</p><button class="back tool-only" data-a="home">‹ Menu · <b>Novelinhas</b></button></div></div>
+  <div class="brand"><button class="logo" data-a="home" aria-label="Menu inicial">EV</button><div><h1>Estúdio <span>Vídeos</span></h1><p class="home-only">Crie vídeos com inteligência artificial</p><button class="back tool-only" data-a="home">Menu · <b>Novelinhas</b></button></div></div>
   <nav class="stepnav tool-only" aria-label="Passos"><button data-go="1" id="sn1">1 História</button><button data-go="2" id="sn2">2 Revisar</button><button data-go="3" id="sn3">3 Falas e vídeo</button></nav>
   <div class="chips">
     <button class="chip" data-a="open-motor">Saldo <b id="motorTxt">VIDEOAPI</b></button>
     <button class="chip" data-a="open-hist">Histórico (<span id="histTxt">0</span>)</button>
-    <button class="chip" data-a="new-novela">➕ Nova novela</button>
+    <button class="chip" data-a="new-novela">Nova novela</button>
   </div>
 </div>
 <div class="prog" id="prog"><div class="spin"></div><div><b id="progT">Processando…</b><div id="progS" style="opacity:.8"></div></div></div>
@@ -275,11 +339,9 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
   <div class="hero"><span class="kicker">Bem-vinda ao seu estúdio</span><h2>O que vamos criar hoje?</h2><p>Escolha uma ferramenta para começar.</p></div>
   <div class="tools">
     <button class="tool" data-a="open-novela">
-      <span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M3 11h18M7 7l2.5-4M13 7l2.5-4"/></svg></span>
-      <b>Novelinhas</b><small>Histórias curtas de novela, com personagens que falam, prontas para Reels, TikTok e YouTube.</small><span class="go">Abrir <span aria-hidden="true">→</span></span>
+      <b>Novelinhas</b><small>Histórias curtas de novela, com personagens que falam, prontas para Reels, TikTok e YouTube.</small><span class="go">Abrir</span>
     </button>
     <div class="tool soon" aria-disabled="true">
-      <span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
       <b>Novas ferramentas</b><small>Em breve aparecem aqui outras formas de criar vídeos.</small><span class="go">Em breve</span>
     </div>
   </div>
@@ -292,10 +354,10 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
       <span class="ai-tag off" id="aiTag" hidden>Verificando IA…</span>
     </div>
     <div class="pills" id="modePills" style="margin-bottom:10px" hidden>
-      <button class="pill on" data-mode="pronta">📋 História do ChatGPT</button>
+      <button class="pill on" data-mode="pronta">História do ChatGPT</button>
     </div>
     <div id="gptFlow">
-      <button class="btn" style="margin-top:0;min-height:64px;font-size:18px" data-a="paste-resp">📋 Colar roteiro das cenas</button>
+      <button class="btn" style="margin-top:0;min-height:64px;font-size:18px" data-a="paste-resp">Colar roteiro das cenas</button>
       <p class="note" style="text-align:center">O app monta as cenas sozinho. Depois é só conferir e gerar.</p>
       <textarea id="idea" rows="4" placeholder="…ou segure o dedo aqui e toque em Colar"></textarea>
       <button class="btn dark" style="margin-top:8px" data-a="write" id="writeBtn" hidden>Montar as cenas</button>
@@ -320,10 +382,10 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
       <span class="lbl">Personagens <span style="font-weight:500">· rosto e roupa de cada um (a foto é opcional)</span></span>
       <div class="cast" id="cast"></div>
       <button class="ghost" data-a="add-actor" style="margin-top:8px" id="addActor">+ Adicionar personagem</button>
-      <p class="note" id="castWarn" hidden>⚠️ Com mais de 4 personagens, a VIDEOAPI erra mais rosto e roupa. Se der, deixe os figurantes sem fala.</p>
+      <p class="note" id="castWarn" hidden>Com mais de 4 personagens, a VIDEOAPI erra mais rosto e roupa. Se der, deixe os figurantes sem fala.</p>
     </div></div>
     <div class="info" hidden><span id="planTxt"></span><span id="costTxt"></span></div>
-    <button class="btn dark" data-a="viral" id="viralBtn" hidden>Deixar viral ✨</button>
+    <button class="btn dark" data-a="viral" id="viralBtn" hidden>Deixar viral </button>
   </section>
 
   <section class="card" id="secStory" hidden>
@@ -339,10 +401,10 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
 
   <section class="card" id="secScenes" hidden>
     <div class="head"><div><span class="step" data-n="3">Passo 2 de 3</span><h2 id="scTitle">Cenas e vídeos</h2></div><span class="ai-tag" id="syncTxt"></span></div>
-    <details class="more" id="castWrap"><summary>👥 Personagens (rosto e roupa)</summary><div id="castScenes"></div></details>
+    <details class="more" id="castWrap"><summary>Personagens (rosto e roupa)</summary><div id="castScenes"></div></details>
     <div class="scenes" id="scenes"></div>
     <button class="btn green" id="genBtn" data-a="gen">Gerar todas as cenas</button>
-    <button class="btn" id="stopBtn" data-a="stop-fila" hidden style="background:#B91C1C">⏹ Cancelar as cenas que ainda não começaram</button>
+    <button class="btn" id="stopBtn" data-a="stop-fila" hidden style="background:#B91C1C">Cancelar as cenas que ainda não começaram</button>
     <p class="note" id="genNote"></p>
   </section>
 
@@ -358,8 +420,8 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
       <span class="lbl">Prévia do vídeo final</span>
       <video id="finalVid" controls playsinline preload="metadata"></video>
       <div class="vrow" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-        <button class="btn" style="flex:1;margin:0" data-a="final-dl">⬇ Baixar</button>
-        <button class="btn dark" style="flex:1;margin:0" data-a="final-edit">✂️ Mandar para o EDIT IA PRO</button>
+        <button class="btn" style="flex:1;margin:0" data-a="final-dl">Baixar</button>
+        <button class="btn dark" style="flex:1;margin:0" data-a="final-edit">Mandar para o EDIT IA PRO</button>
       </div>
       <p class="note">No EDIT IA PRO: escolha o estilo no <a href="https://claude.ai/artifact/DsmKUe3uBZWsJNwwnV9Amy" target="_blank" rel="noopener">painel</a>, mande o vídeo na conversa e escreva “edita”. Peça para tirar as partes repetidas e os erros de cena.</p>
     </div>
@@ -386,9 +448,9 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
     </div>
     <div class="bar" id="seek"><i id="barFill"></i></div>
     <div class="ctrls">
-      <button class="ghost" id="playBtn" data-a="toggle">▶ Play</button>
-      <button class="ghost" data-a="restart">↺ Reiniciar</button>
-      <button class="ghost" data-a="export">⬇ Baixar prévia</button>
+      <button class="ghost" id="playBtn" data-a="toggle">Play</button>
+      <button class="ghost" data-a="restart">Reiniciar</button>
+      <button class="ghost" data-a="export">Baixar prévia</button>
     </div>
     <div class="vids" id="vids"></div>
   </div>
@@ -398,7 +460,7 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
 <div class="modal" id="mMotor"><div class="box">
   <h3>Saldo e chave da VIDEOAPI</h3>
   <div id="keyBox" hidden>
-    <span class="lbl" style="margin-top:4px">🔑 Chave da VIDEOAPI</span>
+    <span class="lbl" style="margin-top:4px">Chave da VIDEOAPI</span>
     <p class="note" id="keyNow" style="margin:0 0 6px">Verificando…</p>
     <div style="display:flex;gap:8px"><input id="keyIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole aqui a chave nova" style="flex:1"><button class="btn" style="margin:0;width:auto;padding:0 16px" data-a="save-key">Salvar</button></div>
     <p class="note">Comprou uma chave nova? Cole aqui e toque em Salvar. O app confere se ela funciona e passa a usar ela no lugar da antiga.</p>
@@ -414,7 +476,7 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
 
 <div class="modal" id="mHist"><div class="box">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Histórico</h3>
-    <div style="display:flex;gap:6px"><button class="ghost" data-a="close">✕</button></div></div>
+    <div style="display:flex;gap:6px"><button class="ghost" data-a="close">Fechar</button></div></div>
   <p class="note" id="histSum"></p>
   <span class="lbl">Pastas</span>
   <div class="pills" id="pastaBar"></div>
@@ -426,7 +488,7 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
 </div></div>
 
 <div class="modal" id="mPrompt"><div class="box">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Roteiro para a VIDEOAPI</h3><button class="ghost" data-a="close">✕</button></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Roteiro para a VIDEOAPI</h3><button class="ghost" data-a="close">Fechar</button></div>
   <p class="note" id="promptSum"></p>
   <div id="promptList"></div>
 </div></div>
@@ -448,7 +510,7 @@ const S={out:"9:16",fill:"blur",n:4,sec:+store.get("sn_sec3",10)===20?20:10,cast
 
 function toast(m,t=""){const e=document.createElement("div");e.className="toast "+t;e.textContent=m;$("toasts").appendChild(e);setTimeout(()=>e.remove(),4500)}
 function prog(on,t="",s=""){$("prog").classList.toggle("on",on);if(on){$("progT").textContent=t;$("progS").textContent=s}}
-function setStep(n){S.step=n;$("sn2").style.display="none";[1,3].forEach(k=>{const e=$("sn"+k);const v=k===1?1:2;e.className=k===n?"on":k<n?"ok":"";e.textContent=(k<n?"✓ ":v+" ")+(k===1?"Criar":"Cenas e vídeos")})}
+function setStep(n){S.step=n;$("sn2").style.display="none";[1,3].forEach(k=>{const e=$("sn"+k);const v=k===1?1:2;e.className=k===n?"on":k<n?"ok":"";e.textContent=(k<n?"":v+" ")+(k===1?"Criar":"Cenas e vídeos")})}
 const SEC={1:()=>document.querySelector(".card"),2:()=>$("secStory"),3:()=>$("secScenes")};
 function waitBox(msg){return `<div class="wait"><div class="spin"></div><span>${esc(msg)}</span></div>`}
 function go(el){el.scrollIntoView({behavior:"smooth",block:"start"})}
@@ -459,7 +521,7 @@ function price(d){const k=Object.keys(S.prices).map(Number).sort((a,b)=>a-b).fin
 function uPrice(i){const b=plan().blocks.find(b=>b.start===lead(i));return price(b?b.dur:S.sec*per())}
 function plan(n){n=n||S.n;const q=S.sec,k=per();const blocks=[];for(let i=0;i<n;i+=k){const m=Math.min(k,n-i);blocks.push({dur:m*q,n:m,start:i})}return{total:n*q,scenes:n,blocks,credits:blocks.reduce((a,b)=>a+price(b.dur),0)}}
 function costOf(n,sec,k){let c=0;for(let i=0;i<n;i+=k)c+=price(Math.min(k,n-i)*sec);return c}
-function priceLabels(){const m=document.querySelectorAll("#secPills [data-sec]");m.forEach(b=>{const sec=+b.dataset.sec,k=+b.dataset.per;b.innerHTML=k===3?`3 cenas por vídeo · 60s<small>${price(60)} créd. a cada 3 cenas</small>`:`Cena por cena · ${sec}s${sec===10?" ★":""}<small>${price(sec)} créd. por cena${sec===10?" · 1 take só, melhor qualidade":" · a IA junta 2 partes de 10s"}</small>`});
+function priceLabels(){const m=document.querySelectorAll("#secPills [data-sec]");m.forEach(b=>{const sec=+b.dataset.sec,k=+b.dataset.per;b.innerHTML=k===3?`3 cenas por vídeo · 60s<small>${price(60)} créd. a cada 3 cenas</small>`:`Cena por cena · ${sec}s${sec===10?" ":""}<small>${price(sec)} créd. por cena${sec===10?" · 1 take só, melhor qualidade":" · a IA junta 2 partes de 10s"}</small>`});
   document.querySelectorAll("#sizePills [data-size]").forEach(b=>{const n=Math.round(+b.dataset.size*60/S.sec);if(!n)return;b.querySelector("small").textContent=`${mmss(n*S.sec)} · ${n} cenas · ${costOf(n,S.sec,per())} créd.`})}
 function lead(i){return i-(i%per())}
 function units(){const sc=S.story&&S.story.scenes||[];const k=per();const u=[];for(let i=0;i<sc.length;i+=k)u.push(i);return u}
@@ -621,11 +683,11 @@ async function gptOpen(fromStory){if(!fromStory)S.storyToConvert="";const tema=$
 async function pasteResp(){let t="";try{t=await navigator.clipboard.readText()}catch(e){}
   if(!t.trim()){toast("Não consegui ler o que você copiou. Segure o dedo na caixa, toque em Colar e depois em “Usar estas cenas”.","err");$("idea").focus();return}
   $("idea").value=t;usePasted()}
-function storyWarn(text){S.storyToConvert=text.slice(0,6000);const w=$("storyWarn");w.hidden=false;w.innerHTML=`Isso parece uma história corrida, não as cenas. <button class="btn" style="margin-top:8px" data-a="gpt-story">🤖 Transformar em cenas no ChatGPT</button>`;go(w)}
+function storyWarn(text){S.storyToConvert=text.slice(0,6000);const w=$("storyWarn");w.hidden=false;w.innerHTML=`Isso parece uma história corrida, não as cenas. <button class="btn" style="margin-top:8px" data-a="gpt-story">Transformar em cenas no ChatGPT</button>`;go(w)}
 function storyNames(t){const stop=/^(Quando|Ela|Ele|Eles|Elas|No|Na|Nos|Nas|Um|Uma|Mas|Depois|Então|Todos|Todo|Toda|Até|Com|Sem|Para|Por|Era|Foi|Seu|Sua|Isso|Aquele|Aquela|Dona|Senhor|Senhora|Deus|Narrador|Cena|Título|Elenco)$/;const cnt={};
   for(const m of t.matchAll(/(^|[.!?…]\s+|\s)([A-ZÀ-Ú][a-zà-ú]{2,})/g)){const w=m[2];if(stop.test(w))continue;const mid=!/[.!?…]\s+$|^$/.test(m[1])||m[1]===" ";cnt[w]=(cnt[w]||{n:0,mid:0});cnt[w].n++;if(m[1]===" "||(m[1]&&!/[.!?…]/.test(m[1])))cnt[w].mid++}
   return Object.entries(cnt).filter(([w,c])=>c.mid>0).sort((a,b)=>b[1].n-a[1].n).slice(0,4).map(x=>x[0])}
-function startManual(){let nm=named();if(!nm.length){S.cast[0]=S.cast[0]||blank("F");S.cast[1]=S.cast[1]||blank("M");S.cast[0].name="Personagem 1";S.cast[1].name="Personagem 2";nm=named();toast("Troque os nomes em 👥 Personagens.")}
+function startManual(){let nm=named();if(!nm.length){S.cast[0]=S.cast[0]||blank("F");S.cast[1]=S.cast[1]||blank("M");S.cast[0].name="Personagem 1";S.cast[1].name="Personagem 2";nm=named();toast("Troque os nomes em Personagens.")}
   stopAll();S.cast=nm;const sp=nm.map(c=>c.name);S.story={title:$("temaIn").value.trim().slice(0,60)||"Minha novela",fullText:"",cast:S.cast,convo:"novela_"+Date.now(),scenes:[{n:1,speaker:sp[0],emotion:"",dialogue:"",action:"",visual:""}]};
   renum();$("secStory").hidden=true;$("castScenes").appendChild($("castBlock"));renderCast();$("castWrap").open=true;$("scTitle").textContent=S.story.title;$("secScenes").hidden=false;setStep(3);S.cur=0;renderScenes();go($("secScenes"));setTimeout(()=>{const t=document.querySelector('[data-sd="0"]');t&&t.focus()},400)}
 function renum(){const sc=S.story.scenes;sc.forEach((c,i)=>c.n=i+1);S.n=sc.length;S.need=sc.length*S.sec;refreshHeader()}
@@ -649,7 +711,7 @@ function autoSplit(quiet){autoLook();setTimeout(matchExisting,500);const sc=S.st
   if(!n)return;renum();renderScenes();if(!quiet)setTimeout(()=>toast(`${n} fala${n>1?"s":""} longa${n>1?"s":""} demais para ${S.sec}s ${n>1?"foram divididas":"foi dividida"} em mais cenas. Agora são ${sc.length} cenas.`,"ok"),300)}
 function sceneOp(op,i){const sc=S.story.scenes;const c=sc[i];
   if(op==="add"){const last=sc[sc.length-1];const names=S.cast.map(a=>a.name);const nx=last?names[(names.indexOf(last.speaker)+1)%names.length]:names[0];sc.push({n:0,speaker:nx||"",emotion:"",dialogue:"",action:"",visual:""});i=sc.length-1}
-  else if(op==="del"){if(sc.length<=1){toast("A novela precisa de pelo menos uma cena.","err");return}const k="del"+i;if(S.confirmKey!==k||Date.now()-S.confirmAt>6000){S.confirmKey=k;S.confirmAt=Date.now();toast(`Toque de novo no 🗑 para apagar a cena ${i+1}.`);return}S.confirmKey="";sc.splice(i,1);i=Math.min(i,sc.length-1);jobsWarn()}
+  else if(op==="del"){if(sc.length<=1){toast("A novela precisa de pelo menos uma cena.","err");return}const k="del"+i;if(S.confirmKey!==k||Date.now()-S.confirmAt>6000){S.confirmKey=k;S.confirmAt=Date.now();toast(`Toque de novo no para apagar a cena ${i+1}.`);return}S.confirmKey="";sc.splice(i,1);i=Math.min(i,sc.length-1);jobsWarn()}
   else if(op==="up"||op==="down"){const j=op==="up"?i-1:i+1;if(j<0||j>=sc.length)return;[sc[i],sc[j]]=[sc[j],sc[i]];i=j;jobsWarn()}
   else if(op==="split"&&wc(c.dialogue)>maxW()){const parts=chunks(c.dialogue,maxW());c.dialogue=parts[0];sc.splice(i+1,0,...parts.slice(1).map(d=>({...c,n:0,dialogue:d,job:null,file:null,ok:null})));jobsWarn();toast(`Cena ${i+1} dividida em ${parts.length}.`,"ok")}
   else if(op==="split"){const ws=c.dialogue.trim().split(/\s+/);if(ws.length<4)return;const sent=c.dialogue.match(/[^.!?…]+[.!?…]*/g)||[c.dialogue];let a="",cut=0;
@@ -749,7 +811,7 @@ function thumb(c,i){const cv=document.createElement("canvas");cv.width=cv.height
   x.fillStyle="#292524";x.beginPath();x.arc(70,70,3,0,7);x.arc(90,70,3,0,7);x.fill();x.strokeStyle="#7C2D12";x.lineWidth=2;x.beginPath();x.moveTo(73,86);x.quadraticCurveTo(80,90,87,86);x.stroke();
   return cv.toDataURL()}
 function renderStory(){const s=S.story;const ap=$("autoPlan");if(S.mode==="pronta"&&S.need){const pl=plan();ap.hidden=false;ap.textContent=`Sua história pede cerca de ${S.need} segundos. Vou usar ${pl.scenes} cenas de ${S.sec}s = ${mmss(pl.total)} (${pl.credits} créditos, ${per()===3?pl.blocks.length+" vídeo"+(pl.blocks.length>1?"s":"")+" de 60s com 3 cenas cada":"100 por cena"}).`}else ap.hidden=true;$("storyTitle").textContent=s.title;$("titleIn").value=s.title;$("storyIn").value=s.fullText;renderCast()}
-function renderCast(){$("cast").innerHTML=S.cast.map((c,i)=>`<div class="actor"><button class="rm" data-a="rm-actor" data-i="${i}" aria-label="Remover personagem" title="Remover">✕</button><div class="pic"><img alt="" src="${c.photo||thumb(c,i)}" style="width:64px;height:64px;border-radius:12px;object-fit:cover">${c.photo?"<small>Foto</small>":""}</div><div style="flex:1"><div class="fields"><input data-cn="${i}" value="${esc(c.name)}" placeholder="Nome (ex.: Kore)" aria-label="Nome"><input data-cr="${i}" value="${esc(c.role)}" placeholder="Papel (ex.: Vilã)" aria-label="Papel"><select data-cg="${i}" aria-label="Gênero"><option value="F"${c.gender==="F"?" selected":""}>Mulher</option><option value="M"${c.gender==="M"?" selected":""}>Homem</option></select></div>${c.photo?`<p class="note" style="margin:4px 0">📷 Com foto: em toda cena em que aparece, o vídeo copia o rosto e a roupa da foto.</p>`:""}<textarea rows="2" data-ca="${i}" placeholder="Aparência fixa (opcional). Dica: 1 roupa de cor forte e diferente para cada personagem, ex.: usa vestido vermelho" aria-label="Aparência">${esc(c.appearance)}</textarea><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${window.ESTUDIO_SERVIDOR&&c.name.trim()&&c.name!=="Narrador"?`<button class="ghost mini" data-a="ficha" data-i="${i}">📸 ${c.ficha?"Outra foto":"Criar foto"} (2 créd.)</button>`:""}<label class="ghost mini photo">📷 ${c.photo?"Trocar foto":"Enviar foto"}<input type="file" accept="image/*" data-cp="${i}" hidden></label>${c.photo?`<button class="ghost mini del" data-a="rm-photo" data-i="${i}">Tirar foto</button>`:""}</div></div></div>`).join("")+(window.ESTUDIO_SERVIDOR&&S.cast.some(c=>c.name.trim()&&c.name!=="Narrador"&&!c.photo)?`<button class="btn dark" style="margin-top:10px" data-a="ficha-todos">📸 Criar foto de todos sem foto (${S.cast.filter(c=>c.name.trim()&&c.name!=="Narrador"&&!c.photo).length*2} créd.)</button><p class="note">A foto vira a referência do rosto em todas as cenas. Se não gostar, toque em “Outra foto”.</p>`:"");
+function renderCast(){$("cast").innerHTML=S.cast.map((c,i)=>`<div class="actor"><button class="rm" data-a="rm-actor" data-i="${i}" aria-label="Remover personagem" title="Remover">Remover</button><div class="pic"><img alt="" src="${c.photo||thumb(c,i)}" style="width:64px;height:64px;border-radius:12px;object-fit:cover">${c.photo?"<small>Foto</small>":""}</div><div style="flex:1"><div class="fields"><input data-cn="${i}" value="${esc(c.name)}" placeholder="Nome (ex.: Kore)" aria-label="Nome"><input data-cr="${i}" value="${esc(c.role)}" placeholder="Papel (ex.: Vilã)" aria-label="Papel"><select data-cg="${i}" aria-label="Gênero"><option value="F"${c.gender==="F"?" selected":""}>Mulher</option><option value="M"${c.gender==="M"?" selected":""}>Homem</option></select></div>${c.photo?`<p class="note" style="margin:4px 0">Com foto: em toda cena em que aparece, o vídeo copia o rosto e a roupa da foto.</p>`:""}<textarea rows="2" data-ca="${i}" placeholder="Aparência fixa (opcional). Dica: 1 roupa de cor forte e diferente para cada personagem, ex.: usa vestido vermelho" aria-label="Aparência">${esc(c.appearance)}</textarea><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${window.ESTUDIO_SERVIDOR&&c.name.trim()&&c.name!=="Narrador"?`<button class="ghost mini" data-a="ficha" data-i="${i}">${c.ficha?"Outra foto":"Criar foto"} (2 créd.)</button>`:""}<label class="ghost mini photo">${c.photo?"Trocar foto":"Enviar foto"}<input type="file" accept="image/*" data-cp="${i}" hidden></label>${c.photo?`<button class="ghost mini del" data-a="rm-photo" data-i="${i}">Tirar foto</button>`:""}</div></div></div>`).join("")+(window.ESTUDIO_SERVIDOR&&S.cast.some(c=>c.name.trim()&&c.name!=="Narrador"&&!c.photo)?`<button class="btn dark" style="margin-top:10px" data-a="ficha-todos">Criar foto de todos sem foto (${S.cast.filter(c=>c.name.trim()&&c.name!=="Narrador"&&!c.photo).length*2} créd.)</button><p class="note">A foto vira a referência do rosto em todas as cenas. Se não gostar, toque em “Outra foto”.</p>`:"");
   $("addActor").hidden=S.cast.length>=6;const nn=S.cast.filter(c=>c.name.trim()).length;$("castWarn").hidden=nn<=4;if(S.story&&S.story.scenes.length)renderScenes()}
 
 // Ficha com foto: a VIDEOAPI cria um retrato do personagem pela descrição, e ele vira a referência do rosto
@@ -761,7 +823,7 @@ async function fichaAcao(i){const k="fi"+i;if(S.confirmKey!==k||Date.now()-S.con
   prog(true,`Criando a foto de ${S.cast[i].name}…`,"Leva uns 30 segundos");try{await fichaUm(i)}finally{prog(false)}}
 async function fichaTodos(){const L=S.cast.map((c,i)=>i).filter(i=>{const c=S.cast[i];return c.name.trim()&&c.name!=="Narrador"&&!c.photo});if(!L.length)return;
   const k="fiall";if(S.confirmKey!==k||Date.now()-S.confirmAt>8000){S.confirmKey=k;S.confirmAt=Date.now();toast(`Toque de novo para criar ${L.length} foto${L.length>1?"s":""} (${L.length*2} créditos).`);return}S.confirmKey="";
-  let ok=0;for(const [n,i] of L.entries()){prog(true,`Criando foto ${n+1} de ${L.length}: ${S.cast[i].name}…`,"Leva uns 30 segundos cada");if(await fichaUm(i,true))ok++}prog(false);toast(`${ok} foto${ok!==1?"s":""} pronta${ok!==1?"s":""}. Confira em 👥 Personagens.`,"ok")}
+  let ok=0;for(const [n,i] of L.entries()){prog(true,`Criando foto ${n+1} de ${L.length}: ${S.cast[i].name}…`,"Leva uns 30 segundos cada");if(await fichaUm(i,true))ok++}prog(false);toast(`${ok} foto${ok!==1?"s":""} pronta${ok!==1?"s":""}. Confira em Personagens.`,"ok")}
 async function setPhoto(i,file,keepFicha){const c=S.cast[i];if(!c||!file)return;if(!/^image\//.test(file.type)){toast("Escolha um arquivo de imagem.","err");return}
   if(c.photo)URL.revokeObjectURL(c.photo);c.photo=URL.createObjectURL(file);c.file=file;c.b64=null;if(!keepFicha)c.ficha=null;const im=new Image();im.src=c.photo;c.img=im;renderCast();
   if(!S.sample){if(!keepFicha)toast(`Foto de ${c.name||"personagem"} adicionada. O vídeo vai usar o rosto e a roupa da foto.`,"ok");return}
@@ -790,13 +852,13 @@ function actor(name){const n=String(name).trim().toLowerCase();return S.cast.fin
 function renderScenes(){clearTimeout(S.saveT);S.saveT=setTimeout(saveCur,400);const a=document.activeElement,d=a&&a.dataset||{},k=Object.keys(d).find(x=>/^s[ndtsx]$|^t[se]$/.test(x)),pos=k&&a.selectionStart;renderScenes0();
   if(k){const n=document.querySelector(`[data-${k}="${d[k]}"]`);if(n&&n!==a){n.focus({preventScroll:true});try{n.setSelectionRange(pos,pos)}catch(e){}}}}
 function renderScenes0(){const sc=S.story.scenes;const miss=sc.some(c=>c.speaker==="Narrador")?[]:S.cast.filter(a=>!sc.some(c=>c.speaker===a.name)).map(a=>a.name);$("syncTxt").textContent=`${sc.length} cenas · ${sc.length*S.sec}s`+(miss.length?` · sem fala: ${miss.join(", ")}`:" · todos falam");$("syncTxt").classList.toggle("off",!!miss.length);
-  $("scenes").innerHTML=sc.map((c,i)=>`<div class="scene${i===S.cur?" on":""}" data-sc="${i}"><div class="row"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">Cena ${c.n} · ${i*S.sec}–${i*S.sec+S.sec}s</span><select class="spk" data-ss="${i}" aria-label="Quem fala">${S.cast.map(a=>a.name).map(n=>`<option${n===c.speaker?" selected":""}>${esc(n)}</option>`).join("")}</select>${c.emotion?`<span class="tag">${esc(c.emotion)}</span>`:""}</div></div><textarea rows="2" data-sd="${i}" aria-label="Fala da cena ${c.n}" placeholder="Fala de quem está falando nesta cena">${esc(c.dialogue)}</textarea>${wcTag(c,i)}<input class="actin" data-sx="${i}" value="${esc(c.action)}" placeholder="O que acontece na cena (opcional), ex.: ela mostra o celular" aria-label="Ação da cena ${c.n}"><div class="sops"><button class="ghost mini" data-a="sc-up" data-i="${i}" aria-label="Subir cena"${i?"":" disabled"}>↑</button><button class="ghost mini" data-a="sc-down" data-i="${i}" aria-label="Descer cena"${i<sc.length-1?"":" disabled"}>↓</button><button class="ghost mini del" data-a="sc-del" data-i="${i}">🗑 Apagar</button></div>${(i===sc.length-1||(i+1)%per()===0)?vlink(sc[lead(i)],lead(i)):""}</div>`).join("")+ecoTip(sc.length)+`<button class="ghost addsc" data-a="sc-add">+ Adicionar cena</button>`;joinInfo()}
-function ecoTip(n){const k=per();const p=plan(n);let h=`<div class="eco">💰 ${n} cena${n>1?"s":""} = <b>${p.credits} créditos</b>`;
+  $("scenes").innerHTML=sc.map((c,i)=>`<div class="scene${i===S.cur?" on":""}" data-sc="${i}"><div class="row"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">Cena ${c.n} · ${i*S.sec}–${i*S.sec+S.sec}s</span><select class="spk" data-ss="${i}" aria-label="Quem fala">${S.cast.map(a=>a.name).map(n=>`<option${n===c.speaker?" selected":""}>${esc(n)}</option>`).join("")}</select>${c.emotion?`<span class="tag">${esc(c.emotion)}</span>`:""}</div></div><textarea rows="2" data-sd="${i}" aria-label="Fala da cena ${c.n}" placeholder="Fala de quem está falando nesta cena">${esc(c.dialogue)}</textarea>${wcTag(c,i)}<input class="actin" data-sx="${i}" value="${esc(c.action)}" placeholder="O que acontece na cena (opcional), ex.: ela mostra o celular" aria-label="Ação da cena ${c.n}"><div class="sops"><button class="ghost mini" data-a="sc-up" data-i="${i}" aria-label="Subir cena"${i?"":" disabled"}>Subir</button><button class="ghost mini" data-a="sc-down" data-i="${i}" aria-label="Descer cena"${i<sc.length-1?"":" disabled"}>Descer</button><button class="ghost mini del" data-a="sc-del" data-i="${i}">Apagar</button></div>${(i===sc.length-1||(i+1)%per()===0)?vlink(sc[lead(i)],lead(i)):""}</div>`).join("")+ecoTip(sc.length)+`<button class="ghost addsc" data-a="sc-add">+ Adicionar cena</button>`;joinInfo()}
+function ecoTip(n){const k=per();const p=plan(n);let h=`<div class="eco">${n} cena${n>1?"s":""} = <b>${p.credits} créditos</b>`;
   if(k>1){const alt=costOf(n,S.sec,1);if(alt<p.credits)h+=`<br>Gerando <b>cena por cena</b> sai ${alt} créditos (economiza ${p.credits-alt}) e você refaz só a cena que errar. Troque em “Modo”, no passo 1.`}
-  else h+=` (${price(S.sec)} por cena) · cena por cena é o jeito mais barato ✓`+(S.sec===20?`<br>Dica: em cenas de 10s a IA faz 1 take só, sem emenda no meio da fala, pelo mesmo preço por segundo.`:"");return h+`</div>`}
-function wcTag(c,i){const n=wc(c.dialogue),m=maxW();if(!n)return`<div class="wc">Escreva a fala desta cena</div>`;return n>m?`<div class="wc bad">⚠️ ${n} palavras: longa demais para ${S.sec}s (máx. ${m}), a VIDEOAPI pode cortar. <button class="ghost mini" data-a="sc-split" data-i="${i}">✂️ Dividir em 2 cenas</button></div>`:`<div class="wc">${n} palavras ✓</div>`}
-function vstat(c){const j=c.job||{};return c.ok===true?'<span class="vst ok">✓ Aprovado</span>':c.ok===false?'<span class="vst bad">✗ Refazer</span>':j.status==="run"?'<span class="vst run">⏳ Gerando…</span>':j.status==="done"||c.file?'<span class="vst">👀 Pronto para revisar</span>':j.status==="fail"?'<span class="vst bad">Falhou (créditos devolvidos)</span>':'<span class="vst">Não gerado</span>'}
-function vlink(c,i){return`<button class="vlink" data-a="go-res" data-i="${i}">🎬 Vídeo ${per()===3?"do "+esc(uName(i)):"desta cena"}: ${vstat(c)} <b>Ver ↑</b></button>`}
+  else h+=` (${price(S.sec)} por cena) · cena por cena é o jeito mais barato `+(S.sec===20?`<br>Dica: em cenas de 10s a IA faz 1 take só, sem emenda no meio da fala, pelo mesmo preço por segundo.`:"");return h+`</div>`}
+function wcTag(c,i){const n=wc(c.dialogue),m=maxW();if(!n)return`<div class="wc">Escreva a fala desta cena</div>`;return n>m?`<div class="wc bad">${n} palavras: longa demais para ${S.sec}s (máx. ${m}), a VIDEOAPI pode cortar. <button class="ghost mini" data-a="sc-split" data-i="${i}">Dividir em 2 cenas</button></div>`:`<div class="wc">${n} palavras </div>`}
+function vstat(c){const j=c.job||{};return c.ok===true?'<span class="vst ok">Aprovado</span>':c.ok===false?'<span class="vst bad">Refazer</span>':j.status==="run"?'<span class="vst run">Gerando…</span>':j.status==="done"||c.file?'<span class="vst">Pronto para revisar</span>':j.status==="fail"?'<span class="vst bad">Falhou (créditos devolvidos)</span>':'<span class="vst">Não gerado</span>'}
+function vlink(c,i){return`<button class="vlink" data-a="go-res" data-i="${i}">Vídeo ${per()===3?"do "+esc(uName(i)):"desta cena"}: ${vstat(c)} <b>Ver</b></button>`}
 function markScene(i){document.querySelectorAll(".scene").forEach(el=>el.classList.toggle("on",+el.dataset.sc===i))}
 
 /* ---------- Voz ---------- */
@@ -807,13 +869,13 @@ function speakBrowser(c){return new Promise(res=>{if(!("speechSynthesis"in windo
 async function speak(c){const a=actor(c.speaker);const voice=a?a.voice:"rounded";
   if(S.tts){try{await S.tts.speak(c.dialogue,{voice,language:"pt-BR"});return}catch(e){if(e&&e.code==="viewer_stopped"||e&&e.code==="stopped")throw e;if(e&&e.code==="not_granted")S.tts=null}}
   await speakBrowser(c)}
-function stopAll(){S.playing=false;S.playToken++;try{S.tts&&S.tts.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}const v=$("vid");try{v.pause()}catch(e){}$("playBtn").textContent="▶ Play"}
+function stopAll(){S.playing=false;S.playToken++;try{S.tts&&S.tts.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}const v=$("vid");try{v.pause()}catch(e){}$("playBtn").textContent="Play"}
 async function playFrom(i,only){if(!S.story||!S.story.scenes.length){toast("Gere as falas primeiro.","err");return}
-  stopAll();const tok=S.playToken;S.playing=true;$("playBtn").textContent="⏸ Pausar";
+  stopAll();const tok=S.playToken;S.playing=true;$("playBtn").textContent="Pausar";
   for(let k=i;k<S.story.scenes.length;k++){if(tok!==S.playToken)return;showScene(k);S.t0=performance.now();
     const t=Date.now();try{await speak(S.story.scenes[k])}catch(e){return}
     const rest=Math.max(0,2500-(Date.now()-t));await new Promise(r=>setTimeout(r,Math.min(rest,600)));if(only)break}
-  if(tok===S.playToken){S.playing=false;$("playBtn").textContent="▶ Play"}}
+  if(tok===S.playToken){S.playing=false;$("playBtn").textContent="Play"}}
 
 /* ---------- Monitor ---------- */
 function setFmt(f){S.fmt=f;$("stage").className="stage"+(f==="16:9"?" w":f==="1:1"?" s":"");$("ovFmt").textContent=f;
@@ -882,11 +944,11 @@ function rvid(c,i){const j=c.job||{};if(j.status!=="done")return"";if(j.local)re
 function vbox(c,i){if(S.motor!=="videoapi"&&!c.job&&!c.file)return"";const j=c.job||{};let h=`<div class="vbox"><div class="vrow">${vstat(c)}</div>`;
   if(j.status==="run"&&!c.file)h+=`<div class="rempty"><div class="spin"></div>Gerando o vídeo… aparece aqui quando ficar pronto</div>`;
   if(c.file)h+=`<video controls playsinline preload="metadata" src="${esc(c.srvId&&j.local?j.local:c.file)}${(+c.s>0||(c.e&&c.dur&&+c.e<c.dur))?`#t=${+c.s||0}${c.e?","+c.e:""}`:""}"></video><div class="trim">Usar de <input type="number" min="0" step="0.5" value="${c.s||0}" data-ts="${i}"> até <input type="number" min="0" step="0.5" value="${c.e||""}" data-te="${i}"> segundos</div>`;else h+=rvid(c,i);
-  if(j.status==="done"||c.file){h+=`<div class="vrow"><button class="okbtn${c.ok===true?" on":""}" data-a="mark-ok" data-i="${i}">✓ Está OK</button><button class="badbtn${c.ok===false?" on":""}" data-a="mark-bad" data-i="${i}">✗ Tem erro</button></div>`;
+  if(j.status==="done"||c.file){h+=`<div class="vrow"><button class="okbtn${c.ok===true?" on":""}" data-a="mark-ok" data-i="${i}">Está OK</button><button class="badbtn${c.ok===false?" on":""}" data-a="mark-bad" data-i="${i}">Tem erro</button></div>`;
     if(c.ok===false)h+=`<textarea rows="2" data-sn="${i}" placeholder="O que está errado? Ex.: a Lúcia apareceu de casaco; a fala saiu cortada">${esc(c.note||"")}</textarea><button class="btn" style="margin-top:0" data-a="redo" data-i="${i}">Refazer ${per()===3?"este bloco":"esta cena"} com a correção (${uPrice(i)} créd.)</button>`}
-  let t="";if(j.status==="done"&&(j.local||/^https:/.test(j.url||"")))t+=`<a class="ghost mini" href="${esc(j.local||j.url)}" download="${esc(uName(i,1))}.mp4" target="_blank" rel="noopener">⬇ Baixar MP4</a>`;
+  let t="";if(j.status==="done"&&(j.local||/^https:/.test(j.url||"")))t+=`<a class="ghost mini" href="${esc(j.local||j.url)}" download="${esc(uName(i,1))}.mp4" target="_blank" rel="noopener">Baixar MP4</a>`;
 
-  if(j.status!=="run"&&c.ok!==false)t+=`<button class="ghost mini" data-a="gen-one" data-i="${i}">🎬 ${j.status==="done"||c.file?"Gerar de novo":per()===3?"Gerar este bloco":"Gerar esta cena"} (${uPrice(i)} créd.)</button>`;
+  if(j.status!=="run"&&c.ok!==false)t+=`<button class="ghost mini" data-a="gen-one" data-i="${i}">${j.status==="done"||c.file?"Gerar de novo":per()===3?"Gerar este bloco":"Gerar esta cena"} (${uPrice(i)} créd.)</button>`;
   return h+(t?`<div class="vrow">${t}</div>`:"")+`</div>`}
 async function genScene(i,fix){i=lead(i);const sc=S.story.scenes[i];const p=plan(S.story.scenes.length);const m=uLen(i);const b={dur:m*S.sec,n:m,start:i};const bi=i/per();const lbl=`Gerando ${uName(i)}, ${bi+1} de ${p.blocks.length}…`;
   sc.job={status:"run"};sc.ok=null;renderScenes();if(S.genAll)progSum();else prog(true,lbl,m>1?"Cada vídeo de 60s leva uns 3 a 7 minutos":"Cada cena leva uns 2 a 4 minutos");
@@ -921,7 +983,7 @@ async function pollFila(){if(!S.story){clearInterval(S.pollT);S.pollT=null;$("st
     else if(it.status==="fail"){c.job={status:"fail",qid:j.qid,id:it.jobId};ch=true;toast(`${uName(i,1)}: ${it.erro||"falhou"}`,"err")}
     else if(it.jobId&&!j.id){j.id=it.jobId;ch=true}});
   if(ch){saveCur();renderScenes()}const U=units();const d=U.filter(i=>sc[i].job&&sc[i].job.status==="done").length,r=U.filter(i=>sc[i].job&&sc[i].job.status==="run").length;
-  const esperando=L.filter(x=>x.status==="fila").length;$("stopBtn").hidden=!esperando;if(esperando)$("stopBtn").textContent=`⏹ Cancelar ${esperando} cena${esperando>1?"s":""} que ainda não começ${esperando>1?"aram":"ou"}`;
+  const esperando=L.filter(x=>x.status==="fila").length;$("stopBtn").hidden=!esperando;if(esperando)$("stopBtn").textContent=`Cancelar ${esperando} cena${esperando>1?"s":""} que ainda não começ${esperando>1?"aram":"ou"}`;
   const pz=Math.max(0,...L.map(x=>x.pausa||0));
   if(r&&pz>Date.now()){const hh=new Date(pz).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});prog(true,`${d} de ${U.length} prontas · limite diário da VIDEOAPI atingido`,`O servidor tenta de novo sozinho às ${hh}. Nada é cobrado enquanto isso.`);if(!S.pzWarn){S.pzWarn=1;toast(`A VIDEOAPI atingiu o limite de vídeos das últimas 24 horas. As cenas ficam na fila e o servidor tenta de novo sozinho às ${hh}, sem cobrar nada.`)}}
   else if(r)prog(true,`${d} de ${U.length} prontas · ${r} na fila`,"Pode fechar o app: o servidor continua gerando");else prog(false)}
@@ -952,10 +1014,10 @@ function preflight(){const sc=S.story.scenes,fix=[];
   S.story.cast=S.cast;if(fix.length){renderCast();renderScenes()}return fix}
 async function generate(){if(!S.story||!S.story.scenes.length)return;{const fx=preflight();if(fx.length)toast("Conferi antes de gerar: "+fx.join("; ")+".","ok")}if(S.story.scenes.some(c=>!c.dialogue.trim()&&!String(c.action||"").trim())){toast("Há uma cena sem fala e sem ação. Preencha ou apague antes de gerar.","err");return}
   if(S.busy)return;const p=plan();const btn=$("genBtn");const todoN=S.motor==="videoapi"?units().filter(i=>{const c=S.story.scenes[i];return!(c.job&&(c.job.status==="done"||c.job.status==="run"))}).length:0;p.credits=units().filter(i=>{const c=S.story.scenes[i];return!(c.job&&(c.job.status==="done"||c.job.status==="run"))}).reduce((a,i)=>a+uPrice(i),0);const un=per()===3?["vídeo de 60s","vídeos de 60s"]:["cena","cenas"];
-  if(S.motor==="videoapi"&&Date.now()-S.confirmAt>8000){S.confirmAt=Date.now();btn.classList.add("confirm");btn.textContent=`Confirmar: gerar ${todoN} ${un[todoN>1?1:0]} = ${p.credits} créditos`;toast("Elenco que vai para a VIDEOAPI: "+S.cast.filter(c=>c.name.trim()&&c.name!=="Narrador").map(c=>c.name+(c.appearance?" ("+String(c.appearance).slice(0,40)+")":"")).join(" · ")+". Se estiver errado, ajuste em 👥 Personagens antes de confirmar.");setTimeout(()=>{btn.classList.remove("confirm");btn.textContent="Gerar todas as cenas"},8000);return}
+  if(S.motor==="videoapi"&&Date.now()-S.confirmAt>8000){S.confirmAt=Date.now();btn.classList.add("confirm");btn.textContent=`Confirmar: gerar ${todoN} ${un[todoN>1?1:0]} = ${p.credits} créditos`;toast("Elenco que vai para a VIDEOAPI: "+S.cast.filter(c=>c.name.trim()&&c.name!=="Narrador").map(c=>c.name+(c.appearance?" ("+String(c.appearance).slice(0,40)+")":"")).join(" · ")+". Se estiver errado, ajuste em Personagens antes de confirmar.");setTimeout(()=>{btn.classList.remove("confirm");btn.textContent="Gerar todas as cenas"},8000);return}
   S.confirmAt=0;btn.classList.remove("confirm");btn.textContent="Gerar todas as cenas";S.busy=true;btn.disabled=true;stopAll();prog(true,"Preparando…","Conferindo o saldo");
   try{if(S.motor==="videoapi"){const b=await balance();if(!b)return;if(b.balance<p.credits&&!b.free_videos){toast(`Saldo insuficiente: ${b.balance} créditos, precisa de ${p.credits}.`,"err");return}
-      await genVideoApi();if(!window.ESTUDIO_SERVIDOR)toast(per()===3?"Blocos gerados! Revise cada um: ✓ se está bom, ✗ se tem erro.":"Cenas geradas! Revise cada uma: ✓ se está boa, ✗ se tem erro.","ok")}
+      await genVideoApi();if(!window.ESTUDIO_SERVIDOR)toast(per()===3?"Blocos gerados! Revise cada um: se está bom, se tem erro.":"Cenas geradas! Revise cada uma: se está boa, se tem erro.","ok")}
     else{$("vid").hidden=true;saveHist("Modo Grátis",p,[]);toast("Prévia montada! Dê Play para ver com as vozes.","ok");playFrom(0)}}
   catch(e){toast(e&&e.code==="timeout"?e.message:mcpMsg(e),"err")}finally{prog(false);S.busy=false;btn.disabled=false}}
 
@@ -967,11 +1029,11 @@ async function oneScene(i,isRedo){if(S.motor!=="videoapi"){toast("Escolha VIDEOA
 function renderResults(){const box=$("resList");if(!box)return;const sc=S.story&&S.story.scenes||[];
   if(!sc.length){box.innerHTML='<p class="note">As cenas aparecem aqui assim que você gerar as falas. Cada vídeo gerado aparece na sua cena.</p>';$("resSum").textContent="";$("joinBtn2").hidden=true;return}
   const U=units();const okN=U.filter(i=>sc[i].ok===true).length,vid=U.filter(i=>sc[i].file).length;$("resSum").textContent=`${okN} de ${U.length} aprovad${per()===3?"os":"as"}`;$("joinBtn2").hidden=!vid;
-  box.innerHTML=U.map(i=>{const c=sc[i];return`<div class="ritem" id="res${i}"><div class="rh"><span>${per()===3?esc(uName(i,1)):`Cena ${i+1} · ${esc(c.speaker)}`}</span><button class="ghost mini" data-goscene="${i}">📝 Ver falas</button></div>${vbox(c,i)||'<div class="rempty">Sem vídeo ainda</div>'}</div>`}).join("");placeRes()}
+  box.innerHTML=U.map(i=>{const c=sc[i];return`<div class="ritem" id="res${i}"><div class="rh"><span>${per()===3?esc(uName(i,1)):`Cena ${i+1} · ${esc(c.speaker)}`}</span><button class="ghost mini" data-goscene="${i}">Ver falas</button></div>${vbox(c,i)||'<div class="rempty">Sem vídeo ainda</div>'}</div>`}).join("");placeRes()}
 function placeRes(){const r=$("results");if(!r)return;{const sc=S.story&&S.story.scenes||[];$("secEdit").hidden=!sc.some(c=>c.file||(c.job&&c.job.status==="done"));r.hidden=!sc.some(c=>c.job||c.file)}const mob=matchMedia("(max-width:900px)").matches;const sc=S.story&&S.story.scenes||[];const has=sc.some(c=>c.job||c.file);
   if(mob&&has){const h=$("secScenes").querySelector(".head");if(r.parentElement!==$("secScenes"))h.after(r)}else if(r.parentElement!==$("side0")&&$("side0"))$("side0").prepend(r)}
 function joinInfo(){renderResults();const el=$("joinInfo");if(!el||!S.story)return;const sc=(S.story.scenes||[]);const U=units().map(i=>sc[i]);const use=U.filter(c=>c.file&&c.ok!==false);const miss=U.filter(c=>!c.file).length;const nm=per()===3?"blocos":"cenas";
-  el.textContent=sc.length?`${use.length} de ${U.length} ${nm} prontos para juntar`+(miss?` · ${miss} sem vídeo carregado`:"")+(sc.some(c=>c.ok===false)?" · as marcadas com ✗ ficam de fora":""):"Gere as cenas primeiro.";}
+  el.textContent=sc.length?`${use.length} de ${U.length} ${nm} prontos para juntar`+(miss?` · ${miss} sem vídeo carregado`:"")+(sc.some(c=>c.ok===false)?" · as marcadas com ficam de fora":""):"Gere as cenas primeiro.";}
 function previewPrompt(){if(!S.story||!S.story.scenes.length){toast("Gere as falas primeiro.","err");return}
   const p=plan();$("promptSum").textContent=`${p.blocks.length} bloco${p.blocks.length>1?"s":""} · formato ${S.fmt} · ${p.credits} créditos quando você clicar em Gerar vídeo (no Modo VIDEOAPI). Ver este texto não gasta nada.`;
   const box=$("promptList");box.innerHTML="";p.blocks.forEach((b,i)=>{const h=document.createElement("b");h.textContent=`Bloco ${i+1} · ${b.dur}s · cenas ${b.start+1} a ${b.start+b.n}`;const pre=document.createElement("pre");pre.className="prompt";pre.textContent=blockPrompt(b,i);box.append(h,pre)});
@@ -1041,10 +1103,10 @@ async function renderSaved(){const box=$("savedList");const vs=await listVideos(
   if(vs===null){box.innerHTML='<p class="note">Este navegador não permite guardar vídeos aqui.</p>';return}
   if(!vs.length){box.innerHTML='<p class="note">Nenhum vídeo final ainda. Quando você juntar as cenas, ele aparece aqui.</p>';return}
   box.innerHTML=vs.sort((a,b)=>b.id.localeCompare(a.id)).map(v=>`<div class="hrow"><b>${esc(v.title)} · ${esc(v.fmt)}</b>${esc(v.when)} · ${(v.blob.size/1048576).toFixed(1)} MB
-    <div class="vrow" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="ghost" data-a="sv-dl" data-id="${v.id}">⬇ Baixar</button>${["9:16","16:9","1:1"].filter(f=>f!==v.fmt).map(f=>`<button class="ghost" data-a="sv-rs" data-id="${v.id}" data-f="${f}">↔ Fazer em ${f}</button>`).join("")}<button class="ghost" data-a="sv-rm" data-id="${v.id}">🗑</button></div></div>`).join("")}
+    <div class="vrow" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="ghost" data-a="sv-dl" data-id="${v.id}">Baixar</button>${["9:16","16:9","1:1"].filter(f=>f!==v.fmt).map(f=>`<button class="ghost" data-a="sv-rs" data-id="${v.id}" data-f="${f}">↔ Fazer em ${f}</button>`).join("")}<button class="ghost" data-a="sv-rm" data-id="${v.id}"></button></div></div>`).join("")}
 async function savedAct(a,id,f){const vs=await listVideos()||[];const v=vs.find(x=>x.id===id);if(!v)return;
   if(a==="dl"){if(!S.dl){toast("Download não disponível aqui.","err");return}try{await S.dl.save({filename:v.name,data:v.blob})}catch(e){}return}
-  if(a==="rm"){if(S.rmKey!==id){S.rmKey=id;toast("Clique de novo no 🗑 para apagar este vídeo.");return}S.rmKey="";await idbDo("readwrite",st=>st.delete(id));renderSaved();return}
+  if(a==="rm"){if(S.rmKey!==id){S.rmKey=id;toast("Clique de novo no para apagar este vídeo.");return}S.rmKey="";await idbDo("readwrite",st=>st.delete(id));renderSaved();return}
   if(a==="rs"){$("mHist").classList.remove("on");const prevOut=S.out;S.out=f;const t=S.story;S.story={title:v.title,scenes:[]};
     try{await exportJoin([{url:URL.createObjectURL(v.blob),s:0,e:0}])}finally{S.story=t;S.out=prevOut}}}
 function hItems(h){return h.items&&h.items.length?h.items:(h.ids||[]).map((id,k)=>({id,label:"Vídeo "+(k+1)}))}
@@ -1062,24 +1124,24 @@ async function histJoin(hi){const h=S.hist[hi];if(!h)return;const its=hItems(h);
   try{const fmt=h.fmt||S.fmt;const{blob,puladas:pul}=await joinServer({formato:fmt,titulo:h.title,capricho:true,clips:ord.map(x=>({id:x.id}))},sec=>{const w=box.querySelector(".wait span");if(w)w.textContent=`Juntando ${ord.length} cenas… ${sec}s (pode levar 1 a 3 minutos)`});const name=`${(h.title||"novela").replace(/[^\w\u00C0-\u00FA]+/g,"_")}_${fmt.replace(":","x")}.mp4`;
     if(S.final&&S.final.url)URL.revokeObjectURL(S.final.url);S.final={blob,name,url:URL.createObjectURL(blob)};await keepVideo({title:h.title||"Vídeo",fmt,name,blob}).catch(()=>{});
     if(pul)setTimeout(()=>toast(`${pul} cena${pul>1?"s":""} marcada${pul>1?"s":""} não ${pul>1?"estavam":"estava"} mais disponível e ficou de fora. Confira a prévia.`),600);
-    box.innerHTML=`<span class="lbl">Prévia do vídeo final</span><video controls playsinline preload="metadata" src="${S.final.url}" style="width:100%;max-height:60vh;border-radius:12px;background:#000"></video><div class="vrow" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" style="flex:1;margin:0" data-a="final-dl">⬇ Baixar</button><button class="btn dark" style="flex:1;margin:0" data-a="final-edit">✂️ EDIT IA PRO</button></div>`;toast("Vídeo final pronto! Assista antes de baixar.","ok")}
+    box.innerHTML=`<span class="lbl">Prévia do vídeo final</span><video controls playsinline preload="metadata" src="${S.final.url}" style="width:100%;max-height:60vh;border-radius:12px;background:#000"></video><div class="vrow" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" style="flex:1;margin:0" data-a="final-dl">Baixar</button><button class="btn dark" style="flex:1;margin:0" data-a="final-edit">EDIT IA PRO</button></div>`;toast("Vídeo final pronto! Assista antes de baixar.","ok")}
   catch(e){box.innerHTML="";toast("Não consegui juntar: "+(e.message||"erro"),"err")}finally{S.busy=false}}
 function hCard(h,i,it,k){const st=S.hrun&&S.hrun[it.id];const src="videos/"+encodeURIComponent(it.id)+".mp4";
-  return`<div class="hvid" id="hv_${esc(it.id)}"><div class="rh"><b>${esc(it.label)}</b>${st?`<span class="vst run">⏳ ${esc(st)}</span>`:""}</div>
+  return`<div class="hvid" id="hv_${esc(it.id)}"><div class="rh"><b>${esc(it.label)}</b>${st?`<span class="vst run">${esc(st)}</span>`:""}</div>
   ${st?`<div class="rempty"><div class="spin"></div>Gerando… aparece aqui quando ficar pronto</div>`:`<video controls playsinline preload="metadata" src="${src}" data-hv="${esc(it.id)}"></video><div class="hmiss" hidden>Este vídeo ainda não está pronto ou expirou. <a href="#" data-a="chk" data-h="${i}" data-k="${k}">Ver status</a></div>`}
   ${st?"":`<label class="hsel"><input type="checkbox" data-hs="${i}" data-k="${k}"${hSel(h).includes(it.id)?" checked":""}> Usar no vídeo final</label>`}
-  <div class="vrow">${st?"":`<a class="ghost mini" href="${src}" download="${esc((h.title||"video")+" - "+it.label)}.mp4">⬇ Baixar</a>`}${it.prompt&&!st?`<button class="ghost mini" data-a="h-regen" data-h="${i}" data-k="${k}">🎬 Gerar de novo (${price(it.dur||60)} créd.)</button>`:""}${st?"":`<button class="ghost mini del" data-a="h-del" data-h="${i}" data-k="${k}">🗑 Excluir</button>`}</div></div>`}
+  <div class="vrow">${st?"":`<a class="ghost mini" href="${src}" download="${esc((h.title||"video")+" - "+it.label)}.mp4">Baixar</a>`}${it.prompt&&!st?`<button class="ghost mini" data-a="h-regen" data-h="${i}" data-k="${k}">Gerar de novo (${price(it.dur||60)} créd.)</button>`:""}${st?"":`<button class="ghost mini del" data-a="h-del" data-h="${i}" data-k="${k}">Excluir</button>`}</div></div>`}
 function novaPasta(){const n=(prompt("Nome da nova pasta (ex.: YouTube, TikTok, Canal infantil):")||"").trim().slice(0,40);if(!n)return"";const L=store.get("sn_pastas",[]);if(!L.includes(n)){L.push(n);store.set("sn_pastas",L)}toast(`Pasta “${n}” criada.`,"ok");return n}
 // Nova novela: limpa a tela para começar do zero. O que já foi gerado continua no Histórico e a fila do servidor continua.
-function newNovela(){const tem=S.story&&S.story.scenes&&S.story.scenes.length;if(tem&&(S.confirmKey!=="nova"||Date.now()-S.confirmAt>6000)){S.confirmKey="nova";S.confirmAt=Date.now();toast("Toque de novo em ➕ Nova novela para limpar a tela. O que já foi gerado continua no Histórico.");return}S.confirmKey="";
+function newNovela(){const tem=S.story&&S.story.scenes&&S.story.scenes.length;if(tem&&(S.confirmKey!=="nova"||Date.now()-S.confirmAt>6000)){S.confirmKey="nova";S.confirmAt=Date.now();toast("Toque de novo em Nova novela para limpar a tela. O que já foi gerado continua no Histórico.");return}S.confirmKey="";
   stopAll();if(S.pollT){clearInterval(S.pollT);S.pollT=null}prog(false);S.story=null;S.cast=[blank("F"),blank("M")];try{localStorage.removeItem("sn_cur")}catch(e){}
   $("idea").value="";$("storyWarn").hidden=true;$("secScenes").hidden=true;$("secStory").hidden=true;$("secEdit").hidden=true;const r=$("results");if(r)r.hidden=true;$("finalPrev").hidden=true;$("castHome").appendChild($("castBlock"));renderCast();setStep(1);$("mHist").classList.remove("on");scrollTo({top:0,behavior:"smooth"});toast("Pronto! Cole o roteiro da nova novela.","ok")}
 function pastas(){return[...new Set([...store.get("sn_pastas",[]),...S.hist.map(h=>h.pasta).filter(Boolean)])].sort((a,b)=>a.localeCompare(b))}
 function renderPastas(){const ps=pastas(),cur=S.pasta||"";const cnt=p=>S.hist.filter(h=>p===""?true:p==="-"?!h.pasta:h.pasta===p).length;
-  $("pastaBar").innerHTML=[["","Todas"],...ps.map(p=>[p,"📁 "+p]),["-","Sem pasta"]].map(([v,l])=>`<button class="pill${cur===v?" on":""}" data-a="pasta-ver" data-p="${esc(v)}">${esc(l)} (${cnt(v)})</button>`).join("")+`<button class="pill" data-a="pasta-nova">＋ Nova pasta</button>`}
-function pastaSel(h,i){const ps=pastas();return`<label class="hpasta">📁 <select data-hp="${i}"><option value="">Sem pasta</option>${ps.map(p=>`<option${h.pasta===p?" selected":""}>${esc(p)}</option>`).join("")}<option value="__nova">＋ Nova pasta…</option></select></label>`}
+  $("pastaBar").innerHTML=[["","Todas"],...ps.map(p=>[p,""+p]),["-","Sem pasta"]].map(([v,l])=>`<button class="pill${cur===v?" on":""}" data-a="pasta-ver" data-p="${esc(v)}">${esc(l)} (${cnt(v)})</button>`).join("")+`<button class="pill" data-a="pasta-nova">Nova pasta</button>`}
+function pastaSel(h,i){const ps=pastas();return`<label class="hpasta"><select data-hp="${i}"><option value="">Sem pasta</option>${ps.map(p=>`<option${h.pasta===p?" selected":""}>${esc(p)}</option>`).join("")}<option value="__nova">Nova pasta…</option></select></label>`}
 function renderHist(){renderSaved();renderPastas();const tot=S.hist.reduce((a,h)=>a+(+h.credits||hItems(h).reduce((b,x)=>b+price(+x.dur||10),0)),0);$("histSum").textContent=`${S.hist.length} produç${S.hist.length===1?"ão":"ões"} · ${tot} créditos usados`;
-  $("histList").innerHTML=S.hist.length?S.hist.map((h,i)=>(S.pasta===""||!S.pasta||(S.pasta==="-"?!h.pasta:h.pasta===S.pasta))?`<div class="hrow"><div class="hhead"><b>${esc(h.title)}</b><button class="ghost mini del" data-a="h-del" data-h="${i}">🗑 Excluir novela</button></div>${pastaSel(h,i)}${esc(h.motor)} · ${h.secs||hItems(h).reduce((a,x)=>a+(+x.dur||0),0)}s · ${esc(h.fmt||"9:16")} · ${esc(h.when||"")} · ${+h.credits||hItems(h).reduce((a,x)=>a+price(+x.dur||10),0)} créd.${hItems(h).length?`<div class="hvids">${hItems(h).map((it,k)=>hCard(h,i,it,k)).join("")}</div><button class="btn" style="margin-top:10px" data-a="h-join" data-h="${i}">🎞 Juntar as marcadas (${hSel(h).length})</button><div id="hfin_${i}"></div>`:""}</div>`:"").join("")||`<p class="note">Nenhuma novela nesta pasta.</p>`:`<p class="note">Nenhuma produção ainda.</p>`}
+  $("histList").innerHTML=S.hist.length?S.hist.map((h,i)=>(S.pasta===""||!S.pasta||(S.pasta==="-"?!h.pasta:h.pasta===S.pasta))?`<div class="hrow"><div class="hhead"><b>${esc(h.title)}</b><button class="ghost mini del" data-a="h-del" data-h="${i}">Excluir novela</button></div>${pastaSel(h,i)}${esc(h.motor)} · ${h.secs||hItems(h).reduce((a,x)=>a+(+x.dur||0),0)}s · ${esc(h.fmt||"9:16")} · ${esc(h.when||"")} · ${+h.credits||hItems(h).reduce((a,x)=>a+price(+x.dur||10),0)} créd.${hItems(h).length?`<div class="hvids">${hItems(h).map((it,k)=>hCard(h,i,it,k)).join("")}</div><button class="btn" style="margin-top:10px" data-a="h-join" data-h="${i}">Juntar as marcadas (${hSel(h).length})</button><div id="hfin_${i}"></div>`:""}</div>`:"").join("")||`<p class="note">Nenhuma novela nesta pasta.</p>`:`<p class="note">Nenhuma produção ainda.</p>`}
 async function keyStatus(){if(!window.ESTUDIO_SERVIDOR)return;$("keyBox").hidden=false;try{const d=await(await fetch("api/chave")).json();$("keyNow").textContent=d.tem?`Chave em uso: ${d.final}`:"Nenhuma chave salva ainda."}catch(e){$("keyNow").textContent="Não consegui verificar a chave."}}
 async function saveKey(){const k=$("keyIn").value.trim();if(!k){toast("Cole a chave primeiro.","err");$("keyIn").focus();return}
   prog(true,"Conferindo a chave…","");try{const r=await fetch("api/chave",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chave:k})});const d=await r.json().catch(()=>({}));
@@ -1162,7 +1224,7 @@ document.addEventListener("input",e=>{const t=e.target;const d=t.dataset||{};
   else if(t.id==="titleIn"){S.story.title=t.value;$("storyTitle").textContent=t.value}});
 document.addEventListener("change",e=>{const t=e.target;const d=t.dataset||{};
   if(d.hp!=null){const h=S.hist[+d.hp];if(h){let v=t.value;if(v==="__nova"){v=novaPasta();if(!v){t.value=h.pasta||"";return}}h.pasta=v;store.set("sn_hist",S.hist);syncHist([h]);renderHist();toast(v?`Novela movida para “${v}”.`:"Novela tirada da pasta.","ok")}return}
-  if(d.hs!=null){const h=S.hist[+d.hs];if(h){const id=hItems(h)[+d.k].id;const cur=hSel(h);h.sel=t.checked?[...new Set([...cur,id])]:cur.filter(x=>x!==id);store.set("sn_hist",S.hist);const b=t.closest(".hrow").querySelector('[data-a="h-join"]');if(b)b.textContent=`🎞 Juntar as marcadas (${hSel(h).length})`}return}
+  if(d.hs!=null){const h=S.hist[+d.hs];if(h){const id=hItems(h)[+d.k].id;const cur=hSel(h);h.sel=t.checked?[...new Set([...cur,id])]:cur.filter(x=>x!==id);store.set("sn_hist",S.hist);const b=t.closest(".hrow").querySelector('[data-a="h-join"]');if(b)b.textContent=`Juntar as marcadas (${hSel(h).length})`}return}
   if(d.cp!=null&&t.files&&t.files[0]){setPhoto(+d.cp,t.files[0]);t.value="";return}
   if(d.sf!=null&&t.files&&t.files[0]){setSceneFile(+d.sf,t.files[0]);return}
   if((d.ts!=null||d.te!=null)&&S.story)renderScenes();
