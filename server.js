@@ -629,6 +629,26 @@ app.post("/api/chave", async (req, res) => {
     res.json({ ok: true, final: mascara(k), balance: +d.balance || 0 });
   } catch { res.status(502).json({ message: "Não consegui falar com a VIDEOAPI para conferir a chave." }); }
 });
+// ---------- ficha com foto do personagem (imagem da VIDEOAPI, guardada no servidor) ----------
+const FICHAS = path.join(DATA, "fichas");
+fs.mkdirSync(FICHAS, { recursive: true });
+app.use("/fichas", express.static(FICHAS, { maxAge: "30d" }));
+app.post("/api/ficha", async (req, res) => {
+  const { nome = "", papel = "", aparencia = "", genero = "F", formato = "9:16" } = req.body || {};
+  if (!String(nome).trim()) return res.status(400).json({ message: "Personagem sem nome." });
+  const quem = /^m/i.test(genero) ? "um homem brasileiro" : "uma mulher brasileira";
+  const prompt = `Foto ultrarrealista de ${quem}, personagem de novela brasileira: ${String(nome).slice(0, 60)}${papel ? " (" + String(papel).slice(0, 120) + ")" : ""}. Aparência: ${String(aparencia).slice(0, 800) || "rosto marcante e natural"}. Retrato da cintura para cima, olhando para a câmera, expressão neutra e natural, fundo neutro de estúdio desfocado, luz suave de cinema, nitidez alta, cores naturais. Sem texto, sem marca d'água, só uma pessoa.`;
+  try {
+    const r = await api("POST", "/v1/images", corpoPedido({ prompt, aspect_ratio: FORMATOS.includes(formato) ? formato : "9:16" }, false));
+    const j = await Promise.race([acompanhar(r.id, "images"), sleep(180000).then(() => null)]) || await api("GET", `/v1/images/${encodeURIComponent(r.id)}`);
+    if (!j || j.status !== "done") return res.status(502).json({ message: j && j.status === "failed" ? "A VIDEOAPI não conseguiu criar a foto (créditos devolvidos). Tente de novo." : "A foto está demorando. Tente de novo em 1 minuto." });
+    const u = j.download_url || j.url; const dest = path.join(FICHAS, idSeguro(r.id) + ".jpg");
+    const resp = await fetch(u); if (!resp.ok) throw new Error("HTTP " + resp.status);
+    await fsp.writeFile(dest, Buffer.from(await resp.arrayBuffer()));
+    res.json({ id: r.id, url: `fichas/${encodeURIComponent(idSeguro(r.id))}.jpg` });
+  } catch (e) { res.status(e.status || 500).json({ message: e.message || "Não consegui criar a foto." }); }
+});
+
 app.use(express.static(path.join(DIR, "public"), { index: "index.html" }));
 
 const HOST = process.env.HOST || "0.0.0.0";
