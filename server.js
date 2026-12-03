@@ -467,6 +467,7 @@ function juntarHist(a, b) {
     const m = out.find(x => x.key === h.key && x.motor === h.motor);
     if (!m) { out.push(h); continue; }
     for (const k of ["title", "secs", "fmt", "when", "credits"]) if (h[k] != null && h[k] !== "") m[k] = h[k];
+    if (h.pasta !== undefined) m.pasta = h.pasta;
     for (const it of h.items || []) { const i = m.items.findIndex(x => x.id === it.id); if (i < 0) m.items.push(it); else m.items[i] = { ...m.items[i], ...it }; }
     m.ids = [...new Set([...(m.ids || []), ...(h.ids || [])])];
   }

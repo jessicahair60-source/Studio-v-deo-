@@ -131,6 +131,8 @@ pre.prompt{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--subtle);
 .hvid video{width:100%;max-height:360px;border-radius:10px;background:#000}
 .hvid .vrow{display:flex;gap:6px;flex-wrap:wrap}.hvid a.ghost{color:inherit;margin:0}
 .hvid .rempty{height:64px;border-radius:10px;background:var(--subtle);display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:13px}
+.hpasta{display:flex;align-items:center;gap:6px;font-size:13px;margin:6px 0}.hpasta select{flex:1;min-height:36px;font-size:14px}
+#pastaBar{display:flex;flex-wrap:wrap;gap:6px}
 .hsel{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}.hsel input{width:20px;height:20px;accent-color:var(--pink)}
 .hmiss{font-size:13px;color:var(--muted)}
 .toasts{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:16px;left:16px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:60;pointer-events:none}
@@ -263,6 +265,7 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
   <div class="chips">
     <button class="chip" data-a="open-motor">Saldo <b id="motorTxt">VIDEOAPI</b></button>
     <button class="chip" data-a="open-hist">Histórico (<span id="histTxt">0</span>)</button>
+    <button class="chip" data-a="new-novela">➕ Nova novela</button>
   </div>
 </div>
 <div class="prog" id="prog"><div class="spin"></div><div><b id="progT">Processando…</b><div id="progS" style="opacity:.8"></div></div></div>
@@ -412,6 +415,8 @@ button.tool:hover{transform:translateY(-2px);border-color:#F9A8D4;box-shadow:0 1
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Histórico</h3>
     <div style="display:flex;gap:6px"><button class="ghost" data-a="close">✕</button></div></div>
   <p class="note" id="histSum"></p>
+  <span class="lbl">Pastas</span>
+  <div class="pills" id="pastaBar"></div>
   <span class="lbl">Vídeos de cada novela</span>
   <div class="hist" id="histList"></div>
   <span class="lbl">Vídeos finais juntados (baixar de novo ou mudar o formato sem gastar crédito)</span>
@@ -1045,8 +1050,17 @@ function hCard(h,i,it,k){const st=S.hrun&&S.hrun[it.id];const src="videos/"+enco
   ${st?`<div class="rempty"><div class="spin"></div>Gerando… aparece aqui quando ficar pronto</div>`:`<video controls playsinline preload="metadata" src="${src}" data-hv="${esc(it.id)}"></video><div class="hmiss" hidden>Este vídeo ainda não está pronto ou expirou. <a href="#" data-a="chk" data-h="${i}" data-k="${k}">Ver status</a></div>`}
   ${st?"":`<label class="hsel"><input type="checkbox" data-hs="${i}" data-k="${k}"${hSel(h).includes(it.id)?" checked":""}> Usar no vídeo final</label>`}
   <div class="vrow">${st?"":`<a class="ghost mini" href="${src}" download="${esc((h.title||"video")+" - "+it.label)}.mp4">⬇ Baixar</a>`}${it.prompt&&!st?`<button class="ghost mini" data-a="h-regen" data-h="${i}" data-k="${k}">🎬 Gerar de novo (${price(it.dur||60)} créd.)</button>`:""}${st?"":`<button class="ghost mini del" data-a="h-del" data-h="${i}" data-k="${k}">🗑 Excluir</button>`}</div></div>`}
-function renderHist(){renderSaved();const tot=S.hist.reduce((a,h)=>a+(h.credits||0),0);$("histSum").textContent=`${S.hist.length} produç${S.hist.length===1?"ão":"ões"} · ${tot} créditos usados`;
-  $("histList").innerHTML=S.hist.length?S.hist.map((h,i)=>`<div class="hrow"><div class="hhead"><b>${esc(h.title)}</b><button class="ghost mini del" data-a="h-del" data-h="${i}">🗑 Excluir novela</button></div>${esc(h.motor)} · ${h.secs}s · ${esc(h.fmt)} · ${esc(h.when)} · ${h.credits} créd.${hItems(h).length?`<div class="hvids">${hItems(h).map((it,k)=>hCard(h,i,it,k)).join("")}</div><button class="btn" style="margin-top:10px" data-a="h-join" data-h="${i}">🎞 Juntar as marcadas (${hSel(h).length})</button><div id="hfin_${i}"></div>`:""}</div>`).join(""):`<p class="note">Nenhuma produção ainda.</p>`}
+function novaPasta(){const n=(prompt("Nome da nova pasta (ex.: YouTube, TikTok, Canal infantil):")||"").trim().slice(0,40);if(!n)return"";const L=store.get("sn_pastas",[]);if(!L.includes(n)){L.push(n);store.set("sn_pastas",L)}toast(`Pasta “${n}” criada.`,"ok");return n}
+// Nova novela: limpa a tela para começar do zero. O que já foi gerado continua no Histórico e a fila do servidor continua.
+function newNovela(){const tem=S.story&&S.story.scenes&&S.story.scenes.length;if(tem&&(S.confirmKey!=="nova"||Date.now()-S.confirmAt>6000)){S.confirmKey="nova";S.confirmAt=Date.now();toast("Toque de novo em ➕ Nova novela para limpar a tela. O que já foi gerado continua no Histórico.");return}S.confirmKey="";
+  stopAll();if(S.pollT){clearInterval(S.pollT);S.pollT=null}prog(false);S.story=null;S.cast=[blank("F"),blank("M")];try{localStorage.removeItem("sn_cur")}catch(e){}
+  $("idea").value="";$("storyWarn").hidden=true;$("secScenes").hidden=true;$("secStory").hidden=true;$("secEdit").hidden=true;const r=$("results");if(r)r.hidden=true;$("finalPrev").hidden=true;$("castHome").appendChild($("castBlock"));renderCast();setStep(1);$("mHist").classList.remove("on");scrollTo({top:0,behavior:"smooth"});toast("Pronto! Cole o roteiro da nova novela.","ok")}
+function pastas(){return[...new Set([...store.get("sn_pastas",[]),...S.hist.map(h=>h.pasta).filter(Boolean)])].sort((a,b)=>a.localeCompare(b))}
+function renderPastas(){const ps=pastas(),cur=S.pasta||"";const cnt=p=>S.hist.filter(h=>p===""?true:p==="-"?!h.pasta:h.pasta===p).length;
+  $("pastaBar").innerHTML=[["","Todas"],...ps.map(p=>[p,"📁 "+p]),["-","Sem pasta"]].map(([v,l])=>`<button class="pill${cur===v?" on":""}" data-a="pasta-ver" data-p="${esc(v)}">${esc(l)} (${cnt(v)})</button>`).join("")+`<button class="pill" data-a="pasta-nova">＋ Nova pasta</button>`}
+function pastaSel(h,i){const ps=pastas();return`<label class="hpasta">📁 <select data-hp="${i}"><option value="">Sem pasta</option>${ps.map(p=>`<option${h.pasta===p?" selected":""}>${esc(p)}</option>`).join("")}<option value="__nova">＋ Nova pasta…</option></select></label>`}
+function renderHist(){renderSaved();renderPastas();const tot=S.hist.reduce((a,h)=>a+(+h.credits||hItems(h).reduce((b,x)=>b+price(+x.dur||10),0)),0);$("histSum").textContent=`${S.hist.length} produç${S.hist.length===1?"ão":"ões"} · ${tot} créditos usados`;
+  $("histList").innerHTML=S.hist.length?S.hist.map((h,i)=>(S.pasta===""||!S.pasta||(S.pasta==="-"?!h.pasta:h.pasta===S.pasta))?`<div class="hrow"><div class="hhead"><b>${esc(h.title)}</b><button class="ghost mini del" data-a="h-del" data-h="${i}">🗑 Excluir novela</button></div>${pastaSel(h,i)}${esc(h.motor)} · ${h.secs||hItems(h).reduce((a,x)=>a+(+x.dur||0),0)}s · ${esc(h.fmt||"9:16")} · ${esc(h.when||"")} · ${+h.credits||hItems(h).reduce((a,x)=>a+price(+x.dur||10),0)} créd.${hItems(h).length?`<div class="hvids">${hItems(h).map((it,k)=>hCard(h,i,it,k)).join("")}</div><button class="btn" style="margin-top:10px" data-a="h-join" data-h="${i}">🎞 Juntar as marcadas (${hSel(h).length})</button><div id="hfin_${i}"></div>`:""}</div>`:"").join("")||`<p class="note">Nenhuma novela nesta pasta.</p>`:`<p class="note">Nenhuma produção ainda.</p>`}
 async function keyStatus(){if(!window.ESTUDIO_SERVIDOR)return;$("keyBox").hidden=false;try{const d=await(await fetch("api/chave")).json();$("keyNow").textContent=d.tem?`Chave em uso: ${d.final}`:"Nenhuma chave salva ainda."}catch(e){$("keyNow").textContent="Não consegui verificar a chave."}}
 async function saveKey(){const k=$("keyIn").value.trim();if(!k){toast("Cole a chave primeiro.","err");$("keyIn").focus();return}
   prog(true,"Conferindo a chave…","");try{const r=await fetch("api/chave",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chave:k})});const d=await r.json().catch(()=>({}));
@@ -1109,6 +1123,9 @@ document.addEventListener("click",e=>{if(e.target.closest("video"))return;const 
     "sc-add":()=>sceneOp("add"),"sc-del":()=>sceneOp("del",+t.dataset.i),"sc-up":()=>sceneOp("up",+t.dataset.i),"sc-down":()=>sceneOp("down",+t.dataset.i),"sc-split":()=>sceneOp("split",+t.dataset.i),"final-edit":finalEdit,
     "h-del":()=>histDel(+t.dataset.h,t.dataset.k===undefined?null:+t.dataset.k),
     "h-join":()=>histJoin(+t.dataset.h),
+    "pasta-ver":()=>{S.pasta=t.dataset.p;renderHist()},
+    "pasta-nova":()=>{const n=novaPasta();if(n){S.pasta=n;renderHist()}},
+    "new-novela":newNovela,
     "h-regen":()=>histRegen(+t.dataset.h,+t.dataset.k),
     "clear-hist":()=>{S.hist=[];store.set("sn_hist",[]);renderHist();refreshHeader()}})[a]?.()});
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("on")}));
@@ -1124,6 +1141,7 @@ document.addEventListener("input",e=>{const t=e.target;const d=t.dataset||{};
   else if(d.te!=null){S.story.scenes[+d.te].e=+t.value||""}
   else if(t.id==="titleIn"){S.story.title=t.value;$("storyTitle").textContent=t.value}});
 document.addEventListener("change",e=>{const t=e.target;const d=t.dataset||{};
+  if(d.hp!=null){const h=S.hist[+d.hp];if(h){let v=t.value;if(v==="__nova"){v=novaPasta();if(!v){t.value=h.pasta||"";return}}h.pasta=v;store.set("sn_hist",S.hist);syncHist([h]);renderHist();toast(v?`Novela movida para “${v}”.`:"Novela tirada da pasta.","ok")}return}
   if(d.hs!=null){const h=S.hist[+d.hs];if(h){const id=hItems(h)[+d.k].id;const cur=hSel(h);h.sel=t.checked?[...new Set([...cur,id])]:cur.filter(x=>x!==id);store.set("sn_hist",S.hist);const b=t.closest(".hrow").querySelector('[data-a="h-join"]');if(b)b.textContent=`🎞 Juntar as marcadas (${hSel(h).length})`}return}
   if(d.cp!=null&&t.files&&t.files[0]){setPhoto(+d.cp,t.files[0]);t.value="";return}
   if(d.sf!=null&&t.files&&t.files[0]){setSceneFile(+d.sf,t.files[0]);return}
