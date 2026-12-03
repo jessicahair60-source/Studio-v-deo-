@@ -915,9 +915,20 @@ function renderVids(){$("vids").innerHTML=S.videos.map((v,i)=>`<div class="vid">
 function playVideo(i){const v=S.videos[i];if(!v)return;stopAll();const el=$("vid");el.hidden=false;el.src=/^https:/.test(v.preview)?v.preview:"";
   el.onerror=()=>{el.hidden=true;toast("O vídeo não abre aqui dentro; use “Baixar MP4”.","err")};el.onended=()=>playVideo(i+1);el.play().catch(()=>{})}
 
-async function generate(){if(!S.story||!S.story.scenes.length)return;if(S.story.scenes.some(c=>!c.dialogue.trim()&&!String(c.action||"").trim())){toast("Há uma cena sem fala e sem ação. Preencha ou apague antes de gerar.","err");return}
+// Trava antes de gastar crédito: confere e arruma o elenco e o texto. Devolve o que foi ajustado.
+function preflight(){const sc=S.story.scenes,fix=[];
+  sc.forEach(c=>{for(const k of["dialogue","action","visual","speaker"]){const v=String(c[k]||""),n=cleanGpt(v);if(n!==v){c[k]=n;if(!fix.includes("limpei código colado do ChatGPT"))fix.push("limpei código colado do ChatGPT")}}});
+  // quem fala precisa estar no elenco, com o mesmo nome
+  for(const c of sc){const a=actor(c.speaker);if(a){c.speaker=a.name;continue}if(!c.speaker.trim()||c.speaker==="Narrador")continue;S.cast.push({...blank("F"),name:c.speaker,role:"Personagem"});fix.push(`pus ${c.speaker} no elenco`)}
+  // tira do elenco quem não fala e não aparece em nenhuma cena (sobra de outra novela)
+  const txt=sc.map(c=>c.speaker+" "+c.dialogue+" "+c.action+" "+c.visual).join(" ").toLowerCase();
+  const fora=S.cast.filter(c=>c.name.trim()&&!c.file&&!txt.includes(c.name.trim().toLowerCase())&&!txt.includes(c.name.trim().split(" ").slice(-1)[0].toLowerCase()));
+  if(fora.length){S.cast=S.cast.filter(c=>!fora.includes(c));fix.push(`tirei do elenco ${fora.map(c=>c.name).join(", ")} (não aparece nesta novela)`)}
+  const semAp=S.cast.filter(c=>c.name.trim()&&c.name!=="Narrador"&&!String(c.appearance||"").trim()).length;autoLook();if(semAp)fix.push(`dei roupa fixa a ${semAp} personagem${semAp>1?"ns":""} sem aparência`);
+  S.story.cast=S.cast;if(fix.length){renderCast();renderScenes()}return fix}
+async function generate(){if(!S.story||!S.story.scenes.length)return;{const fx=preflight();if(fx.length)toast("Conferi antes de gerar: "+fx.join("; ")+".","ok")}if(S.story.scenes.some(c=>!c.dialogue.trim()&&!String(c.action||"").trim())){toast("Há uma cena sem fala e sem ação. Preencha ou apague antes de gerar.","err");return}
   if(S.busy)return;const p=plan();const btn=$("genBtn");const todoN=S.motor==="videoapi"?units().filter(i=>{const c=S.story.scenes[i];return!(c.job&&(c.job.status==="done"||c.job.status==="run"))}).length:0;p.credits=units().filter(i=>{const c=S.story.scenes[i];return!(c.job&&(c.job.status==="done"||c.job.status==="run"))}).reduce((a,i)=>a+uPrice(i),0);const un=per()===3?["vídeo de 60s","vídeos de 60s"]:["cena","cenas"];
-  if(S.motor==="videoapi"&&Date.now()-S.confirmAt>8000){S.confirmAt=Date.now();btn.classList.add("confirm");btn.textContent=`Confirmar: gerar ${todoN} ${un[todoN>1?1:0]} = ${p.credits} créditos`;setTimeout(()=>{btn.classList.remove("confirm");btn.textContent="Gerar todas as cenas"},8000);return}
+  if(S.motor==="videoapi"&&Date.now()-S.confirmAt>8000){S.confirmAt=Date.now();btn.classList.add("confirm");btn.textContent=`Confirmar: gerar ${todoN} ${un[todoN>1?1:0]} = ${p.credits} créditos`;toast("Elenco que vai para a VIDEOAPI: "+S.cast.filter(c=>c.name.trim()&&c.name!=="Narrador").map(c=>c.name+(c.appearance?" ("+String(c.appearance).slice(0,40)+")":"")).join(" · ")+". Se estiver errado, ajuste em 👥 Personagens antes de confirmar.");setTimeout(()=>{btn.classList.remove("confirm");btn.textContent="Gerar todas as cenas"},8000);return}
   S.confirmAt=0;btn.classList.remove("confirm");btn.textContent="Gerar todas as cenas";S.busy=true;btn.disabled=true;stopAll();prog(true,"Preparando…","Conferindo o saldo");
   try{if(S.motor==="videoapi"){const b=await balance();if(!b)return;if(b.balance<p.credits&&!b.free_videos){toast(`Saldo insuficiente: ${b.balance} créditos, precisa de ${p.credits}.`,"err");return}
       await genVideoApi();if(!window.ESTUDIO_SERVIDOR)toast(per()===3?"Blocos gerados! Revise cada um: ✓ se está bom, ✗ se tem erro.":"Cenas geradas! Revise cada uma: ✓ se está boa, ✗ se tem erro.","ok")}
