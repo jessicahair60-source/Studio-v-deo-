@@ -321,7 +321,7 @@ details.more summary{font-weight:600;letter-spacing:.01em}
 .monitor .pill.on{background:var(--ink)!important;border-color:var(--ink)!important}
 .monitor .bar i{background:var(--ink)!important}
 details summary{list-style:none}details summary::-webkit-details-marker{display:none}details summary::after{content:" — abrir";color:var(--muted);font-weight:400;font-size:12px}details[open] summary::after{content:" — fechar"}
-/* ---- Kit de Novelinha (planejador de roteiro + prompts) ---- */
+/* ---- Planejador de Novelinha ( de roteiro + prompts) ---- */
 body[data-view=fab] .tool-only,body[data-view=fab] .home-only{display:none!important}
 body:not([data-view=fab]) .fab-only{display:none!important}
 .fab{max-width:880px;margin:0 auto;padding-block:22px 70px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
@@ -377,7 +377,7 @@ body:not([data-view=fab]) .fab-only{display:none!important}
 </style>
 
 <header class="top"><div class="top-in">
-  <div class="brand"><button class="logo" data-a="home" aria-label="Menu inicial">EV</button><div><h1>Estúdio <span>Vídeos</span></h1><p class="home-only">Crie vídeos com inteligência artificial</p><button class="back tool-only" data-a="home">Menu · <b>Novelinhas</b></button><button class="back fab-only" data-a="home">Menu · <b>Kit de Novelinha</b></button></div></div>
+  <div class="brand"><button class="logo" data-a="home" aria-label="Menu inicial">EV</button><div><h1>Estúdio <span>Vídeos</span></h1><p class="home-only">Crie vídeos com inteligência artificial</p><button class="back tool-only" data-a="home">Menu · <b>Novelinhas</b></button><button class="back fab-only" data-a="home">Menu · <b>Planejador</b></button></div></div>
   <nav class="stepnav tool-only" aria-label="Passos"><button data-go="1" id="sn1">1 História</button><button data-go="2" id="sn2">2 Revisar</button><button data-go="3" id="sn3">3 Falas e vídeo</button></nav>
   <div class="chips">
     <button class="chip" data-a="open-motor">Saldo <b id="motorTxt">VIDEOAPI</b></button>
@@ -396,7 +396,7 @@ body:not([data-view=fab]) .fab-only{display:none!important}
     </button>
     <button class="tool" data-a="open-fab">
       <span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h4"/></svg></span>
-      <b>Kit de Novelinha</b><small>Da ideia ao roteiro em clipes, com fichas dos personagens, cenários e prompts prontos para copiar.</small><span class="go">Abrir</span>
+      <b>Planejador de Novelinha</b><small>Planeje roteiro, personagens e cenários, e mande para o Novelinhas gerar as cenas.</small><span class="go">Abrir</span>
     </button>
     <div class="tool soon" aria-disabled="true">
       <b>Novas ferramentas</b><small>Em breve aparecem aqui outras formas de criar vídeos.</small><span class="go">Em breve</span>
@@ -407,7 +407,7 @@ body:not([data-view=fab]) .fab-only{display:none!important}
   <div class="fb-hero">
     <span class="kicker">Roteiro + personagens + prompts</span>
     <h2>Transforme sua ideia em uma novelinha planejada</h2>
-    <p>Gera o roteiro dividido em clipes, as fichas dos personagens em 4 vistas, os cenários e os prompts prontos para copiar na sua IA de vídeo.</p>
+    <p>Planeje o roteiro em clipes, os personagens e os cenários. Depois mande tudo para o Novelinhas gerar o vídeo, ou copie os prompts para outra IA.</p>
   </div>
 
   <section class="card">
@@ -452,7 +452,7 @@ body:not([data-view=fab]) .fab-only{display:none!important}
     </div>
   </section>
 
-  <p class="fb-tip"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#DB2777" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>Aqui não se gasta crédito de vídeo: o app monta os textos e prompts para você copiar na sua IA de vídeo.</p>
+  <p class="fb-tip"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#DB2777" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>Planejar não gasta crédito. O vídeo só é gerado quando você mandar para o Novelinhas.</p>
   <button class="btn" id="fbGo" type="button">Criar pacote completo da novelinha</button>
   <details class="fb-gpt" id="fbGpt">
     <summary>Prefere usar o ChatGPT?</summary>
@@ -1352,6 +1352,7 @@ document.addEventListener("change",e=>{const t=e.target;const d=t.dataset||{};
   if(d.ss!=null&&S.story){S.story.scenes[+d.ss].speaker=t.value;renderScenes();showScene(+d.ss)}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".modal").forEach(m=>m.classList.remove("on"))});
 
+window.__novelaLoad=t=>{showView("novela");if(typeof setMode==="function")setMode("pronta");$("idea").value=t;return useFalas(t)};
 function showView(v){document.body.dataset.view=v==="home"?"home":v==="fab"?"fab":"tool";scrollTo({top:0})}
 setSize(0);document.getElementById("sizePills").addEventListener("click",e=>{const b=e.target.closest("[data-size]");if(b)setSize(+b.dataset.size)});
 priceLabels();setTimeout(()=>call("get_balance",{}).then(b=>{if(b&&b.video_prices&&Object.keys(b.video_prices).length){S.prices=b.video_prices;store.set("sn_prices",S.prices);priceLabels();if(S.story)refreshHeader()}}).catch(()=>{}),2000);
@@ -1418,7 +1419,7 @@ Regras:
 - Campos terminados em _en em inglês, bem detalhados; os outros em português do Brasil; o texto das falas no idioma escolhido.
 
 Responda SOMENTE com JSON válido, sem markdown, neste formato:
-{"titulo":"título curto e chamativo","resumo":"1 frase","personagens":[{"nome":"","papel":"","aparencia":"descrição curta em português","appearance_en":"age, skin tone, face shape, eyes, hair (color, length, style), body type, distinctive marks","outfit_en":"one outfit with strong color","voz":"tom de voz em português"}],"cenarios":[{"id":"C1","nome":"","descricao":"em português","description_en":"detailed location, props, colors, time of day","lighting_en":"lighting"}],"clipes":[{"n":1,"cenario":"C1","personagens":["Nome"],"acao":"o que acontece, em português","action_en":"visible action","camera_en":"shot type and camera movement","emocao":"1 palavra","falas":[{"quem":"Nome","texto":"fala exata","tom_en":"how it is said"}]}]}
+{"titulo":"título curto e chamativo","resumo":"1 frase","personagens":[{"nome":"","genero":"F ou M","papel":"","aparencia":"aparência física fixa em português (idade, rosto, olhos, cabelo, pele)","roupa":"a roupa em português","appearance_en":"age, skin tone, face shape, eyes, hair (color, length, style), body type, distinctive marks","outfit_en":"one outfit with strong color","voz":"tom de voz em português"}],"cenarios":[{"id":"C1","nome":"","descricao":"em português","description_en":"detailed location, props, colors, time of day","lighting_en":"lighting"}],"clipes":[{"n":1,"cenario":"C1","personagens":["Nome"],"acao":"o que acontece, em português","action_en":"visible action","camera_en":"shot type and camera movement","emocao":"1 palavra","falas":[{"quem":"Nome","texto":"fala exata","tom_en":"how it is said"}]}]}
 
 Texto da usuária:
 """
@@ -1482,6 +1483,13 @@ function clipPrompt(c){const g=cfg(),s=setOf(c.cenario),lang=L(LANG,g.lang)[2];
   t+=`No narrator, no subtitles, no on-screen text, no watermark. Faces and clothes stay consistent.`;
   return t}
 
+function novelaText(){const P=PACK;let t=`TÍTULO: ${P.titulo||"Minha novela"}\nELENCO:\n`;
+  t+=P.personagens.map(c=>`${c.nome} | ${/^m/i.test(c.genero||"")?"M":"F"} | ${c.papel||"personagem"} | ${(c.aparencia||"").replace(/[|\n]/g," ")}${c.roupa?", usa "+c.roupa.replace(/[|\n]/g," "):""}`).join("\n")+"\nCENAS:\n";let k=0;
+  P.clipes.forEach(c=>{const s=setOf(c.cenario);const vis=[c.camera_en,c.action_en,s&&s.description_en].filter(Boolean).join(", ").replace(/[|\n]/g," ");const ac=(c.acao||"").replace(/[|\n]/g," ");
+    const fl=c.falas.length?c.falas:[{quem:(c.personagens||[])[0]||(P.personagens[0]||{}).nome||"",texto:""}];
+    fl.forEach(f=>{k++;t+=`${k} | ${f.quem} | ${c.emocao||"tenso"} | ${String(f.texto).replace(/[|\n]/g," ")} | ${ac} | ${vis}\n`})});return t}
+function sendNovela(){if(!PACK)return;if(typeof window.__novelaLoad!=="function"){toast("Abra o Novelinhas pelo menu e tente de novo.","err");return}
+  if(!window.__novelaLoad(novelaText()))toast("Não consegui levar as cenas. Tente criar o pacote de novo.","err")}
 function block(label,text,id){return `<div class="fb-pl"><span>${esc(label)}</span><button class="fb-copy" type="button" data-fb-copy="${id}">Copiar</button></div><div class="fb-p" id="${id}">${esc(text)}</div>`}
 function render(scroll){const o=$("fbOut");if(!PACK){o.hidden=true;return}o.hidden=false;const g=cfg(),n=PACK.clipes.length;
   const tabs=[["personagens",`Personagens (${PACK.personagens.length})`],["cenarios",`Cenários (${PACK.cenarios.length})`],["clipes",`Clipes (${n})`],["passos","Como usar"]];
@@ -1498,9 +1506,10 @@ function render(scroll){const o=$("fbOut");if(!PACK){o.hidden=true;return}o.hidd
     <div>Na aba <b>Personagens</b>, copie cada prompt e gere a ficha na sua IA de imagem. Salve as imagens.</div>
     <div>Na aba <b>Cenários</b>, faça o mesmo com cada cenário.</div>
     <div>Na aba <b>Clipes</b>, para cada clipe: anexe as imagens indicadas em “Anexe”, cole o prompt e gere o vídeo de ${g.clip}s em ${esc(g.fmt)}.</div>
+    <div>Ou toque em <b>Gerar as cenas no Novelinhas</b>: o roteiro e o elenco vão prontos para lá, e o vídeo é feito pela VIDEOAPI.</div>
     <div>Junte os ${n} clipes em ordem no seu editor (ou no CapCut) e pronto.</div></div>`;
   o.innerHTML=`<div class="fb-top"><div><span class="step">Seu pacote</span><h2>${esc(PACK.titulo||"Minha novelinha")}</h2><p class="fb-meta">${esc(PACK.resumo||"")}</p><p class="fb-meta">${n} clipes de ${g.clip}s · ${esc(g.fmt)} · ${esc(L(LOOK,g.look)[1])} · ${esc(L(TOOL,g.tool)[1])}</p></div>
-    <div class="fb-acts"><button class="ghost" type="button" data-fb-a="copy-all">Copiar tudo</button><button class="ghost" type="button" data-fb-a="txt">Baixar .txt</button></div></div>
+    <div class="fb-acts"><button class="btn" type="button" data-fb-a="send" style="margin:0;width:auto;min-height:44px;padding:10px 16px">🎬 Gerar as cenas no Novelinhas</button><button class="ghost" type="button" data-fb-a="copy-all">Copiar tudo</button><button class="ghost" type="button" data-fb-a="txt">Baixar .txt</button></div></div>
     <div class="fb-tabs">${tabs.map(([k,l])=>`<button type="button" data-fb-tab="${k}" class="${k===tab?"on":""}">${esc(l)}</button>`).join("")}</div>${body}`;
   if(scroll)o.scrollIntoView({behavior:"smooth",block:"start"})}
 
@@ -1517,6 +1526,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-fb-e
   if(t.dataset.fbTab){tab=t.dataset.fbTab;render();return}
   if(t.dataset.fbCopy){const ok=await copyText($(t.dataset.fbCopy).textContent);if(ok){t.textContent="Copiado ✓";t.classList.add("ok");setTimeout(()=>{t.textContent="Copiar";t.classList.remove("ok")},1800)}else toast("Selecione o texto e copie manualmente.","err");return}
   const a=t.dataset.fbA;
+  if(a==="send"){sendNovela();return}
   if(a==="copy-all"){toast((await copyText(allText()))?"Pacote inteiro copiado!":"Não consegui copiar. Use Baixar .txt.",""); return}
   if(a==="txt"){const name=(PACK.titulo||"novelinha").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w]+/g,"_")+".txt";const blob=new Blob([allText()],{type:"text/plain"});
     if(window.claude&&window.claude.use){try{const d=await window.claude.use("downloads");if(d){await d.save({filename:name,data:blob});return}}catch(e){}}
