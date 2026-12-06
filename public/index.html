@@ -321,10 +321,63 @@ details.more summary{font-weight:600;letter-spacing:.01em}
 .monitor .pill.on{background:var(--ink)!important;border-color:var(--ink)!important}
 .monitor .bar i{background:var(--ink)!important}
 details summary{list-style:none}details summary::-webkit-details-marker{display:none}details summary::after{content:" — abrir";color:var(--muted);font-weight:400;font-size:12px}details[open] summary::after{content:" — fechar"}
+/* ---- Planejador de Novelinha ( de roteiro + prompts) ---- */
+body[data-view=fab] .tool-only,body[data-view=fab] .home-only{display:none!important}
+body:not([data-view=fab]) .fab-only{display:none!important}
+.fab{max-width:880px;margin:0 auto;padding-block:22px 70px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.fb-hero{background:linear-gradient(135deg,#FFF4F9,#FFFFFF 70%);border:1px solid #F6E3EC;border-radius:22px;padding:22px;margin-bottom:18px}
+.fb-hero h2{margin:8px 0 6px;font:800 clamp(24px,4.4vw,32px)/1.12 "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.03em}
+.fb-hero p{margin:0;color:var(--muted)}
+.fb-num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--pink);color:#fff;font-weight:800;font-size:14px;margin-right:8px;vertical-align:3px}
+.fab .card h2{font-size:21px}
+.fb-ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.fb-ex button{border:1px solid #F9D3E4;background:#FFF4F9;color:#9D174D;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;min-height:36px}
+.fb-ex button:hover{border-color:var(--pink)}
+.fb-cnt{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted);margin-top:6px}
+.fab select{width:100%;font-size:16px;padding:11px 13px;border-radius:12px;appearance:auto}
+.fb-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:0 16px}
+.fb-seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}
+.fb-seg button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:10px 8px;font-weight:700;font-size:14px;min-height:46px;line-height:1.2}
+.fb-seg button small{display:block;font-weight:500;font-size:11.5px;color:var(--muted)}
+.fb-seg button.on{background:var(--pink);border-color:var(--pink);color:#fff}.fb-seg button.on small{color:#fff;opacity:.9}
+.fb-calc{margin-top:16px;background:#FFF9FC;border:1px solid #F6E3EC;border-radius:16px;padding:16px}
+.fb-calc h3{margin:0;font:800 13px "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#9D174D}
+.fb-badge{display:flex;align-items:center;gap:10px;margin-top:10px;background:#fff;border:1px solid #F9A8D4;color:#9D174D;border-radius:12px;padding:11px 14px;font-weight:700}
+.fb-row{display:flex;align-items:center;gap:10px}.fb-row input{max-width:130px}.fb-row span{color:var(--muted);font-size:14px}
+.fb-tip{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:13.5px;margin:6px 2px 0}
+.fb-gpt{margin-top:12px;font-size:13.5px}
+.fb-gpt summary{cursor:pointer;color:var(--muted);font-weight:600}
+.fb-gpt textarea{margin-top:8px}
+.fb-out{scroll-margin-top:90px}
+.fb-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-start}
+.fb-top h2{margin:2px 0 4px}
+.fb-acts{display:flex;flex-wrap:wrap;gap:8px}
+.fb-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 4px;position:sticky;top:64px;z-index:5;background:#fff;padding:6px 0}
+.fb-tabs button{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:7px 14px;font-weight:700;font-size:13.5px;min-height:38px}
+.fb-tabs button.on{background:#FDF0F6;border-color:#F9A8D4;color:#9D174D}
+.fb-item{border:1px solid #F6E3EC;border-radius:16px;padding:16px;margin-top:12px;background:#fff}
+.fb-item h4{margin:0;font:800 17px "Plus Jakarta Sans",Inter,sans-serif;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fb-tag{font:700 11.5px Inter,sans-serif;color:#9D174D;background:#FDF0F6;border-radius:999px;padding:3px 9px}
+.fb-meta{color:var(--muted);font-size:13.5px;margin:6px 0 0}
+.fb-lines{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.fb-lines li{background:#FFF9FC;border-left:3px solid var(--pink);border-radius:8px;padding:8px 11px;font-size:14.5px}
+.fb-lines b{color:#9D174D}
+.fb-refs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:12.5px;color:var(--muted);align-items:center}
+.fb-refs span{background:#fff;border:1px dashed #F9A8D4;border-radius:8px;padding:3px 8px;color:var(--ink)}
+.fb-p{position:relative;margin-top:10px;background:#FBF7F9;border:1px solid #F3E6ED;border-radius:12px;padding:12px 12px 12px;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word;color:#3B2431;max-height:260px;overflow:auto}
+.fb-pl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.fb-copy{border:0;background:var(--pink);color:#fff;border-radius:9px;padding:6px 12px;font-size:12.5px;font-weight:700;min-height:34px;text-transform:none;letter-spacing:0}
+.fb-copy:hover{background:#BE185D}.fb-copy.ok{background:var(--ok)}
+.fb-wait{display:flex;align-items:center;gap:12px;padding:16px;border:1px dashed #F9A8D4;border-radius:14px;color:#9D174D;background:#FFF9FC;font-weight:600;margin-top:16px}
+.fb-wait .spin{border-color:rgba(219,39,119,.2);border-top-color:#DB2777}
+.fb-steps{margin-top:16px;display:grid;gap:8px;counter-reset:s}
+.fb-steps div{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.fb-steps div::before{counter-increment:s;content:counter(s);flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#FDF0F6;color:#9D174D;font-weight:800;font-size:12px}
+@media(max-width:600px){.fb-tabs{top:58px}.fb-hero{padding:18px}}
 </style>
 
 <header class="top"><div class="top-in">
-  <div class="brand"><button class="logo" data-a="home" aria-label="Menu inicial">EV</button><div><h1>Estúdio <span>Vídeos</span></h1><p class="home-only">Crie vídeos com inteligência artificial</p><button class="back tool-only" data-a="home">Menu · <b>Novelinhas</b></button></div></div>
+  <div class="brand"><button class="logo" data-a="home" aria-label="Menu inicial">EV</button><div><h1>Estúdio <span>Vídeos</span></h1><p class="home-only">Crie vídeos com inteligência artificial</p><button class="back tool-only" data-a="home">Menu · <b>Novelinhas</b></button><button class="back fab-only" data-a="home">Menu · <b>Planejador</b></button></div></div>
   <nav class="stepnav tool-only" aria-label="Passos"><button data-go="1" id="sn1">1 História</button><button data-go="2" id="sn2">2 Revisar</button><button data-go="3" id="sn3">3 Falas e vídeo</button></nav>
   <div class="chips">
     <button class="chip" data-a="open-motor">Saldo <b id="motorTxt">VIDEOAPI</b></button>
@@ -341,11 +394,77 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
     <button class="tool" data-a="open-novela">
       <b>Novelinhas</b><small>Histórias curtas de novela, com personagens que falam, prontas para Reels, TikTok e YouTube.</small><span class="go">Abrir</span>
     </button>
+    <button class="tool" data-a="open-fab">
+      <span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h4"/></svg></span>
+      <b>Planejador de Novelinha</b><small>Planeje roteiro, personagens e cenários, e mande para o Novelinhas gerar as cenas.</small><span class="go">Abrir</span>
+    </button>
     <div class="tool soon" aria-disabled="true">
       <b>Novas ferramentas</b><small>Em breve aparecem aqui outras formas de criar vídeos.</small><span class="go">Em breve</span>
     </div>
   </div>
 </section>
+<main class="fab fab-only" id="fab">
+  <div class="fb-hero">
+    <span class="kicker">Roteiro + personagens + prompts</span>
+    <h2>Transforme sua ideia em uma novelinha planejada</h2>
+    <p>Planeje o roteiro em clipes, os personagens e os cenários. Depois mande tudo para o Novelinhas gerar o vídeo, ou copie os prompts para outra IA.</p>
+  </div>
+
+  <section class="card">
+    <h2><span class="fb-num">1</span>Qual é a sua ideia?</h2>
+    <p class="note">Pode ser uma ideia curta, uma sinopse ou um roteiro com falas. A IA separa as falas das instruções de câmera.</p>
+    <textarea id="fbIdea" rows="6" placeholder="Ex.: Uma empregada descobre que é a herdeira da mansão onde trabalha."></textarea>
+    <div class="fb-cnt"><span>Exemplos:</span><span id="fbCnt">0 caracteres</span></div>
+    <div class="fb-ex">
+      <button type="button" data-fb-ex="0">Herdeira da mansão</button>
+      <button type="button" data-fb-ex="1">Roteiro com falas</button>
+      <button type="button" data-fb-ex="2">Jantar de família</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="fb-num">2</span>Configurações</h2>
+    <div class="fb-g">
+      <div><label class="lbl" for="fbStyle">Estilo da história</label><select id="fbStyle"></select></div>
+      <div><label class="lbl" for="fbLook">Aparência visual</label><select id="fbLook"></select></div>
+      <div><label class="lbl" for="fbLang">Idioma das falas</label><select id="fbLang"></select></div>
+      <div><label class="lbl" for="fbTool">Ferramenta de vídeo</label><select id="fbTool"></select></div>
+    </div>
+    <span class="lbl">Formato da tela</span>
+    <div class="fb-seg" id="fbFmt">
+      <button type="button" data-fb-fmt="9:16">9:16<small>Reels / TikTok</small></button>
+      <button type="button" data-fb-fmt="16:9">16:9<small>YouTube</small></button>
+      <button type="button" data-fb-fmt="1:1">1:1<small>Quadrado</small></button>
+    </div>
+    <div class="fb-calc">
+      <h3>Duração e clipes</h3>
+      <div class="fb-badge"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="fbPlan">3 clipes (24s no total)</span></div>
+      <label class="lbl" for="fbTotal">Duração total (segundos)</label>
+      <div class="fb-row"><input id="fbTotal" type="number" inputmode="numeric" min="5" max="300" step="1" value="30"><span>seg</span></div>
+      <span class="lbl">Duração de cada clipe</span>
+      <div class="fb-seg" id="fbClip">
+        <button type="button" data-fb-clip="5">5s</button>
+        <button type="button" data-fb-clip="8">8s</button>
+        <button type="button" data-fb-clip="10">10s</button>
+      </div>
+      <label class="lbl" for="fbRefs">Imagens de referência por clipe</label>
+      <div class="fb-row"><input id="fbRefs" type="number" inputmode="numeric" min="0" max="6" value="3"><span id="fbRefHint">imagens (sugerido: 3)</span></div>
+    </div>
+  </section>
+
+  <p class="fb-tip"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#DB2777" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>Planejar não gasta crédito. O vídeo só é gerado quando você mandar para o Novelinhas.</p>
+  <button class="btn" id="fbGo" type="button">Criar pacote completo da novelinha</button>
+  <details class="fb-gpt" id="fbGpt">
+    <summary>Prefere usar o ChatGPT?</summary>
+    <p class="note">Copie o pedido, cole no ChatGPT e traga a resposta de volta para esta caixa.</p>
+    <button class="ghost" type="button" data-fb-a="gpt-copy">Copiar pedido para o ChatGPT</button>
+    <textarea id="fbPaste" rows="4" placeholder="Cole aqui a resposta do ChatGPT"></textarea>
+    <button class="ghost" type="button" data-fb-a="gpt-use" style="margin-top:8px">Montar pacote com a resposta</button>
+  </details>
+  <div id="fbWait"></div>
+
+  <section class="card fb-out" id="fbOut" hidden></section>
+</main>
 <main class="wrap tool-only">
 <div>
   <section class="card">
@@ -1189,7 +1308,7 @@ document.addEventListener("click",e=>{if(e.target.closest("video"))return;const 
     toggle:()=>{if(!$("vid").hidden&&$("vid").src){const v=$("vid");v.paused?v.play().catch(()=>{}):v.pause();return}S.playing?stopAll():playFrom(S.cur)},
     restart:()=>{if(!$("vid").hidden&&S.videos.length){playVideo(0);return}playFrom(0)},
     pv:()=>playVideo(+t.dataset.i),chk:()=>checkJob(+t.dataset.h,+t.dataset.k),
-    "home":()=>showView("home"),"open-novela":()=>showView("novela"),"open-motor":()=>{refreshHeader();$("mMotor").classList.add("on");keyStatus()},"save-key":saveKey,"open-hist":()=>{renderHist();$("mHist").classList.add("on");pullHist().then(()=>{if($("mHist").classList.contains("on"))renderHist()})},
+    "home":()=>showView("home"),"open-novela":()=>showView("novela"),"open-fab":()=>showView("fab"),"open-motor":()=>{refreshHeader();$("mMotor").classList.add("on");keyStatus()},"save-key":saveKey,"open-hist":()=>{renderHist();$("mHist").classList.add("on");pullHist().then(()=>{if($("mHist").classList.contains("on"))renderHist()})},
     close:()=>document.querySelectorAll(".modal").forEach(m=>m.classList.remove("on")),
     "add-actor":()=>{if(S.cast.length>=6)return;S.cast.push(blank(S.cast.length%2?"M":"F"));renderCast();const ins=document.querySelectorAll("[data-cn]");ins[ins.length-1]?.focus()},
     "rm-actor":()=>{const i=+t.dataset.i;const c=S.cast[i];if(c&&c.name.trim()&&S.story&&S.story.scenes.some(x=>x.speaker===c.name)){S.story.scenes.forEach(x=>{if(x.speaker===c.name)x.speaker=(S.cast.find(o=>o!==c)||{name:""}).name})}S.cast.splice(i,1);if(!S.cast.length)S.cast.push(blank("F"));S.cast.forEach((c,k)=>c.voice=VOICES[k%4]);if(S.story)S.story.cast=S.cast;renderCast()},
@@ -1233,7 +1352,8 @@ document.addEventListener("change",e=>{const t=e.target;const d=t.dataset||{};
   if(d.ss!=null&&S.story){S.story.scenes[+d.ss].speaker=t.value;renderScenes();showScene(+d.ss)}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".modal").forEach(m=>m.classList.remove("on"))});
 
-function showView(v){document.body.dataset.view=v==="home"?"home":"tool";scrollTo({top:0})}
+window.__novelaLoad=t=>{showView("novela");if(typeof setMode==="function")setMode("pronta");$("idea").value=t;return useFalas(t)};
+function showView(v){document.body.dataset.view=v==="home"?"home":v==="fab"?"fab":"tool";scrollTo({top:0})}
 setSize(0);document.getElementById("sizePills").addEventListener("click",e=>{const b=e.target.closest("[data-size]");if(b)setSize(+b.dataset.size)});
 priceLabels();setTimeout(()=>call("get_balance",{}).then(b=>{if(b&&b.video_prices&&Object.keys(b.video_prices).length){S.prices=b.video_prices;store.set("sn_prices",S.prices);priceLabels();if(S.story)refreshHeader()}}).catch(()=>{}),2000);
 S.fast=false;$("idea").addEventListener("paste",()=>setTimeout(()=>{if($("idea").value.trim())usePasted()},60));
@@ -1246,3 +1366,176 @@ if(C&&C.use){
 }else{$("aiTag").textContent="Modo simples (sem IA)"}
 }
 </script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const STY=[["drama","Drama familiar","family drama, secrets and emotional confrontations"],["romance","Romance","romantic drama, longing looks and emotional tension"],["suspense","Suspense e mistério","suspense and mystery, tense atmosphere, slow reveals"],["vinganca","Vingança","revenge drama, calm and clever turn of the tables"],["comedia","Comédia","light comedy, comic timing, expressive reactions"],["acao","Ação","action drama, dynamic movement and urgency"],["terror","Terror leve","light horror, eerie atmosphere, no gore"],["fantasia","Fantasia","fantasy drama, magical elements, wonder"]];
+const LOOK=[["real","Realista cinematográfico","Photorealistic cinematic live-action, shallow depth of field, film color grading"],["novela","Novela brasileira","Photorealistic Brazilian TV soap opera look, warm lighting, glossy production"],["3d","Animação 3D","High quality 3D animated feature film style, stylized expressive characters"],["anime","Anime","Japanese anime style, cel shading, detailed backgrounds"],["desenho","Desenho 2D","2D cartoon illustration style, clean lines, flat colors"],["vintage","Filme antigo","Vintage 1970s film look, 35mm film grain, faded warm colors"]];
+const LANG=[["pt-BR","Português do Brasil","Brazilian Portuguese"],["pt-PT","Português de Portugal","European Portuguese"],["es","Espanhol","Spanish"],["en","Inglês","English"]];
+const TOOL=[["flow","Google Flow / Veo",3],["videoapi","VIDEOAPI",1],["kling","Kling",4],["runway","Runway",1],["sora","Sora",1],["hailuo","Hailuo",1],["outra","Outra",1]];
+const FMT={"9:16":"vertical 9:16","16:9":"horizontal 16:9","1:1":"square 1:1"};
+const EX=["Uma empregada descobre que é a herdeira da mansão onde trabalha há dez anos.",
+"CENA 1 – COZINHA DA MANSÃO, NOITE\n(Close no rosto de Lúcia, assustada.)\nLÚCIA: Dona Vera, eu achei esse documento no cofre…\nVERA: Larga isso agora! Você não sabe o que está fazendo.\n(Câmera se aproxima devagar.)\nLÚCIA: Aqui diz que eu sou sua filha.",
+"No jantar de aniversário da sogra, a nora revela na frente de todos quem realmente pagou a casa da família."];
+const F=Object.assign({idea:"",style:"drama",look:"novela",lang:"pt-BR",tool:"flow",fmt:"9:16",total:30,clip:8,refs:3},ls.get("fb_form",{}));
+let PACK=ls.get("fb_pack",null),SAMPLE=null,busy=false,tab="clipes";
+const opt=(a)=>a.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join("");
+$("fbStyle").innerHTML=opt(STY);$("fbLook").innerHTML=opt(LOOK);$("fbLang").innerHTML=opt(LANG);$("fbTool").innerHTML=opt(TOOL);
+function toast(m,t=""){const e=document.createElement("div");e.className="toast "+t;e.textContent=m;($("toasts")||document.body).appendChild(e);setTimeout(()=>e.remove(),4500)}
+function nClips(){return Math.max(1,Math.ceil(F.total/F.clip))}
+function maxWords(){return {5:11,8:18,10:23}[F.clip]||18}
+function save(){ls.set("fb_form",F)}
+function sync(){
+  $("fbIdea").value=F.idea;$("fbStyle").value=F.style;$("fbLook").value=F.look;$("fbLang").value=F.lang;$("fbTool").value=F.tool;$("fbTotal").value=F.total;$("fbRefs").value=F.refs;
+  paint()}
+function paint(){
+  document.querySelectorAll("#fbFmt button").forEach(b=>b.classList.toggle("on",b.dataset.fbFmt===F.fmt));
+  document.querySelectorAll("#fbClip button").forEach(b=>b.classList.toggle("on",+b.dataset.fbClip===F.clip));
+  const n=nClips();$("fbPlan").textContent=`${n} clipe${n>1?"s":""} de ${F.clip}s planejado${n>1?"s":""} (${n*F.clip}s no total)`;
+  const t=TOOL.find(x=>x[0]===F.tool)||TOOL[0];$("fbRefHint").textContent=`imagens (sugerido: ${t[2]})`;
+  $("fbCnt").textContent=F.idea.length+" caracteres"}
+$("fbIdea").addEventListener("input",e=>{F.idea=e.target.value;paint();save()});
+[["fbStyle","style"],["fbLook","look"],["fbLang","lang"]].forEach(([id,k])=>$(id).addEventListener("change",e=>{F[k]=e.target.value;save()}));
+$("fbTool").addEventListener("change",e=>{F.tool=e.target.value;const t=TOOL.find(x=>x[0]===F.tool);if(t){F.refs=t[2];$("fbRefs").value=F.refs}paint();save()});
+$("fbTotal").addEventListener("input",e=>{const v=Math.round(+e.target.value);if(v>=1){F.total=Math.min(300,Math.max(5,v));paint();save()}});
+$("fbTotal").addEventListener("change",()=>{$("fbTotal").value=F.total});
+$("fbRefs").addEventListener("input",e=>{const v=Math.round(+e.target.value);if(v>=0&&v<=6){F.refs=v;save()}});
+
+function brief(){
+  const sty=STY.find(x=>x[0]===F.style),look=LOOK.find(x=>x[0]===F.look),lang=LANG.find(x=>x[0]===F.lang),n=nClips();
+  return `Você é roteirista e diretor de novelinhas curtas para redes sociais, feitas com IA de vídeo.
+Planeje uma novelinha com EXATAMENTE ${n} clipes de ${F.clip} segundos (${n*F.clip}s no total), a partir do texto da usuária no fim.
+Estilo da história: ${sty[1]}. Aparência visual: ${look[1]}. Formato: ${F.fmt}. Idioma das falas: ${lang[1]}.
+
+Regras:
+- Se o texto já tiver falas, use-as palavra por palavra (traduza só se o idioma escolhido for outro) e separe das falas as instruções de câmera, nomes de cena e rubricas.
+- Sem narrador: a história é contada só pelas falas e ações dos personagens.
+- Cada clipe tem 1 ou 2 falas curtas e no máximo ${maxWords()} palavras faladas no total, para caber em ${F.clip} segundos.
+- Gancho forte no clipe 1; cada fala responde a anterior; o último clipe fecha com virada ou gancho.
+- De 1 a 5 personagens. Cada um usa UMA roupa simples de cor marcante, diferente dos outros, que nunca muda.
+- Reaproveite cenários (no máximo ${Math.min(4,Math.max(1,Math.ceil(n/2)))}).
+- Campos terminados em _en em inglês, bem detalhados; os outros em português do Brasil; o texto das falas no idioma escolhido.
+
+Responda SOMENTE com JSON válido, sem markdown, neste formato:
+{"titulo":"título curto e chamativo","resumo":"1 frase","personagens":[{"nome":"","genero":"F ou M","papel":"","aparencia":"aparência física fixa em português (idade, rosto, olhos, cabelo, pele)","roupa":"a roupa em português","appearance_en":"age, skin tone, face shape, eyes, hair (color, length, style), body type, distinctive marks","outfit_en":"one outfit with strong color","voz":"tom de voz em português"}],"cenarios":[{"id":"C1","nome":"","descricao":"em português","description_en":"detailed location, props, colors, time of day","lighting_en":"lighting"}],"clipes":[{"n":1,"cenario":"C1","personagens":["Nome"],"acao":"o que acontece, em português","action_en":"visible action","camera_en":"shot type and camera movement","emocao":"1 palavra","falas":[{"quem":"Nome","texto":"fala exata","tom_en":"how it is said"}]}]}
+
+Texto da usuária:
+"""
+${F.idea.trim()}
+"""`}
+
+function parse(v){if(v&&typeof v==="object")return v;const s=String(v||"");const a=s.indexOf("{"),b=s.lastIndexOf("}");if(a<0||b<a)return null;try{return JSON.parse(s.slice(a,b+1))}catch(e){return null}}
+function clean(p){if(!p||!Array.isArray(p.clipes)||!p.clipes.length)return null;
+  p.personagens=(p.personagens||[]).filter(c=>c&&c.nome);p.cenarios=(p.cenarios||[]).filter(c=>c&&(c.id||c.nome));
+  p.cenarios.forEach((c,i)=>{c.id=c.id||"C"+(i+1)});
+  p.clipes.forEach((c,i)=>{c.n=i+1;c.falas=(c.falas||[]).filter(f=>f&&f.texto);c.personagens=c.personagens||[]});
+  p.cfg={...F};p.at=Date.now();return p}
+
+async function run(){
+  if(busy)return;if(F.idea.trim().length<8){toast("Escreva sua ideia primeiro.","err");$("fbIdea").focus();return}
+  if(!SAMPLE){toast("A IA não está ligada aqui. Use “Prefere usar o ChatGPT?” logo abaixo.","err");$("fbGpt").open=true;return}
+  busy=true;$("fbGo").disabled=true;const n=nClips();
+  const msgs=["Lendo sua ideia…","Criando os personagens…","Montando os cenários…",`Dividindo em ${n} clipes…`,"Escrevendo os prompts…"];let k=0;
+  const w=()=>{$("fbWait").innerHTML=`<div class="fb-wait"><div class="spin"></div><span>${esc(msgs[Math.min(k,msgs.length-1)])}</span></div>`};w();const tm=setInterval(()=>{k++;w()},6000);
+  try{let p=null;
+    try{p=parse(await SAMPLE.json(brief(),{modelTier:"default",cache:false}))}catch(e){}
+    if(!clean(p)){const r=await SAMPLE(brief()+"\n\nLembre: responda só o JSON.",{modelTier:"default",cache:false});p=parse(r&&r.text)}
+    p=clean(p);if(!p)throw new Error("vazio");
+    PACK=p;ls.set("fb_pack",p);tab="clipes";render(true);toast("Pacote pronto!","ok")}
+  catch(e){toast("Não deu certo desta vez. Tente de novo.","err")}
+  finally{clearInterval(tm);$("fbWait").innerHTML="";busy=false;$("fbGo").disabled=false}}
+
+function gptPrompt(){return brief()}
+async function copyText(t){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true}}catch(e){}
+  const ta=document.createElement("textarea");ta.value=t;ta.setAttribute("readonly","");ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();return ok}
+
+/* ---- montagem dos prompts ---- */
+function L(arr,k){return arr.find(x=>x[0]===k)||arr[0]}
+function charOf(name){const n=String(name||"").trim().toLowerCase();return(PACK.personagens||[]).find(c=>c.nome.toLowerCase()===n)}
+function setOf(id){return(PACK.cenarios||[]).find(c=>c.id===id||c.nome===id)||(PACK.cenarios||[])[0]}
+function cfg(){return PACK.cfg||F}
+function charPrompt(c){const g=cfg();return `Character reference sheet of ${c.nome}. ${L(LOOK,g.look)[2]}.
+Four views of the SAME person side by side, evenly spaced: front view, left side profile, back view, three-quarter view.
+Full body, standing straight, neutral pose, neutral expression.
+Appearance: ${c.appearance_en||c.aparencia}.
+Outfit: ${c.outfit_en||""}.
+Identical face, hair, body and clothes in all four views. Plain white background, soft even studio lighting. No text, no labels, no watermark. Wide 16:9 image.`}
+function setPrompt(s){const g=cfg();return `${L(LOOK,g.look)[2]}. Establishing shot of ${s.description_en||s.descricao}.
+Lighting: ${s.lighting_en||"natural"}.
+Empty location, no people. No text, no watermark. ${FMT[g.fmt]} frame.`}
+function refsFor(c){const g=cfg();const max=+g.refs||0;if(!max)return{list:[],extra:[]};const all=[];
+  const sp=[...new Set((c.falas||[]).map(f=>f.quem))];[...sp,...(c.personagens||[])].forEach(nm=>{const ch=charOf(nm);if(ch&&!all.includes("Ficha: "+ch.nome))all.push("Ficha: "+ch.nome)});
+  const s=setOf(c.cenario);const sl=s?"Cenário: "+s.nome:null;
+  let list=all.slice(0,sl?Math.max(0,max-1):max);if(sl&&list.length<max)list.push(sl);if(sl&&max===1&&!all.length)list=[sl];
+  const extra=[...all,sl].filter(x=>x&&!list.includes(x));return{list,extra}}
+function clipPrompt(c){const g=cfg(),s=setOf(c.cenario),lang=L(LANG,g.lang)[2];
+  const names=[...new Set([...(c.personagens||[]),...(c.falas||[]).map(f=>f.quem)])].map(charOf).filter(Boolean);
+  const r=refsFor(c);
+  let t=`${L(LOOK,g.look)[2]}. Short drama scene, ${L(STY,g.style)[2]}. ${FMT[g.fmt]} format, ${g.clip} seconds, one continuous shot.\n`;
+  if(s)t+=`Setting: ${s.description_en||s.descricao}. Lighting: ${s.lighting_en||"natural"}.\n`;
+  if(names.length)t+=`Characters${r.list.length?" (keep exactly the same look as the reference images)":""}:\n`+names.map(ch=>`- ${ch.nome}: ${ch.appearance_en||ch.aparencia}, wearing ${ch.outfit_en||"the same outfit"}.`).join("\n")+"\n";
+  if(c.action_en||c.acao)t+=`Action: ${c.action_en||c.acao}\n`;
+  if(c.camera_en)t+=`Camera: ${c.camera_en}\n`;
+  if(c.falas&&c.falas.length)t+=`Dialogue in ${lang}, natural voices, accurate lip-sync:\n`+c.falas.map(f=>`${f.quem}${f.tom_en?` (${f.tom_en})`:""}: "${f.texto}"`).join("\n")+"\n";
+  if(c.emocao)t+=`Mood: ${c.emocao}.\n`;
+  t+=`No narrator, no subtitles, no on-screen text, no watermark. Faces and clothes stay consistent.`;
+  return t}
+
+function novelaText(){const P=PACK;let t=`TÍTULO: ${P.titulo||"Minha novela"}\nELENCO:\n`;
+  t+=P.personagens.map(c=>`${c.nome} | ${/^m/i.test(c.genero||"")?"M":"F"} | ${c.papel||"personagem"} | ${(c.aparencia||"").replace(/[|\n]/g," ")}${c.roupa?", usa "+c.roupa.replace(/[|\n]/g," "):""}`).join("\n")+"\nCENAS:\n";let k=0;
+  P.clipes.forEach(c=>{const s=setOf(c.cenario);const vis=[c.camera_en,c.action_en,s&&s.description_en].filter(Boolean).join(", ").replace(/[|\n]/g," ");const ac=(c.acao||"").replace(/[|\n]/g," ");
+    const fl=c.falas.length?c.falas:[{quem:(c.personagens||[])[0]||(P.personagens[0]||{}).nome||"",texto:""}];
+    fl.forEach(f=>{k++;t+=`${k} | ${f.quem} | ${c.emocao||"tenso"} | ${String(f.texto).replace(/[|\n]/g," ")} | ${ac} | ${vis}\n`})});return t}
+function sendNovela(){if(!PACK)return;if(typeof window.__novelaLoad!=="function"){toast("Abra o Novelinhas pelo menu e tente de novo.","err");return}
+  if(!window.__novelaLoad(novelaText()))toast("Não consegui levar as cenas. Tente criar o pacote de novo.","err")}
+function block(label,text,id){return `<div class="fb-pl"><span>${esc(label)}</span><button class="fb-copy" type="button" data-fb-copy="${id}">Copiar</button></div><div class="fb-p" id="${id}">${esc(text)}</div>`}
+function render(scroll){const o=$("fbOut");if(!PACK){o.hidden=true;return}o.hidden=false;const g=cfg(),n=PACK.clipes.length;
+  const tabs=[["personagens",`Personagens (${PACK.personagens.length})`],["cenarios",`Cenários (${PACK.cenarios.length})`],["clipes",`Clipes (${n})`],["passos","Como usar"]];
+  let body="";
+  if(tab==="personagens")body=PACK.personagens.map((c,i)=>`<div class="fb-item"><h4>${esc(c.nome)} ${c.papel?`<span class="fb-tag">${esc(c.papel)}</span>`:""}</h4><p class="fb-meta">${esc(c.aparencia||"")}${c.voz?` · Voz: ${esc(c.voz)}`:""}</p>${block("Prompt da ficha (4 vistas)",charPrompt(c),"fbc"+i)}</div>`).join("")||`<p class="note">Sem personagens.</p>`;
+  if(tab==="cenarios")body=PACK.cenarios.map((s,i)=>`<div class="fb-item"><h4>${esc(s.nome)} <span class="fb-tag">${esc(s.id)}</span></h4><p class="fb-meta">${esc(s.descricao||"")}</p>${block("Prompt do cenário",setPrompt(s),"fbs"+i)}</div>`).join("")||`<p class="note">Sem cenários.</p>`;
+  if(tab==="clipes")body=PACK.clipes.map((c,i)=>{const s=setOf(c.cenario),r=refsFor(c),a=i*g.clip;
+    return `<div class="fb-item"><h4>Clipe ${c.n} <span class="fb-tag">${a}s – ${a+g.clip}s</span>${s?`<span class="fb-tag">${esc(s.nome)}</span>`:""}</h4>
+    <p class="fb-meta">${esc(c.acao||"")}</p>
+    ${c.falas.length?`<ul class="fb-lines">${c.falas.map(f=>`<li><b>${esc(f.quem)}:</b> ${esc(f.texto)}</li>`).join("")}</ul>`:""}
+    ${r.list.length?`<div class="fb-refs">Anexe: ${r.list.map(x=>`<span>${esc(x)}</span>`).join("")}${r.extra.length?` <em>(sem espaço: ${esc(r.extra.join(", "))})</em>`:""}</div>`:""}
+    ${block("Prompt do vídeo",clipPrompt(c),"fbv"+i)}</div>`}).join("");
+  if(tab==="passos")body=`<div class="fb-steps">
+    <div>Na aba <b>Personagens</b>, copie cada prompt e gere a ficha na sua IA de imagem. Salve as imagens.</div>
+    <div>Na aba <b>Cenários</b>, faça o mesmo com cada cenário.</div>
+    <div>Na aba <b>Clipes</b>, para cada clipe: anexe as imagens indicadas em “Anexe”, cole o prompt e gere o vídeo de ${g.clip}s em ${esc(g.fmt)}.</div>
+    <div>Ou toque em <b>Gerar as cenas no Novelinhas</b>: o roteiro e o elenco vão prontos para lá, e o vídeo é feito pela VIDEOAPI.</div>
+    <div>Junte os ${n} clipes em ordem no seu editor (ou no CapCut) e pronto.</div></div>`;
+  o.innerHTML=`<div class="fb-top"><div><span class="step">Seu pacote</span><h2>${esc(PACK.titulo||"Minha novelinha")}</h2><p class="fb-meta">${esc(PACK.resumo||"")}</p><p class="fb-meta">${n} clipes de ${g.clip}s · ${esc(g.fmt)} · ${esc(L(LOOK,g.look)[1])} · ${esc(L(TOOL,g.tool)[1])}</p></div>
+    <div class="fb-acts"><button class="btn" type="button" data-fb-a="send" style="margin:0;width:auto;min-height:44px;padding:10px 16px">🎬 Gerar as cenas no Novelinhas</button><button class="ghost" type="button" data-fb-a="copy-all">Copiar tudo</button><button class="ghost" type="button" data-fb-a="txt">Baixar .txt</button></div></div>
+    <div class="fb-tabs">${tabs.map(([k,l])=>`<button type="button" data-fb-tab="${k}" class="${k===tab?"on":""}">${esc(l)}</button>`).join("")}</div>${body}`;
+  if(scroll)o.scrollIntoView({behavior:"smooth",block:"start"})}
+
+function allText(){const g=cfg();let t=`${PACK.titulo||"Minha novelinha"}\n${PACK.resumo||""}\n${PACK.clipes.length} clipes de ${g.clip}s · ${g.fmt}\n\n=== PERSONAGENS (fichas em 4 vistas) ===\n\n`;
+  PACK.personagens.forEach(c=>{t+=`# ${c.nome}${c.papel?" ("+c.papel+")":""}\n${charPrompt(c)}\n\n`});
+  t+=`=== CENÁRIOS ===\n\n`;PACK.cenarios.forEach(s=>{t+=`# ${s.nome} (${s.id})\n${setPrompt(s)}\n\n`});
+  t+=`=== CLIPES ===\n\n`;PACK.clipes.forEach((c,i)=>{const r=refsFor(c);t+=`# Clipe ${c.n} (${i*g.clip}s–${(i+1)*g.clip}s)\n${c.falas.map(f=>f.quem+": "+f.texto).join("\n")}\n${r.list.length?"Anexe: "+r.list.join(", ")+"\n":""}PROMPT:\n${clipPrompt(c)}\n\n`});return t}
+
+document.addEventListener("click",async e=>{const t=e.target.closest("[data-fb-ex],[data-fb-fmt],[data-fb-clip],[data-fb-tab],[data-fb-copy],[data-fb-a],#fbGo");if(!t)return;
+  if(t.id==="fbGo")return run();
+  if(t.dataset.fbEx){F.idea=EX[+t.dataset.fbEx];$("fbIdea").value=F.idea;paint();save();return}
+  if(t.dataset.fbFmt){F.fmt=t.dataset.fbFmt;paint();save();return}
+  if(t.dataset.fbClip){F.clip=+t.dataset.fbClip;paint();save();return}
+  if(t.dataset.fbTab){tab=t.dataset.fbTab;render();return}
+  if(t.dataset.fbCopy){const ok=await copyText($(t.dataset.fbCopy).textContent);if(ok){t.textContent="Copiado ✓";t.classList.add("ok");setTimeout(()=>{t.textContent="Copiar";t.classList.remove("ok")},1800)}else toast("Selecione o texto e copie manualmente.","err");return}
+  const a=t.dataset.fbA;
+  if(a==="send"){sendNovela();return}
+  if(a==="copy-all"){toast((await copyText(allText()))?"Pacote inteiro copiado!":"Não consegui copiar. Use Baixar .txt.",""); return}
+  if(a==="txt"){const name=(PACK.titulo||"novelinha").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w]+/g,"_")+".txt";const blob=new Blob([allText()],{type:"text/plain"});
+    if(window.claude&&window.claude.use){try{const d=await window.claude.use("downloads");if(d){await d.save({filename:name,data:blob});return}}catch(e){}}
+    const u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return}
+  if(a==="gpt-copy"){if(F.idea.trim().length<8){toast("Escreva sua ideia primeiro.","err");$("fbIdea").focus();return}toast((await copyText(gptPrompt()))?"Pedido copiado! Cole no ChatGPT.":"Não consegui copiar.","");return}
+  if(a==="gpt-use"){const p=clean(parse($("fbPaste").value));if(!p){toast("Não reconheci a resposta. Cole a resposta inteira do ChatGPT.","err");return}PACK=p;ls.set("fb_pack",p);tab="clipes";render(true);toast("Pacote pronto!","ok")}
+});
+sync();render();
+if(window.claude&&window.claude.use)window.claude.use("sample").then(s=>{SAMPLE=s||null}).catch(()=>{});
+}
+</script>
+
