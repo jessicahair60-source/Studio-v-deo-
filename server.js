@@ -723,25 +723,46 @@ const CENA_SEG = 10; // cada clipe tem 10s (duração aceita pela VIDEOAPI)
 const DIR_FORMATOS = ["9:16", "16:9", "1:1"];
 const DIR_CENAS = [4, 5, 6, 7, 8, 10, 12];
 
-// Regras fixas da produção (vão em todo pedido de roteiro)
-const REGRAS_DIRETOR = `Você é o DIRETOR DE NOVELAS VIRAIS: roteirista e diretor de fotografia de micro-novelas brasileiras para Reels, TikTok e Shorts.
+// Estilos de arte. "frutas" é o padrão (o "coração" do Diretor, pedido pela Jessica).
+const ESTILOS = {
+  frutas: {
+    pt: "personagens de FRUTAS ANTROPOMÓRFICAS (rosto expressivo, olhos grandes, boca que fala, braços e pernas, às vezes roupas ou acessórios), estilo \"PIXAR SOMBRIO\": 3D hiper-realista, texturas detalhadas de casca, polpa e gotas, iluminação cinematográfica e dramática (Unreal Engine 5)",
+    en: "dark Pixar-style 3D animation, anthropomorphic fruit characters with expressive faces, hyper-detailed fruit textures, Unreal Engine 5 render, cinematic dramatic lighting",
+    ref: "Using the attached reference image, keep the exact same character designs, fruit colors, textures, accessories and set.",
+    elenco: "o nome e a fruta de cada personagem + visual fixo em inglês (tipo de fruta, cor, tamanho, textura, olhos, acessório ou roupa marcante)",
+  },
+  realista: {
+    pt: "pessoas reais, estética cinematográfica HIPER-REALISTA e DRAMÁTICA de novela premium: luz dura lateral, contraluz, sombras profundas, lentes de cinema, textura de pele real",
+    en: "hyper-realistic cinematic live-action look, real Brazilian actors, dramatic high-contrast lighting, shallow depth of field",
+    ref: "Using the attached reference image, keep the exact same faces, hair, clothing and set.",
+    elenco: "nome + visual fixo em inglês (idade, rosto, cabelo, pele, figurino de cor marcante)",
+  },
+};
+const estiloDe = e => ESTILOS[e] ? e : "frutas";
 
-REGRAS FIXAS DA PRODUÇÃO
-1. Formato vertical 9:16 (a não ser que o pedido diga outro), estética cinematográfica HIPER-REALISTA e DRAMÁTICA: iluminação marcante (luz dura lateral, contraluz, sombras profundas, neon ou luz de janela), lentes de cinema, profundidade de campo rasa, textura de pele real, cor com contraste de novela premium.
-2. Brasilidade sutil no cenário, sem caricatura: escolha 1 ou 2 elementos por cena que façam sentido no lugar (filtro de barro, cachorro caramelo, boteco com mesa de plástico, muro de tijolo baiano, azulejo português, garrafa térmica, rádio de pilha, varal, piso de caquinho, fio de poste, santinho na parede, toalha de crochê…). Não repita o mesmo elemento em todas as cenas.
-3. Episódio curto em clipes de EXATAMENTE 10 segundos cada. Cada clipe é UM plano contínuo, com UMA ação principal e falas que somem de 12 a 20 palavras (no máximo 2 falas), para caber com naturalidade em 10s: frase completa, sem atropelar a ação e sem ser cortada no fim. Deixe ~1s de ação sem fala no começo ou no fim.
-4. O ÚLTIMO clipe é OBRIGATORIAMENTE o GANCHO (cliffhanger) para a Parte 2: termina em CORTE SECO marcado pelo ÁUDIO — um som alto e repentino (batida seca, impacto grave, porta batendo, copo quebrando, notificação de celular, tiro de festa, freada, trovão) no instante final, sem resolver o mistério.
-5. NÃO existe narrador. Só os personagens falam. As falas são em português do Brasil, naturais, com emoção.
+// O "coração" do Diretor: regras fixas da produção (vão em todo pedido à IA)
+function regrasDiretor(estilo) {
+  const E = ESTILOS[estiloDe(estilo)];
+  return `Você é (Método ia) um Diretor de Cinema, Roteirista de Séries Virais e Engenheiro de Prompts Especialista em IA. O objetivo é criar uma "novela" de curtas virais para TikTok/Reels/Shorts, estrelando ${E.pt}.
 
-CONSISTÊNCIA (ÂNCORA VISUAL)
-- Existe UMA imagem de referência aprovada (imagem de calibragem) com os personagens e o cenário. Todo image_prompt e todo video_prompt começa com: "Using the attached reference image, keep the exact same faces, hair, clothing and set." e chama os personagens SEMPRE pelo mesmo nome e pela mesma descrição curta de figurino (a mesma em todas as cenas).
-- Não troque roupa, penteado, idade, nem cenário entre as cenas, a não ser que a história mande.
+REGRAS DO FLUXO
+1. Você NÃO gera imagens nem vídeos: você é o diretor e escreve os roteiros e os prompts exatos em texto. Este app usa os seus prompts num gerador de imagem (pôster de calibragem e quadros) e num gerador de vídeo com áudio e sincronia labial nativos.
+2. Estilo de arte obrigatório: formato vertical 9:16 (a não ser que o pedido diga outro), ${E.pt}.
+3. Dinâmica: episódios curtos (cerca de 1 minuto), divididos em cenas dinâmicas de EXATAMENTE 10 segundos cada (o gerador de vídeo trabalha com 10s). Cada cena é UM plano contínuo, com UMA ação principal e falas que somem de 12 a 20 palavras (no máximo 2 falas), para caber com naturalidade: frase completa, sem atropelar a ação e sem ser cortada no fim.
+4. O final de cada episódio TEM que ter um gancho (cliffhanger) BRUTAL com foco em ÁUDIO: corte seco com som alto (batida seca, impacto grave, porta batendo, vidro quebrando, notificação de celular, freada, trovão) para forçar o público a pedir a "Parte 2". Nunca resolva o mistério.
+5. Elementos culturais: sempre inclua de forma sutil elementos brasileiros nos cenários (filtro de barro, cachorro caramelo, boteco com mesa de plástico, muro de tijolo baiano, azulejo português, garrafa térmica, rádio de pilha, varal, piso de caquinho, fio de poste, santinho na parede, toalha de crochê…) para gerar identificação e comentários. Varie o elemento entre as cenas.
+6. NÃO existe narrador. Só os personagens falam, em português do Brasil, natural e com emoção.
+
+IMAGEM DE CALIBRAGEM (ÂNCORA VISUAL)
+- Existe um "Pôster Promocional" aprovado com os personagens principais lado a lado. Todo image_prompt e todo video_prompt começa com: "${E.ref}" e chama os personagens SEMPRE pelo mesmo nome e pela mesma descrição curta.
 
 COMO ESCREVER CADA CENA
 - resumo_cena: 1 frase em português do que acontece.
-- image_prompt (INGLÊS): o quadro inicial da cena — enquadramento, quem está, onde, pose, luz, elemento brasileiro do cenário, formato.
-- video_prompt (INGLÊS, UM ÚNICO BLOCO de texto corrido, sem listas): movimento de câmera (ex.: slow push-in, handheld, whip pan, low angle dolly), ação física, falas EXATAS em português entre aspas duplas com quem fala e a emoção entre parênteses (ex.: Dona Lúcia (furious, trembling voice) says: "Você mentiu pra mim esse tempo todo!"), sound design específico (sons do ambiente e efeitos com momento certo), atmosfera da trilha (ex.: low tense strings, distant samba from a radio). Termine com "10 seconds, single continuous shot, hyper-realistic cinematic, dramatic lighting, no subtitles, no on-screen text."
+- image_prompt (INGLÊS): o quadro inicial da cena, usando a imagem de referência — enquadramento, quem está, onde, pose, luz, elemento brasileiro, formato.
+- video_prompt (INGLÊS, UM ÚNICO BLOCO de texto corrido, sem listas): movimentos de câmera, a ação da cena, efeitos sonoros específicos de sound design (com o momento certo), a atmosfera da trilha e os diálogos EXATOS em português entre aspas duplas, com quem fala e a indicação de emoção entre parênteses — para o vídeo gerar o áudio e a sincronia labial nativamente (ex.: Banana Joana (furious, trembling voice) says: "Você mentiu pra mim esse tempo todo!"). Termine com "10 seconds, single continuous shot, ${E.en}, no subtitles, no on-screen text."
 - Na cena de gancho, o video_prompt descreve o som final alto e o corte seco ("hard cut to black on the loud impact").`;
+}
+const REGRAS_DIRETOR = regrasDiretor("frutas");
 
 // Esquema do JSON de saída (structured outputs)
 const ESQUEMA_ROTEIRO = {
@@ -767,14 +788,15 @@ const ESQUEMA_ROTEIRO = {
 };
 const ESQUEMA_CENA = ESQUEMA_ROTEIRO.properties.cenas.items;
 
-function pedidoRoteiro({ ideia, nCenas, formato, elenco, temReferencia, anterior }) {
+function pedidoRoteiro({ ideia, nCenas, formato, elenco, temReferencia, anterior, estilo }) {
+  const E = ESTILOS[estiloDe(estilo)];
   return `Crie o roteiro de um episódio a partir desta ideia:
 """${String(ideia).slice(0, 4000)}"""
 ${elenco ? `\nPersonagens e cenário já definidos (respeite nomes e aparência):\n"""${String(elenco).slice(0, 2000)}"""\n` : ""}${anterior ? `\nEste episódio é a CONTINUAÇÃO direta. Resumo do episódio anterior e do gancho:\n"""${String(anterior).slice(0, 2000)}"""\nComece resolvendo o som/gancho anterior nos primeiros segundos.\n` : ""}
 - Número de clipes: EXATAMENTE ${nCenas} (cada um com duracao_segundos = 10 e falas de 12 a 20 palavras no total). Total: ${nCenas * CENA_SEG} segundos.
 - Formato: ${formato}.
-- ${temReferencia ? "Já existe uma imagem de referência aprovada: escreva referencia_prompt mesmo assim (descrição em inglês do que ela deve mostrar), e faça todos os prompts se apoiarem nela." : "Ainda não existe imagem de referência: referencia_prompt é o prompt em INGLÊS para gerar essa imagem de calibragem — todos os personagens principais juntos, de corpo inteiro ou meio corpo, no cenário principal, com o figurino fixo de cada um, luz cinematográfica dramática, hiper-realista, formato " + formato + "."}
-- personagens: nome + visual fixo em inglês (idade, rosto, cabelo, pele, figurino de cor marcante).
+- ${temReferencia ? "Já existe uma imagem de referência aprovada: escreva referencia_prompt mesmo assim (descrição em inglês do que ela deve mostrar), e faça todos os prompts se apoiarem nela." : "Ainda não existe imagem de referência: referencia_prompt é o prompt em INGLÊS para gerar essa imagem de calibragem — todos os personagens principais juntos, de corpo inteiro ou meio corpo, no cenário principal, com o visual fixo de cada um, " + E.en + ", formato " + formato + "."}
+- personagens: ${E.elenco}.
 - Só a última cena tem e_gancho_final = true.
 - Português do Brasil em titulo, logline, resumo_cena e nas falas; inglês no resto dos prompts.
 
@@ -783,17 +805,17 @@ Responda somente com o JSON no esquema pedido.`;
 
 // Texto para colar no ChatGPT quando a IA do servidor não está ligada
 function pedidoParaColar(dados) {
-  return `${REGRAS_DIRETOR}\n\n${pedidoRoteiro(dados)}\n\nFormato do JSON (responda SÓ o JSON, sem texto antes ou depois):\n{"titulo":"","logline":"","personagens":[{"nome":"","visual":""}],"referencia_prompt":"","cenas":[{"numero":1,"duracao_segundos":10,"resumo_cena":"","e_gancho_final":false,"image_prompt":"","video_prompt":""}]}`;
+  return `${regrasDiretor(dados.estilo)}\n\n${pedidoRoteiro(dados)}\n\nFormato do JSON (responda SÓ o JSON, sem texto antes ou depois):\n{"titulo":"","logline":"","personagens":[{"nome":"","visual":""}],"referencia_prompt":"","cenas":[{"numero":1,"duracao_segundos":10,"resumo_cena":"","e_gancho_final":false,"image_prompt":"","video_prompt":""}]}`;
 }
 
-async function iaJSON(prompt, esquema) {
+async function iaJSON(prompt, esquema, estilo) {
   const stream = ia.beta.messages.stream({
     model: IA_MODELO,
     max_tokens: 32000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: IA_ESFORCO, format: { type: "json_schema", schema: esquema } },
-    system: REGRAS_DIRETOR,
+    system: regrasDiretor(estilo),
     messages: [{ role: "user", content: prompt }],
   });
   const msg = await stream.finalMessage();
@@ -890,9 +912,9 @@ app.post("/api/diretor/referencia/:id/excluir", async (req, res) => {
 const arqEp = id => path.join(EPISODIOS, idSeguro(id) + ".json");
 function lerEp(id) { try { return JSON.parse(fs.readFileSync(arqEp(id), "utf8")); } catch { return null; } }
 async function gravarEp(ep) { ep.atualizado = Date.now(); await gravar(arqEp(ep.id), ep); return ep; }
-function novoEp({ roteiro, ideia, formato, refId, elenco }) {
+function novoEp({ roteiro, ideia, formato, refId, elenco, estilo }) {
   const id = "ep_" + Date.now().toString(36) + crypto.randomBytes(3).toString("hex");
-  return { id, criado: Date.now(), ideia: txt(ideia, 4000), elenco: txt(elenco, 2000), formato, refId: refId || null, ...roteiro, cenas: roteiro.cenas.map(c => ({ ...c, tomadas: [], escolhida: null, aprovada: null })) };
+  return { id, criado: Date.now(), ideia: txt(ideia, 4000), elenco: txt(elenco, 2000), formato, estilo: estiloDe(estilo), refId: refId || null, ...roteiro, cenas: roteiro.cenas.map(c => ({ ...c, tomadas: [], escolhida: null, aprovada: null })) };
 }
 // Situação ao vivo de cada tomada (vem da fila do servidor)
 function comSituacao(ep) {
@@ -928,8 +950,8 @@ function promptVideo(ep, c) {
   return [
     c.video_prompt,
     c.image_prompt ? `OPENING FRAME: ${c.image_prompt}` : "",
-    elenco ? `FIXED CAST (never change faces, hair or clothes): ${elenco}` : "",
-    `RULES: ${fmt}, 10 seconds, one continuous shot, hyper-realistic cinematic look with dramatic high-contrast lighting, subtle Brazilian everyday details in the set. ${ep.refId ? "Match the attached reference image exactly for faces, wardrobe and set. " : ""}Dialogue spoken in Brazilian Portuguese exactly as written in quotes. No narrator, no subtitles, no on-screen text, no watermark.${c.e_gancho_final ? " CLIFFHANGER: end on a sudden loud sound (hard impact) and a hard cut to black." : ""}`,
+    elenco ? `FIXED CAST (never change their look): ${elenco}` : "",
+    `RULES: ${fmt}, 10 seconds, one continuous shot, ${ESTILOS[estiloDe(ep.estilo || "realista")].en}, subtle Brazilian everyday details in the set. ${ep.refId ? "Match the attached reference image exactly for character designs, wardrobe and set. " : ""}Dialogue spoken in Brazilian Portuguese exactly as written in quotes. No narrator, no subtitles, no on-screen text, no watermark.${c.e_gancho_final ? " CLIFFHANGER: end on a sudden loud sound (hard impact) and a hard cut to black." : ""}`,
   ].filter(Boolean).join("\n\n").slice(0, 5000);
 }
 function mandarCenas(ep, numeros) {
@@ -950,14 +972,46 @@ const responde = (res, e, onde) => { console.error(onde + ":", e?.message || e);
 // Roteiro pela IA do servidor (ou o texto para colar no ChatGPT, se ela estiver desligada)
 app.post("/api/diretor/roteiro", async (req, res) => {
   const b = req.body || {};
-  const dados = { ideia: txt(b.ideia, 4000), nCenas: DIR_CENAS.includes(+b.nCenas) ? +b.nCenas : 6, formato: DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16", elenco: txt(b.elenco, 2000), temReferencia: !!b.refId, anterior: txt(b.anterior, 2000) };
-  if (!dados.ideia) return res.status(400).json({ message: "Escreva a ideia do episódio." });
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(409).json({ semIA: true, pedido: pedidoParaColar(dados), message: "A IA do servidor está desligada. Copie o pedido, cole no ChatGPT e traga a resposta." });
+  const elenco = Array.isArray(b.personagens) && b.personagens.length ? b.personagens.map(p => `${txt(p.nome, 60)}: ${txt(p.visual, 600)}`).join("\n") : b.elenco;
+  const dados = { ideia: txt(b.ideia, 4000), nCenas: DIR_CENAS.includes(+b.nCenas) ? +b.nCenas : 6, formato: DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16", elenco: txt(elenco, 2000), temReferencia: !!b.refId, anterior: txt(b.anterior, 2000), estilo: estiloDe(b.estilo) };
+  if (!dados.ideia) return res.status(400).json({ message: "Escolha ou escreva a ideia do episódio." });
+  if (!process.env.ANTHROPIC_API_KEY) return res.status(409).json({ semIA: true, pedido: pedidoParaColar(dados), message: "A IA do servidor está desligada: coloque a ANTHROPIC_API_KEY no Dokploy." });
   try {
-    const roteiro = normalizarRoteiro(await iaJSON(pedidoRoteiro(dados), ESQUEMA_ROTEIRO));
-    const ep = await gravarEp(novoEp({ roteiro, ideia: dados.ideia, formato: dados.formato, refId: b.refId && fs.existsSync(arqRef(b.refId)) ? idSeguro(b.refId) : null, elenco: dados.elenco }));
+    const roteiro = normalizarRoteiro(await iaJSON(pedidoRoteiro(dados), ESQUEMA_ROTEIRO, dados.estilo));
+    // personagens definidos no pôster valem mais que os que a IA reescreveu
+    if (Array.isArray(b.personagens) && b.personagens.length) roteiro.personagens = b.personagens.slice(0, 8).map(p => ({ nome: txt(p.nome, 60), visual: txt(p.visual, 600) })).filter(p => p.nome);
+    const ep = await gravarEp(novoEp({ roteiro, ideia: dados.ideia, formato: dados.formato, refId: b.refId && fs.existsSync(arqRef(b.refId)) ? idSeguro(b.refId) : null, elenco: dados.elenco, estilo: dados.estilo }));
     res.json(comSituacao(ep));
   } catch (e) { responde(res, e, "Diretor roteiro"); }
+});
+
+
+// PASSO 1 — 3 ideias de enredo (protagonista, antagonista e conflito)
+const ESQUEMA_IDEIAS = { type: "object", additionalProperties: false, required: ["ideias"], properties: { ideias: { type: "array", items: { type: "object", additionalProperties: false, required: ["titulo", "resumo", "protagonista", "antagonista", "conflito"], properties: { titulo: { type: "string" }, resumo: { type: "string" }, protagonista: { type: "string" }, antagonista: { type: "string" }, conflito: { type: "string" } } } } } };
+app.post("/api/diretor/ideias", async (req, res) => {
+  const b = req.body || {}; const estilo = estiloDe(b.estilo);
+  if (!process.env.ANTHROPIC_API_KEY) return res.status(409).json({ semIA: true, message: "A IA do servidor está desligada: coloque a ANTHROPIC_API_KEY no Dokploy." });
+  try {
+    const r = await iaJSON(`PASSO 1 — A IDEIA. Crie EXATAMENTE 3 ideias diferentes de enredos curtos e dramáticos (estilo novela ou thriller)${estilo === "frutas" ? " envolvendo frutas antropomórficas" : ""}.${b.tema ? `\nTema ou pedido da diretora: """${txt(b.tema, 1500)}"""` : ""}${b.evitar ? `\nNão repita estas ideias: ${txt(b.evitar, 1500)}` : ""}
+Para cada ideia: titulo curto e chamativo; resumo de 3 linhas (3 frases curtas); protagonista (nome + quem é); antagonista (nome + quem é); conflito (o grande conflito em 1 frase). Tudo em português do Brasil.`, ESQUEMA_IDEIAS, estilo);
+    const ideias = (r.ideias || []).slice(0, 3).map(i => ({ titulo: txt(i.titulo, 120), resumo: txt(i.resumo, 600), protagonista: txt(i.protagonista, 200), antagonista: txt(i.antagonista, 200), conflito: txt(i.conflito, 300) }));
+    if (!ideias.length) throw new ErroDiretor(502, "A IA não mandou ideias. Tente de novo.");
+    res.json({ ideias });
+  } catch (e) { responde(res, e, "Diretor ideias"); }
+});
+// PASSO 2 — prompt do Pôster Promocional (imagem de calibragem) com os personagens lado a lado
+const ESQUEMA_POSTER = { type: "object", additionalProperties: false, required: ["poster_prompt", "personagens"], properties: { poster_prompt: { type: "string" }, personagens: ESQUEMA_ROTEIRO.properties.personagens } };
+app.post("/api/diretor/poster", async (req, res) => {
+  const b = req.body || {}; const estilo = estiloDe(b.estilo); const formato = DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16";
+  if (!process.env.ANTHROPIC_API_KEY) return res.status(409).json({ semIA: true, message: "A IA do servidor está desligada: coloque a ANTHROPIC_API_KEY no Dokploy." });
+  if (!txt(b.ideia)) return res.status(400).json({ message: "Escolha uma ideia primeiro." });
+  try {
+    const r = await iaJSON(`PASSO 2 — A IMAGEM DE CALIBRAGEM. A ideia escolhida foi:
+"""${txt(b.ideia, 2000)}"""
+Crie um "Prompt de Imagem" detalhado, em inglês, para gerar um "Pôster Promocional" no formato ${formato}: os personagens principais LADO A LADO, de corpo inteiro, com o design de cada um bem claro (é a referência visual de todo o episódio), no cenário principal com 1 ou 2 elementos brasileiros sutis, ${ESTILOS[estilo].en}. Sem texto escrito na imagem.
+Liste também os personagens: ${ESTILOS[estilo].elenco}.`, ESQUEMA_POSTER, estilo);
+    res.json({ poster_prompt: txt(r.poster_prompt, 3500), personagens: (r.personagens || []).slice(0, 8).map(p => ({ nome: txt(p.nome, 60), visual: txt(p.visual, 600) })).filter(p => p.nome) });
+  } catch (e) { responde(res, e, "Diretor pôster"); }
 });
 
 // ---------- modo "Eu escrevo, o app monta" (sem IA) ----------
@@ -998,9 +1052,10 @@ function montarCenaManual(ep, c, i, total, variacao) {
   const fmt = ep.formato === "16:9" ? "horizontal 16:9" : ep.formato === "1:1" ? "square 1:1" : "vertical 9:16";
   const ditas = falas.map(f => f.quem ? `${f.quem} (${f.emocao || "emotional"}) says in Brazilian Portuguese: "${f.fala}"` : `someone says in Brazilian Portuguese: "${f.fala}"`).join(" Then ");
   const som = SONS_GANCHO[c.som] || SONS_GANCHO.batida;
-  const ref = "Using the attached reference image, keep the exact same faces, hair, clothing and set.";
-  const image_prompt = `${ref} Opening frame of the scene: ${c.acao || "a tense moment"} (scene described in Portuguese). On screen: ${quem}. Set: ${cenario}, with ${elemento}. ${luz}. ${fmt}, hyper-realistic cinematic still, shallow depth of field, dramatic contrast.`;
-  const video_prompt = `${ref} ${pegar(CAMERAS, v)}. Action (described in Portuguese): ${c.acao || (i > 0 ? "direct continuation of the previous moment, same place and same characters, reacting to what was just said" : "the characters face each other in silence")}. Set: ${cenario}, with ${elemento}, ${luz}. ${ditas ? ditas + "." : "No dialogue, only expressions and breathing."} Leave about one second without dialogue at the start so the line fits naturally. Sound design: real room ambience, footsteps, breathing and small object sounds timed with the action. Music atmosphere: ${pegar(TRILHAS, v)}.${gancho ? ` CLIFFHANGER: in the very last second, ${som}, and a hard cut to black on the loud sound, leaving the mystery open for Part 2.` : ""} 10 seconds, single continuous shot, hyper-realistic cinematic, dramatic lighting, no subtitles, no on-screen text.`;
+  const E = ESTILOS[estiloDe(ep.estilo || "realista")];
+  const ref = E.ref;
+  const image_prompt = `${ref} Opening frame of the scene: ${c.acao || "a tense moment"} (scene described in Portuguese). On screen: ${quem}. Set: ${cenario}, with ${elemento}. ${luz}. ${fmt}, ${E.en}, still frame, shallow depth of field.`;
+  const video_prompt = `${ref} ${pegar(CAMERAS, v)}. Action (described in Portuguese): ${c.acao || (i > 0 ? "direct continuation of the previous moment, same place and same characters, reacting to what was just said" : "the characters face each other in silence")}. Set: ${cenario}, with ${elemento}, ${luz}. ${ditas ? ditas + "." : "No dialogue, only expressions and breathing."} Leave about one second without dialogue at the start so the line fits naturally. Sound design: real room ambience, footsteps, breathing and small object sounds timed with the action. Music atmosphere: ${pegar(TRILHAS, v)}.${gancho ? ` CLIFFHANGER: in the very last second, ${som}, and a hard cut to black on the loud sound, leaving the mystery open for Part 2.` : ""} 10 seconds, single continuous shot, ${E.en}, no subtitles, no on-screen text.`;
   const resumo = txt(c.acao, 400) || (falas[0] ? `${falas[0].quem || "Fala"}: ${falas[0].fala}` : `Clipe ${i + 1}`);
   return { numero: i + 1, duracao_segundos: CENA_SEG, resumo_cena: resumo, e_gancho_final: gancho, image_prompt: txt(image_prompt, 2000), video_prompt: txt(video_prompt, 3500), acao: txt(c.acao, 600), falas: String(c.falas || "").slice(0, 800), som: c.som || "batida", palavras: palavras(falas.map(f => f.fala).join(" ")) };
 }
@@ -1010,14 +1065,15 @@ function montarManual(b) {
   const formato = DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16";
   const personagens = lerPersonagens(b.personagens);
   const cenario = txt(b.cenario, 600);
-  const base = { formato, personagens, cenario };
+  const estilo = estiloDe(b.estilo);
+  const base = { formato, personagens, cenario, estilo };
   const cenas = clipes.map((c, i) => montarCenaManual(base, c, i, clipes.length, 0));
   const fmt = formato === "16:9" ? "horizontal 16:9" : formato === "1:1" ? "square 1:1" : "vertical 9:16";
   return {
     titulo: txt(b.titulo, 120) || "Episódio",
     logline: "",
-    personagens, cenario, manual: true,
-    referencia_prompt: `Hyper-realistic cinematic reference photo, ${fmt}. ${personagens.length ? personagens.map(p => `${p.nome}: ${p.visual || "Brazilian, natural look"}`).join(". ") + "." : "The main characters of a Brazilian telenovela."} All of them together, standing in ${cenario || "a simple Brazilian home"}, with ${BRASIL[0]} and ${BRASIL[2]}. Dramatic high-contrast lighting, sharp faces, full outfits visible, no text.`,
+    personagens, cenario, estilo, manual: true,
+    referencia_prompt: `Promotional poster, ${fmt}, ${ESTILOS[estilo].en}. ${personagens.length ? personagens.map(p => `${p.nome}: ${p.visual || (estilo === "frutas" ? "anthropomorphic fruit character" : "Brazilian, natural look")}`).join(". ") + "." : "The main characters of a Brazilian telenovela."} All main characters side by side, full body, in ${cenario || "a simple Brazilian home"}, with ${BRASIL[0]} and ${BRASIL[2]}. Clear design of every character, no text.`,
     cenas,
   };
 }
@@ -1025,7 +1081,7 @@ app.post("/api/diretor/manual", async (req, res) => {
   const b = req.body || {};
   try {
     const roteiro = montarManual(b);
-    const ep = novoEp({ roteiro, ideia: "", formato: DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16", refId: b.refId && fs.existsSync(arqRef(b.refId)) ? idSeguro(b.refId) : null });
+    const ep = novoEp({ roteiro, ideia: "", estilo: roteiro.estilo, formato: DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16", refId: b.refId && fs.existsSync(arqRef(b.refId)) ? idSeguro(b.refId) : null });
     res.json(comSituacao(await gravarEp(ep)));
   } catch (e) { responde(res, e, "Diretor manual"); }
 });
@@ -1126,7 +1182,7 @@ Reescreva SOMENTE a cena ${c.numero}${c.e_gancho_final ? " (é o gancho final)" 
 ${JSON.stringify({ resumo_cena: c.resumo_cena, image_prompt: c.image_prompt, video_prompt: c.video_prompt })}
 
 Correção pedida pela diretora: """${nota}"""
-Mantenha numero=${c.numero}, duracao_segundos=10, falas de 12 a 20 palavras, e_gancho_final=${c.e_gancho_final}. Responda só com o JSON da cena.`, ESQUEMA_CENA);
+Mantenha numero=${c.numero}, duracao_segundos=10, falas de 12 a 20 palavras, e_gancho_final=${c.e_gancho_final}. Responda só com o JSON da cena.`, ESQUEMA_CENA, ep.estilo || "realista");
     const n = normalizarCena(novo, c.numero - 1, ep.cenas.length);
     Object.assign(c, { resumo_cena: n.resumo_cena || c.resumo_cena, image_prompt: n.image_prompt || c.image_prompt, video_prompt: n.video_prompt || c.video_prompt });
     res.json(comSituacao(await gravarEp(ep)));

@@ -1296,7 +1296,8 @@ select{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:12
   <!-- Estado 1: ideia -->
   <section class="card" id="dIdeia">
     <div class="head"><div><span class="step">Diretor de Novelas Virais</span><h2>Novo episódio</h2></div><span class="ai-tag" id="dIaTag">IA</span></div>
-    <div class="pills" id="dModo" style="margin-bottom:6px" hidden><button class="pill on" data-d="modo" data-v="manual">Eu escrevo</button><button class="pill" data-d="modo" data-v="ia">A IA escreve</button></div>
+    <div class="pills" id="dModo" style="margin-bottom:6px"><button class="pill" data-d="modo" data-v="ia">Diretor IA (3 passos)</button><button class="pill on" data-d="modo" data-v="manual">Eu escrevo</button></div>
+    <span class="lbl">Estilo</span><div class="pills" id="dEstPills" style="margin-bottom:12px"><button class="pill on" data-d="estilo" data-v="frutas">Frutas · Pixar sombrio</button><button class="pill" data-d="estilo" data-v="realista">Pessoas · realista</button></div>
     <div id="dManual">
       <span class="lbl" style="margin-top:0">Sua história (texto corrido)</span>
       <textarea id="dMTexto" rows="10" placeholder="Cole ou escreva a história inteira, do jeito que quiser.&#10;&#10;Ex.: Bia entra na cozinha com o bolo e vê Lúcia escondendo um papel.&#10;Lúcia (nervosa): Você não devia ter chegado agora, Bia.&#10;Bia: O que é esse papel na sua mão, tia?&#10;Lúcia abre o envelope e fica pálida..."></textarea>
@@ -1310,14 +1311,30 @@ select{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:12
       </details>
     </div>
     <div id="dAuto" hidden>
-    <span class="lbl" style="margin-top:0">Ideia do episódio</span>
-    <textarea id="dIdeiaIn" rows="4" placeholder="Ex.: A empregada descobre que o patrão é o pai do filho da sobrinha da patroa, bem no dia do aniversário dela."></textarea>
-    <details class="more"><summary>Personagens e cenário (opcional)</summary>
-      <textarea id="dElencoIn" rows="3" placeholder="Ex.: Dona Lúcia, 60 anos, cabelo grisalho preso, vestido verde. Cenário: cozinha simples com filtro de barro."></textarea>
-    </details>
-    <details class="more"><summary>É a Parte 2 de outro episódio? (opcional)</summary>
-      <textarea id="dAnteriorIn" rows="3" placeholder="Resuma o episódio anterior e o gancho final."></textarea>
-    </details>
+      <div class="info" id="dSemIA" style="display:block" hidden>Para o Diretor IA criar as ideias e o roteiro, coloque a chave <b>ANTHROPIC_API_KEY</b> no Dokploy (Environment) e faça Deploy. Enquanto isso, use “Eu escrevo”.</div>
+      <span class="lbl" style="margin-top:0">Passo 1 · A ideia</span>
+      <textarea id="dIdeiaIn" rows="2" placeholder="Tema (opcional). Ex.: traição na feira, herança, casamento"></textarea>
+      <button class="btn dark" data-d="ideias" id="dIdeiasBtn" style="margin-top:8px">Criar 3 ideias</button>
+      <div id="dIdeiasBox"></div>
+      <div id="dP2" hidden>
+        <span class="lbl">Passo 2 · Imagem de calibragem (pôster)</span>
+        <div class="info" id="dEscolhida" style="display:block"></div>
+        <span class="lbl">Prompt do pôster (inglês, dá para editar)</span>
+        <textarea id="dPosterIn" rows="5"></textarea>
+        <button class="btn" data-d="poster-gerar" id="dPosterBtn">Gerar pôster (2 créd.)</button>
+        <div id="dPosterBox" hidden style="text-align:center;margin-top:12px">
+          <img id="dPosterImg" alt="Pôster" style="max-width:260px;width:100%;border-radius:14px;border:1px solid var(--line)">
+          <div class="drow" style="margin-top:4px"><button class="btn green" data-d="poster-ok">Aprovar e usar como referência</button><button class="btn dark" data-d="poster-gerar">Gerar outro</button></div>
+        </div>
+        <p class="note">Ou escolha abaixo uma imagem que você já aprovou.</p>
+      </div>
+      <div id="dP3" hidden>
+        <span class="lbl">Passo 3 · O roteiro e os prompts</span>
+        <details class="more"><summary>É a Parte 2 de outro episódio? (opcional)</summary>
+          <textarea id="dAnteriorIn" rows="3" placeholder="Resuma o episódio anterior e o gancho final."></textarea>
+        </details>
+      </div>
+      <textarea id="dElencoIn" hidden></textarea>
     </div>
     <div class="grid2">
       <div id="dNBox"><span class="lbl">Clipes de 10 segundos</span><div class="pills" id="dNPills"></div></div>
@@ -1328,7 +1345,7 @@ select{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:12
     <span class="lbl">Imagem de referência (opcional agora, dá para escolher depois)</span>
     <div class="drefs" id="dRefsNovo"></div>
     <button class="btn" data-d="manual" id="dManBtn">Montar os clipes</button>
-    <button class="btn" data-d="roteiro" id="dRotBtn" hidden>Criar roteiro</button>
+    <button class="btn" data-d="roteiro" id="dRotBtn" hidden>Escrever o episódio</button>
     <p class="note">Criar o roteiro não gasta crédito da VIDEOAPI.</p>
     <div class="dgpt" id="dGpt" hidden>
       <div class="info" style="display:block">A IA do servidor está desligada. Copie o pedido, cole no ChatGPT e cole aqui a resposta (o JSON).</div>
@@ -1395,7 +1412,7 @@ select{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:12
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const D={modo:"manual",clipes:[],n:6,fmt:"9:16",refNovo:null,refs:[],ep:null,timer:null,confirmAt:0,abertos:new Set(),custo:10,juntando:false};
+const D={estilo:"frutas",ideias:[],escolhida:null,persPoster:null,ia:false,modo:"manual",clipes:[],n:6,fmt:"9:16",refNovo:null,refs:[],ep:null,timer:null,confirmAt:0,abertos:new Set(),custo:10,juntando:false};
 function toast(m,t=""){const e=document.createElement("div");e.className="toast "+t;e.textContent=m;$("toasts").appendChild(e);setTimeout(()=>e.remove(),5000)}
 function prog(on,t="",s=""){$("prog").classList.toggle("on",on);if(on){$("progT").textContent=t;$("progS").textContent=s}}
 async function api(url,body,method){const r=await fetch(url,{method:method||(body?"POST":"GET"),headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.message||"Falha no servidor ("+r.status+")");e.dados=d;e.status=r.status;throw e}return d}
@@ -1442,17 +1459,26 @@ function dividirTexto(texto){const nw=t=>(String(t).match(/[\p{L}\p{N}]+/gu)||[]
 async function criarManual(){const t=$("dMTexto").value.trim();if(!t){toast("Cole ou escreva a história.","err");$("dMTexto").focus();return}
   const r=dividirTexto(t);if(!r.clipes.length){toast("Não achei nada para virar clipe.","err");return}if(r.clipes.length>20){toast("Texto grande demais: divida em Parte 1 e Parte 2 (máx. 20 clipes).","err");return}
   r.clipes[r.clipes.length-1].som=$("dMSom").value;const pers=$("dMPers").value.trim()||r.nomes.map(n=>n+":").join("\n");
-  $("dManBtn").disabled=true;try{mostrarEp(await api("api/diretor/manual",{titulo:$("dMTit").value.trim()||r.titulo,personagens:pers,cenario:$("dMCen").value,formato:D.fmt,refId:D.refNovo,clipes:r.clipes}));limparIdeia();toast(`${r.clipes.length} clipes montados. Confira e gere os vídeos.`,"ok")}catch(e){toast(e.message,"err")}finally{$("dManBtn").disabled=false}}
-function setModo(m){D.modo=m;document.querySelectorAll("#dModo .pill").forEach(b=>b.classList.toggle("on",b.dataset.v===m));$("dManual").hidden=m!=="manual";$("dAuto").hidden=m==="manual";$("dManBtn").hidden=m!=="manual";$("dRotBtn").hidden=m==="manual";$("dNBox").hidden=m==="manual";$("dGpt").hidden=true;renderClipes()}
+  $("dManBtn").disabled=true;try{mostrarEp(await api("api/diretor/manual",{estilo:D.estilo,titulo:$("dMTit").value.trim()||r.titulo,personagens:pers,cenario:$("dMCen").value,formato:D.fmt,refId:D.refNovo,clipes:r.clipes}));limparIdeia();toast(`${r.clipes.length} clipes montados. Confira e gere os vídeos.`,"ok")}catch(e){toast(e.message,"err")}finally{$("dManBtn").disabled=false}}
+function setModo(m){D.modo=m;document.querySelectorAll("#dModo .pill").forEach(b=>b.classList.toggle("on",b.dataset.v===m));$("dManual").hidden=m!=="manual";$("dAuto").hidden=m==="manual";$("dManBtn").hidden=m!=="manual";$("dRotBtn").hidden=m==="manual"||!D.escolhida;$("dNBox").hidden=m==="manual"||!D.escolhida;$("dGpt").hidden=true;$("dSemIA").hidden=D.ia;$("dIdeiasBtn").disabled=!D.ia;renderClipes()}
 function pillsN(){$("dNPills").innerHTML=[4,6,8].map(n=>`<button class="pill${n===D.n?" on":""}" data-d="n" data-v="${n}">${n} clipes<small style="display:block;font-weight:500">${n*10}s · ~${n*D.custo} créd.</small></button>`).join("")}
 function refsHtml(sel,acao,comNenhuma){return(comNenhuma?`<button class="dref none${!sel?" on":""}" data-d="${acao}" data-v="">Sem referência</button>`:"")+D.refs.map(r=>`<button class="dref${r.id===sel?" on":""}" data-d="${acao}" data-v="${esc(r.id)}" title="${esc(r.nome)}"><img src="${esc(r.url)}" alt="" loading="lazy"><span>${esc(r.nome)}</span><span class="x" data-d="ref-del" data-v="${esc(r.id)}" title="Excluir imagem">×</span></button>`).join("")}
 async function carregarRefs(){try{D.refs=await api("api/diretor/referencias")}catch(e){D.refs=[]}$("dRefsNovo").innerHTML=refsHtml(D.refNovo,"ref-novo",true);if(D.ep)renderRef()}
 async function listarEps(){try{const l=await api("api/diretor/episodios");$("dEps").innerHTML=l.length?l.map(x=>`<div class="depw"><button class="dep" data-d="abrir-ep" data-v="${esc(x.id)}"><span><b>${esc(x.titulo)}</b><br><small>${new Date(x.criado).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})} · ${x.formato}</small></span><span class="dtag${x.prontas===x.cenas?" pronta":""}">${x.prontas}/${x.cenas} prontas</span></button><button class="ghost del" data-d="excluir-ep" data-v="${esc(x.id)}">Excluir</button></div>`).join(""):`<p class="note">Nenhum episódio ainda.</p>`}catch(e){$("dEps").innerHTML=`<p class="note">${esc(e.message)}</p>`}}
-function dadosIdeia(){return{ideia:$("dIdeiaIn").value.trim(),elenco:$("dElencoIn").value.trim(),anterior:$("dAnteriorIn").value.trim(),nCenas:D.n,formato:D.fmt,refId:D.refNovo}}
-async function criarRoteiro(){const d=dadosIdeia();if(!d.ideia){toast("Escreva a ideia do episódio.","err");$("dIdeiaIn").focus();return}
+function textoIdeia(t){return `${t.titulo}\n${t.resumo}\nProtagonista: ${t.protagonista}\nAntagonista: ${t.antagonista}\nConflito: ${t.conflito}`}
+function dadosIdeia(){const tema=$("dIdeiaIn").value.trim();return{ideia:D.escolhida?textoIdeia(D.escolhida)+(tema?`\nTema pedido: ${tema}`:""):tema,personagens:D.persPoster||undefined,estilo:D.estilo,elenco:$("dElencoIn").value.trim(),anterior:$("dAnteriorIn").value.trim(),nCenas:D.n,formato:D.fmt,refId:D.refNovo}}
+async function criarIdeias(){$("dIdeiasBtn").disabled=true;prog(true,"Criando 3 ideias…","Passo 1 · A ideia");
+  try{const r=await api("api/diretor/ideias",{tema:$("dIdeiaIn").value.trim(),estilo:D.estilo,evitar:D.ideias.map(i=>i.titulo).join("; ")});D.ideias=r.ideias;D.escolhida=null;$("dP2").hidden=true;$("dP3").hidden=true;setModo("ia");renderIdeias();$("dIdeiasBox").scrollIntoView({behavior:"smooth",block:"start"})}
+  catch(e){toast(e.message,"err")}finally{$("dIdeiasBtn").disabled=!D.ia;prog(false)}}
+function renderIdeias(){$("dIdeiasBox").innerHTML=D.ideias.length?`<span class="lbl">Qual das 3 você escolhe?</span>`+D.ideias.map((t,i)=>`<div class="dclip${D.escolhida===t?" gancho":""}"><b>${i+1}. ${esc(t.titulo)}</b><p class="note" style="margin:6px 0">${esc(t.resumo)}</p><p class="note" style="margin:0"><b>Protagonista:</b> ${esc(t.protagonista)}<br><b>Antagonista:</b> ${esc(t.antagonista)}<br><b>Conflito:</b> ${esc(t.conflito)}</p><button class="ghost" style="margin-top:8px" data-d="escolher-ideia" data-v="${i}">${D.escolhida===t?"Escolhida":"Escolher esta"}</button></div>`).join("")+`<button class="ghost" style="margin-top:10px" data-d="ideias">Outras 3 ideias</button>`:""}
+async function escolherIdeia(i){const t=D.ideias[i];if(!t)return;D.escolhida=t;renderIdeias();$("dP2").hidden=false;$("dP3").hidden=false;$("dEscolhida").innerHTML=`<b>${esc(t.titulo)}</b><br>${esc(t.conflito)}`;$("dPosterBox").hidden=true;setModo("ia");
+  prog(true,"Criando o prompt do pôster…","Passo 2 · Imagem de calibragem");try{const r=await api("api/diretor/poster",{ideia:textoIdeia(t),estilo:D.estilo,formato:D.fmt});$("dPosterIn").value=r.poster_prompt;D.persPoster=r.personagens;$("dP2").scrollIntoView({behavior:"smooth",block:"start"})}catch(e){toast(e.message,"err")}finally{prog(false)}}
+async function posterGerar(){const prompt=$("dPosterIn").value.trim();if(!prompt){toast("O prompt do pôster está vazio.","err");return}$("dPosterBtn").disabled=true;prog(true,"Gerando o pôster…","Leva até 2 minutos");
+  try{const r=await api("api/diretor/referencia",{prompt,formato:D.fmt,nome:D.escolhida?D.escolhida.titulo:"Pôster"});D.refNovo=r.id;$("dPosterImg").src=r.url;$("dPosterBox").hidden=false;await carregarRefs();$("dPosterBox").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){toast(e.message,"err")}finally{$("dPosterBtn").disabled=false;prog(false)}}
+async function criarRoteiro(){const d=dadosIdeia();if(!d.ideia){toast("Escolha uma das 3 ideias primeiro.","err");return}
   $("dRotBtn").disabled=true;prog(true,"Escrevendo o roteiro…","O diretor está montando os clipes de 10s");
   try{mostrarEp(await api("api/diretor/roteiro",d));limparIdeia();toast("Roteiro pronto. Confira as cenas.","ok")}
-  catch(e){if(e.dados&&e.dados.semIA){D.pedido=e.dados.pedido;$("dGpt").hidden=false;$("dGpt").scrollIntoView({behavior:"smooth"});toast("IA desligada: use o ChatGPT.")}else toast(e.message,"err")}
+  catch(e){toast(e.message,"err")}
   finally{$("dRotBtn").disabled=false;prog(false)}}
 async function gptCopiar(){try{if(!D.pedido)D.pedido=(await api("api/diretor/pedido",dadosIdeia())).pedido;await navigator.clipboard.writeText(D.pedido);toast("Pedido copiado. Cole no ChatGPT.","ok")}catch(e){toast("Não consegui copiar. Tente de novo.","err")}}
 async function gptUsar(){const j=$("dGptIn").value.trim();if(!j){toast("Cole o JSON do ChatGPT.","err");return}try{mostrarEp(await api("api/diretor/importar",{...dadosIdeia(),json:j}));limparIdeia()}catch(e){toast(e.message,"err")}}
@@ -1511,7 +1537,7 @@ async function gerar(numeros){const ep=D.ep;const pend=numeros?numeros.length:ep
 async function cenaAcao(n,acao,body){try{mostrarEp(await api(`api/diretor/episodios/${encodeURIComponent(D.ep.id)}/cena/${n}/${acao}`,body||{}))}catch(e){toast(e.message,"err")}}
 async function refazer(n){const box=document.querySelector(`.dscene[data-sc="${n}"]`);const body={};box.querySelectorAll("[data-ce]").forEach(i=>body[i.dataset.k]=i.value);await cenaAcao(n,"refazer",body);toast(`Cena ${n} na fila de novo.`,"ok")}
 async function reescrever(n,btn){const el=document.querySelector(`[data-nota="${n}"]`);const nota=el?el.value.trim():"";btn.disabled=true;prog(true,`Regenerando o texto da cena ${n}…`,"Não gasta crédito da VIDEOAPI");try{await cenaAcao(n,"reescrever",{nota});D.abertos.add(String(n));renderCenas();const c=D.ep.cenas.find(x=>x.numero===n);toast(c&&c.situacao==="pronta"?"Texto novo pronto. Toque em Regenerar vídeo para usar.":"Texto novo pronto. Confira e gere o vídeo.","ok")}finally{btn.disabled=false;prog(false)}}
-function limparIdeia(){["dIdeiaIn","dElencoIn","dAnteriorIn","dGptIn","dMTit","dMPers","dMCen","dMTexto"].forEach(i=>$(i).value="");renderClipes();D.refNovo=null;D.pedido=null;$("dGpt").hidden=true;$("dRefsNovo").innerHTML=refsHtml(null,"ref-novo",true)}
+function limparIdeia(){$("dRotBtn").hidden=true;$("dNBox").hidden=true;D.ideias=[];D.escolhida=null;D.persPoster=null;$("dIdeiasBox").innerHTML="";$("dP2").hidden=true;$("dP3").hidden=true;$("dPosterBox").hidden=true;$("dPosterIn").value="";["dIdeiaIn","dElencoIn","dAnteriorIn","dGptIn","dMTit","dMPers","dMCen","dMTexto"].forEach(i=>$(i).value="");renderClipes();D.refNovo=null;D.pedido=null;$("dGpt").hidden=true;$("dRefsNovo").innerHTML=refsHtml(null,"ref-novo",true)}
 function telaInicial(){clearTimeout(D.timer);D.ep=null;$("dEp").hidden=true;$("dIdeia").hidden=false;$("dLista").hidden=false;$("dFinal").hidden=true;$("dFinalVid").removeAttribute("src");$("dFinalVid").load();listarEps();scrollTo({top:0})}
 function certeza(t,txt){if(t.classList.contains("sure"))return true;document.querySelectorAll(".ghost.del.sure").forEach(b=>{b.classList.remove("sure");b.textContent=b.dataset.txt});t.dataset.txt=t.textContent;t.classList.add("sure");t.textContent=txt;setTimeout(()=>{if(t.isConnected&&t.classList.contains("sure")){t.classList.remove("sure");t.textContent=t.dataset.txt}},5000);return false}
 async function excluirEp(id,t){if(!certeza(t,"Toque de novo para excluir"))return;try{await api(`api/diretor/episodios/${encodeURIComponent(id)}/excluir`,{});toast("Episódio excluído.","ok");if(D.ep&&D.ep.id===id)telaInicial();else listarEps()}catch(e){toast(e.message,"err")}}
@@ -1530,7 +1556,7 @@ async function refEnviar(file){prog(true,"Enviando a imagem…");try{const data_
 async function usarRef(id){await carregarRefs();if(D.ep){await salvarCampos({refId:id||null});mostrarEp(D.ep)}}
 
 document.addEventListener("click",e=>{const t=e.target.closest("[data-d]");if(!t)return;const v=t.dataset.v;
-  ({n:()=>{D.n=+v;pillsN();renderClipes()},modo:()=>setModo(v),manual:criarManual,
+  ({n:()=>{D.n=+v;pillsN();renderClipes()},modo:()=>setModo(v),manual:criarManual,ideias:criarIdeias,"escolher-ideia":()=>escolherIdeia(+v),"poster-gerar":posterGerar,"poster-ok":()=>{if(!D.refNovo){toast("Gere o pôster primeiro.","err");return}toast("Pôster aprovado como referência. Agora escreva o episódio.","ok");$("dRotBtn").scrollIntoView({behavior:"smooth",block:"center"})},estilo:()=>{D.estilo=v;document.querySelectorAll("#dEstPills .pill").forEach(b=>b.classList.toggle("on",b===t))},
     fmt:()=>{D.fmt=v;document.querySelectorAll("#dFmtPills .pill").forEach(b=>b.classList.toggle("on",b===t))},
     "ref-novo":()=>{D.refNovo=v||null;$("dRefsNovo").innerHTML=refsHtml(D.refNovo,"ref-novo",true)},
     "ref-ep":()=>usarRef(v),
@@ -1555,7 +1581,7 @@ document.addEventListener("click",e=>{if(e.target.closest('[data-a="home"]'))cle
 pillsN();
 $("dMSom").innerHTML=SONS.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
 setModo("manual");
-fetch("api/status").then(r=>r.json()).then(s=>{const t=$("dIaTag");D.ia=!!s.ia;t.textContent=s.ia?"IA ligada":"Você escreve, o app monta";t.classList.toggle("off",!s.ia);$("dModo").hidden=!s.ia}).catch(()=>{});
+fetch("api/status").then(r=>r.json()).then(s=>{const t=$("dIaTag");D.ia=!!s.ia;t.textContent=s.ia?"IA ligada":"IA desligada";t.classList.toggle("off",!s.ia);setModo(s.ia?"ia":"manual")}).catch(()=>{});
 document.addEventListener("input",e=>{const t=e.target;if(t.id==="dMTexto"){clearTimeout(D.tTx);D.tTx=setTimeout(renderClipes,300)}if(t.dataset.mc!=null){const c=D.clipes[+t.dataset.mc];if(c)c[t.dataset.k]=t.value;if(t.dataset.k==="falas")document.querySelector(`[data-wcm="${t.dataset.mc}"]`).innerHTML=wcHtml(contaPalavras(t.value))}
   if(t.dataset.ce&&t.dataset.k==="falas"){const w=document.querySelector(`[data-wce="${t.dataset.ce}"]`);if(w)w.innerHTML=wcHtml(contaPalavras(t.value))}});
 }
