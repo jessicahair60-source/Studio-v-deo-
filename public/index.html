@@ -324,12 +324,12 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 </style>
 
 <header class="top"><div class="top-in">
-  <div class="brand"><button class="logo" data-a="home" aria-label="Menu inicial">EV</button><div><h1>Estúdio <span>Vídeos</span></h1><p class="home-only">Crie vídeos com inteligência artificial</p><button class="back tool-only" data-a="home">Menu · <b>Novelinhas</b></button></div></div>
+  <div class="brand"><button class="logo" data-a="home" aria-label="Menu inicial">EV</button><div><h1>Estúdio <span>Vídeos</span></h1><p class="home-only">Crie vídeos com inteligência artificial</p><button class="back tool-only" data-a="home">Menu · <b>Novelinhas</b></button><button class="back dir-only" data-a="home">Menu · <b>Diretor de Novelas</b></button></div></div>
   <nav class="stepnav tool-only" aria-label="Passos"><button data-go="1" id="sn1">1 História</button><button data-go="2" id="sn2">2 Revisar</button><button data-go="3" id="sn3">3 Falas e vídeo</button></nav>
   <div class="chips">
     <button class="chip" data-a="open-motor">Saldo <b id="motorTxt">VIDEOAPI</b></button>
     <button class="chip" data-a="open-hist">Histórico (<span id="histTxt">0</span>)</button>
-    <button class="chip" data-a="new-novela">Nova novela</button>
+    <button class="chip tool-only" data-a="new-novela">Nova novela</button>
   </div>
 </div>
 <div class="prog" id="prog"><div class="spin"></div><div><b id="progT">Processando…</b><div id="progS" style="opacity:.8"></div></div></div>
@@ -338,8 +338,8 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 <section class="home home-only" id="home">
   <div class="hero"><span class="kicker">Bem-vinda ao seu estúdio</span><h2>O que vamos criar hoje?</h2><p>Escolha uma ferramenta para começar.</p></div>
   <div class="tools">
-    <button class="tool" data-a="open-novela">
-      <b>Novelinhas</b><small>Histórias curtas de novela, com personagens que falam, prontas para Reels, TikTok e YouTube.</small><span class="go">Abrir</span>
+    <button class="tool" data-a="open-diretor">
+      <b>Diretor de Novelas</b><small>Da ideia ao episódio pronto: roteiro em clipes de 10s, imagem de referência para manter os rostos, gancho final para a Parte 2.</small><span class="go">Abrir</span>
     </button>
     <div class="tool soon" aria-disabled="true">
       <b>Novas ferramentas</b><small>Em breve aparecem aqui outras formas de criar vídeos.</small><span class="go">Em breve</span>
@@ -1246,3 +1246,242 @@ if(C&&C.use){
 }else{$("aiTag").textContent="Modo simples (sem IA)"}
 }
 </script>
+<!-- ============ DIRETOR DE NOVELAS VIRAIS ============ -->
+<style>
+body[data-view=diretor] .tool-only,body[data-view=diretor] .home-only{display:none!important}
+body:not([data-view=diretor]) .dir-only{display:none!important}
+.dwrap{max-width:980px;margin:0 auto;padding:22px max(4vw,16px) 80px}
+.dwrap .card h3{margin:0 0 4px;font:700 19px/1.2 "Plus Jakarta Sans",Inter,sans-serif}
+.drow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.drow>.btn{flex:1;min-width:180px}
+.dtag{display:inline-block;font-size:12px;font-weight:700;border-radius:8px;padding:3px 9px;background:var(--subtle);color:var(--muted)}
+.dtag.pronta{background:var(--ok-soft);color:var(--ok)}.dtag.gerando,.dtag.fila{background:var(--accent-soft);color:var(--accent)}
+.dtag.falhou{background:#FDECEC;color:var(--danger)}.dtag.gancho{background:var(--ink);color:#fff}
+.drefs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:8px}
+.dref{border:2px solid var(--line);border-radius:14px;padding:0;overflow:hidden;background:var(--subtle);position:relative;aspect-ratio:9/16}
+.dref img{width:100%;height:100%;object-fit:cover;display:block}
+.dref.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.dref span{position:absolute;left:0;right:0;bottom:0;background:rgba(23,19,26,.62);color:#fff;font-size:11px;padding:4px 6px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dref.none{display:grid;place-items:center;color:var(--muted);font-size:13px;font-weight:600}
+.dscene{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;background:var(--card)}
+.dscene.gancho{border-color:var(--ink)}
+.dscene.out{opacity:.55}
+.dscene-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.dscene-h b{font:700 16px "Plus Jakarta Sans",Inter,sans-serif}
+.dbody{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:14px;margin-top:10px}
+.dvid{aspect-ratio:9/16;border-radius:12px;background:var(--subtle);display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:12px;text-align:center;padding:0}
+.dvid video{width:100%;height:100%;object-fit:cover;background:#000}
+.dvid.w169{aspect-ratio:16/9}.dvid.w11{aspect-ratio:1/1}
+.dscene textarea{font-size:13px;line-height:1.45}
+.dscene details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);margin-top:8px}
+.dacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.dacts .ghost.on{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.dacts .ghost.off{background:#FDECEC;border-color:var(--danger);color:var(--danger)}
+.deps{display:grid;gap:8px;margin-top:8px}
+.dep{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);text-align:left;width:100%}
+.dep small{color:var(--muted)}
+.dfinal video{width:100%;max-height:70vh;border-radius:14px;background:#000;margin-top:10px}
+.dgpt textarea{font-size:12px}
+@media(max-width:640px){.dbody{grid-template-columns:1fr}.dvid{max-width:170px;margin:0 auto;width:100%}.drefs{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}}
+</style>
+
+<main class="dwrap dir-only" id="diretor">
+  <!-- Estado 1: ideia -->
+  <section class="card" id="dIdeia">
+    <div class="head"><div><span class="step">Diretor de Novelas Virais</span><h2>Novo episódio</h2></div><span class="ai-tag" id="dIaTag">IA</span></div>
+    <span class="lbl" style="margin-top:0">Ideia do episódio</span>
+    <textarea id="dIdeiaIn" rows="4" placeholder="Ex.: A empregada descobre que o patrão é o pai do filho da sobrinha da patroa, bem no dia do aniversário dela."></textarea>
+    <details class="more"><summary>Personagens e cenário (opcional)</summary>
+      <textarea id="dElencoIn" rows="3" placeholder="Ex.: Dona Lúcia, 60 anos, cabelo grisalho preso, vestido verde. Cenário: cozinha simples com filtro de barro."></textarea>
+    </details>
+    <details class="more"><summary>É a Parte 2 de outro episódio? (opcional)</summary>
+      <textarea id="dAnteriorIn" rows="3" placeholder="Resuma o episódio anterior e o gancho final."></textarea>
+    </details>
+    <div class="grid2">
+      <div><span class="lbl">Clipes de 10 segundos</span><div class="pills" id="dNPills"></div></div>
+      <div><span class="lbl">Formato</span><div class="pills" id="dFmtPills">
+        <button class="pill on" data-d="fmt" data-v="9:16">Vertical 9:16</button><button class="pill" data-d="fmt" data-v="16:9">16:9</button><button class="pill" data-d="fmt" data-v="1:1">1:1</button></div></div>
+    </div>
+    <span class="lbl">Imagem de referência (opcional agora, dá para escolher depois)</span>
+    <div class="drefs" id="dRefsNovo"></div>
+    <button class="btn" data-d="roteiro" id="dRotBtn">Criar roteiro</button>
+    <p class="note">Criar o roteiro não gasta crédito da VIDEOAPI.</p>
+    <div class="dgpt" id="dGpt" hidden>
+      <div class="info" style="display:block">A IA do servidor está desligada. Copie o pedido, cole no ChatGPT e cole aqui a resposta (o JSON).</div>
+      <button class="btn dark" data-d="gpt-copiar">Copiar pedido para o ChatGPT</button>
+      <textarea id="dGptIn" rows="6" style="margin-top:10px" placeholder="Cole aqui o JSON que o ChatGPT respondeu"></textarea>
+      <button class="btn" data-d="gpt-usar">Usar este roteiro</button>
+    </div>
+  </section>
+
+  <section class="card" id="dLista">
+    <h3>Seus episódios</h3>
+    <div class="deps" id="dEps"><p class="note">Carregando…</p></div>
+  </section>
+
+  <!-- Estado 2–4: episódio aberto -->
+  <section id="dEp" hidden>
+    <div class="card">
+      <div class="head"><div><span class="step" id="dEpSub">Episódio</span><h2 id="dEpTit">Título</h2></div>
+        <button class="ghost" data-d="voltar">Outro episódio</button></div>
+      <span class="lbl" style="margin-top:0">Título</span><input id="dTitIn">
+      <p class="note" id="dLogline"></p>
+      <details class="more"><summary>Personagens (aparência fixa usada em todas as cenas)</summary><div id="dPers"></div></details>
+    </div>
+
+    <div class="card">
+      <h3>Âncora visual</h3>
+      <p class="note" style="margin-top:0">A imagem de referência vai junto com cada cena, para manter rostos, roupas e cenário iguais.</p>
+      <div class="drefs" id="dRefsEp"></div>
+      <details class="more" id="dRefNova"><summary>Criar uma imagem de referência nova</summary>
+        <span class="lbl">Descrição da imagem (inglês, veio do roteiro)</span>
+        <textarea id="dRefPrompt" rows="4"></textarea>
+        <div class="drow" style="margin-top:4px">
+          <button class="btn" data-d="ref-gerar" id="dRefGerarBtn">Gerar imagem (<span id="dRefCusto">2</span> créd.)</button>
+          <label class="btn dark" style="text-align:center;display:grid;place-items:center;cursor:pointer">Enviar foto<input type="file" accept="image/png,image/jpeg,image/webp" id="dRefFile" hidden></label>
+        </div>
+        <label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dRefBase" style="width:auto"> Partir da referência marcada (ajustar sem perder os rostos, 5 créd.)</label>
+      </details>
+      <p class="note" id="dRefAviso" hidden>Sem imagem de referência, os rostos podem mudar de uma cena para outra.</p>
+    </div>
+
+    <div class="card">
+      <div class="head" style="margin-bottom:0"><div><h3>Cenas</h3><p class="note" style="margin:0" id="dResumo"></p></div></div>
+      <div id="dCenas"></div>
+      <button class="btn green" data-d="gerar" id="dGerarBtn">Gerar as cenas</button>
+      <button class="btn" data-d="cancelar" id="dCancelBtn" hidden style="background:#B91C1C">Cancelar as cenas que ainda não começaram</button>
+      <p class="note" id="dGerarNote"></p>
+    </div>
+
+    <div class="card dfinal">
+      <h3>Episódio final</h3>
+      <p class="note" style="margin-top:0" id="dJuntarInfo">Junta no servidor as cenas prontas, na ordem, sem as que você tirou.</p>
+      <button class="btn dark" data-d="juntar" id="dJuntarBtn">Juntar o episódio</button>
+      <div id="dFinal" hidden>
+        <video id="dFinalVid" controls playsinline preload="metadata"></video>
+        <a class="btn" id="dFinalDl" style="display:grid;place-items:center;text-decoration:none" download>Baixar o episódio</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const D={n:6,fmt:"9:16",refNovo:null,refs:[],ep:null,timer:null,confirmAt:0,abertos:new Set(),custo:10,juntando:false};
+function toast(m,t=""){const e=document.createElement("div");e.className="toast "+t;e.textContent=m;$("toasts").appendChild(e);setTimeout(()=>e.remove(),5000)}
+function prog(on,t="",s=""){$("prog").classList.toggle("on",on);if(on){$("progT").textContent=t;$("progS").textContent=s}}
+async function api(url,body,method){const r=await fetch(url,{method:method||(body?"POST":"GET"),headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.message||"Falha no servidor ("+r.status+")");e.dados=d;e.status=r.status;throw e}return d}
+const SIT={nova:"Não gerada",fila:"Na fila",gerando:"Gerando…",pronta:"Pronta",falhou:"Falhou"};
+const fmtCls=f=>f==="16:9"?" w169":f==="1:1"?" w11":"";
+
+/* ---------- abrir / fechar a ferramenta ---------- */
+function abrir(){document.body.dataset.view="diretor";scrollTo({top:0});carregarRefs();listarEps();if(D.ep)pegarEp(D.ep.id)}
+document.addEventListener("click",e=>{const t=e.target.closest('[data-a="open-diretor"]');if(t){e.preventDefault();abrir()}},true);
+
+/* ---------- estado 1: ideia ---------- */
+function pillsN(){$("dNPills").innerHTML=[4,6,8].map(n=>`<button class="pill${n===D.n?" on":""}" data-d="n" data-v="${n}">${n} clipes<small style="display:block;font-weight:500">${n*10}s · ~${n*D.custo} créd.</small></button>`).join("")}
+function refsHtml(sel,acao,comNenhuma){return(comNenhuma?`<button class="dref none${!sel?" on":""}" data-d="${acao}" data-v="">Sem referência</button>`:"")+D.refs.map(r=>`<button class="dref${r.id===sel?" on":""}" data-d="${acao}" data-v="${esc(r.id)}" title="${esc(r.nome)}"><img src="${esc(r.url)}" alt="" loading="lazy"><span>${esc(r.nome)}</span></button>`).join("")}
+async function carregarRefs(){try{D.refs=await api("api/diretor/referencias")}catch(e){D.refs=[]}$("dRefsNovo").innerHTML=refsHtml(D.refNovo,"ref-novo",true);if(D.ep)renderRef()}
+async function listarEps(){try{const l=await api("api/diretor/episodios");$("dEps").innerHTML=l.length?l.map(x=>`<button class="dep" data-d="abrir-ep" data-v="${esc(x.id)}"><span><b>${esc(x.titulo)}</b><br><small>${new Date(x.criado).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})} · ${x.formato}</small></span><span class="dtag${x.prontas===x.cenas?" pronta":""}">${x.prontas}/${x.cenas} prontas</span></button>`).join(""):`<p class="note">Nenhum episódio ainda.</p>`}catch(e){$("dEps").innerHTML=`<p class="note">${esc(e.message)}</p>`}}
+function dadosIdeia(){return{ideia:$("dIdeiaIn").value.trim(),elenco:$("dElencoIn").value.trim(),anterior:$("dAnteriorIn").value.trim(),nCenas:D.n,formato:D.fmt,refId:D.refNovo}}
+async function criarRoteiro(){const d=dadosIdeia();if(!d.ideia){toast("Escreva a ideia do episódio.","err");$("dIdeiaIn").focus();return}
+  $("dRotBtn").disabled=true;prog(true,"Escrevendo o roteiro…","O diretor está montando os clipes de 10s");
+  try{mostrarEp(await api("api/diretor/roteiro",d));toast("Roteiro pronto. Confira as cenas.","ok")}
+  catch(e){if(e.dados&&e.dados.semIA){D.pedido=e.dados.pedido;$("dGpt").hidden=false;$("dGpt").scrollIntoView({behavior:"smooth"});toast("IA desligada: use o ChatGPT.")}else toast(e.message,"err")}
+  finally{$("dRotBtn").disabled=false;prog(false)}}
+async function gptCopiar(){try{if(!D.pedido)D.pedido=(await api("api/diretor/pedido",dadosIdeia())).pedido;await navigator.clipboard.writeText(D.pedido);toast("Pedido copiado. Cole no ChatGPT.","ok")}catch(e){toast("Não consegui copiar. Tente de novo.","err")}}
+async function gptUsar(){const j=$("dGptIn").value.trim();if(!j){toast("Cole o JSON do ChatGPT.","err");return}try{mostrarEp(await api("api/diretor/importar",{...dadosIdeia(),json:j}));$("dGptIn").value="";$("dGpt").hidden=true}catch(e){toast(e.message,"err")}}
+
+/* ---------- estados 2–4: episódio ---------- */
+async function pegarEp(id){try{mostrarEp(await api("api/diretor/episodios/"+encodeURIComponent(id)))}catch(e){toast(e.message,"err")}}
+function mostrarEp(ep){D.ep=ep;D.custo=ep.custoCena||D.custo;pillsN();$("dIdeia").hidden=true;$("dLista").hidden=true;$("dEp").hidden=false;
+  $("dEpTit").textContent=ep.titulo;if(document.activeElement!==$("dTitIn"))$("dTitIn").value=ep.titulo;$("dLogline").textContent=ep.logline||"";
+  $("dEpSub").textContent=`${ep.cenas.length} clipes de 10s · ${ep.formato}`;
+  $("dPers").innerHTML=(ep.personagens||[]).map(p=>`<span class="lbl">${esc(p.nome)}</span><textarea rows="2" data-dp="${esc(p.nome)}">${esc(p.visual)}</textarea>`).join("")||`<p class="note">Sem personagens listados.</p>`;
+  if(!$("dRefPrompt").value||$("dRefPrompt").dataset.ep!==ep.id){$("dRefPrompt").value=ep.referencia_prompt||"";$("dRefPrompt").dataset.ep=ep.id}
+  renderRef();renderCenas();vigiar()}
+function renderRef(){const ep=D.ep;if(!ep)return;$("dRefsEp").innerHTML=refsHtml(ep.refId,"ref-ep",true);$("dRefAviso").hidden=!!ep.refId;$("dRefBase").disabled=!ep.refId;$("dRefCusto").textContent=$("dRefBase").checked&&ep.refId?5:2;if(!ep.refId&&!D.refs.length)$("dRefNova").open=true}
+function renderCenas(){const ep=D.ep;const foco=document.activeElement&&$("dCenas").contains(document.activeElement)?document.activeElement:null;
+  if(foco&&/TEXTAREA|INPUT/.test(foco.tagName)){atualizarStatus();return}
+  $("dCenas").querySelectorAll("details[data-c]").forEach(d=>{const k=d.dataset.c;d.open?D.abertos.add(k):D.abertos.delete(k)});
+  $("dCenas").innerHTML=ep.cenas.map(c=>{const n=c.numero;const prontas=c.tomadas.filter(t=>t.status==="done");
+    const vid=c.video?`<video src="${esc(c.video)}" controls playsinline preload="metadata"></video>`:(c.situacao==="gerando"||c.situacao==="fila")?`<div class="wait" style="border:0"><div class="spin"></div><span>${SIT[c.situacao]}</span></div>`:`<span>${c.situacao==="falhou"?"Falhou":"Sem vídeo"}</span>`;
+    const ultima=c.tomadas[c.tomadas.length-1];
+    return `<div class="dscene${c.e_gancho_final?" gancho":""}${c.aprovada===false?" out":""}" data-sc="${n}">
+      <div class="dscene-h"><b>Clipe ${n} · 10s</b><span>${c.e_gancho_final?'<span class="dtag gancho">Gancho final</span> ':""}<span class="dtag ${c.situacao}" data-st="${n}">${SIT[c.situacao]}${c.tomadas.length>1?` · ${c.tomadas.length} tomadas`:""}</span></span></div>
+      <div class="dbody"><div>
+        <input data-ce="${n}" data-k="resumo_cena" value="${esc(c.resumo_cena)}">
+        ${ultima&&ultima.status==="fail"&&ultima.erro?`<p class="note" style="color:var(--danger)">${esc(ultima.erro)}</p>`:""}
+        ${ultima&&ultima.pausa?`<p class="note">A VIDEOAPI chegou no limite do dia. A fila tenta de novo sozinha às ${new Date(ultima.pausa).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}.</p>`:""}
+        <details data-c="${n}"${D.abertos.has(String(n))?" open":""}><summary>Prompts da cena (dá para editar)</summary>
+          <span class="lbl">image_prompt (quadro inicial)</span><textarea rows="3" data-ce="${n}" data-k="image_prompt">${esc(c.image_prompt)}</textarea>
+          <span class="lbl">video_prompt (câmera, ação, som, trilha e falas)</span><textarea rows="7" data-ce="${n}" data-k="video_prompt">${esc(c.video_prompt)}</textarea>
+          <span class="lbl">Pedir ajuste à IA</span><div class="drow"><input data-nota="${n}" placeholder="Ex.: ela deve chorar e o som final é uma porta batendo" style="flex:1"><button class="ghost" data-d="reescrever" data-v="${n}">Reescrever</button></div>
+        </details>
+        ${prontas.length>1?`<span class="lbl">Tomada usada</span><div class="pills">${prontas.map((t,i)=>`<button class="pill${t.qid===c.escolhida?" on":""}" data-d="tomada" data-v="${n}" data-q="${esc(t.qid)}">Tomada ${i+1}</button>`).join("")}</div>`:""}
+        <div class="dacts">
+          ${c.situacao==="nova"||c.situacao==="falhou"?`<button class="ghost" data-d="gerar-uma" data-v="${n}">Gerar esta (${D.custo} créd.)</button>`:""}
+          ${c.situacao==="pronta"?`<button class="ghost" data-d="refazer" data-v="${n}">Refazer (${D.custo} créd.)</button>`:""}
+          ${c.situacao==="pronta"?`<button class="ghost${c.aprovada===true?" on":""}" data-d="aprovar" data-v="${n}">Aprovada</button><button class="ghost${c.aprovada===false?" off":""}" data-d="tirar" data-v="${n}">Tirar do episódio</button>`:""}
+        </div>
+      </div><div class="dvid${fmtCls(ep.formato)}">${vid}</div></div></div>`}).join("");
+  atualizarStatus()}
+function atualizarStatus(){const ep=D.ep;const c=ep.cenas;const pend=c.filter(x=>x.situacao==="nova"||x.situacao==="falhou").length;const run=c.filter(x=>x.situacao==="fila"||x.situacao==="gerando").length;const ok=c.filter(x=>x.situacao==="pronta").length;
+  c.forEach(x=>{const el=document.querySelector(`[data-st="${x.numero}"]`);if(el){el.className="dtag "+x.situacao;el.textContent=SIT[x.situacao]+(x.tomadas.length>1?` · ${x.tomadas.length} tomadas`:"")}});
+  $("dResumo").textContent=`${ok} pronta${ok===1?"":"s"} · ${run} gerando · ${pend} faltando · ${c.length*10}s no total`;
+  const b=$("dGerarBtn");b.hidden=!pend;b.className="btn green";b.textContent=`Gerar ${pend===c.length?"todas as":"as"} ${pend} cena${pend===1?"":"s"} (${pend*D.custo} créd.)`;D.confirmAt=0;
+  $("dCancelBtn").hidden=!c.some(x=>x.situacao==="fila");
+  $("dGerarNote").textContent=run?"O servidor está gerando. Pode fechar o app: as cenas continuam e aparecem aqui quando ficarem prontas.":pend?`Cada cena custa ${D.custo} créditos na VIDEOAPI e leva uns 2 a 5 minutos.`:"Todas as cenas foram geradas.";
+  const usar=c.filter(x=>x.situacao==="pronta"&&x.aprovada!==false).length;$("dJuntarBtn").disabled=!usar||D.juntando;$("dJuntarInfo").textContent=usar?`Junta ${usar} cena${usar===1?"":"s"} (${usar*10}s) no servidor, na ordem${usar<c.length?`. ${c.length-usar} fica${c.length-usar===1?"":"m"} de fora (não pronta ou tirada)`:""}.`:"Gere as cenas primeiro."}
+function vigiar(){clearTimeout(D.timer);if(!D.ep||document.body.dataset.view!=="diretor")return;if(D.ep.cenas.some(c=>c.situacao==="fila"||c.situacao==="gerando"))D.timer=setTimeout(async()=>{try{const ep=await api("api/diretor/episodios/"+encodeURIComponent(D.ep.id));const antes=JSON.stringify(D.ep.cenas.map(c=>[c.situacao,c.video,c.tomadas.length]));D.ep=ep;if(antes!==JSON.stringify(ep.cenas.map(c=>[c.situacao,c.video,c.tomadas.length])))renderCenas();else atualizarStatus()}catch(e){}vigiar()},6000)}
+
+/* ---------- ações ---------- */
+async function salvarCampos(extra){if(!D.ep)return;try{D.ep=await api("api/diretor/episodios/"+encodeURIComponent(D.ep.id),extra)}catch(e){toast(e.message,"err")}}
+async function gerar(numeros){const ep=D.ep;const pend=numeros?numeros.length:ep.cenas.filter(c=>c.situacao==="nova"||c.situacao==="falhou").length;
+  if(!numeros&&Date.now()-D.confirmAt>6000){D.confirmAt=Date.now();const b=$("dGerarBtn");b.className="btn confirm";b.textContent=`Confirmar: gastar ${pend*D.custo} créditos${ep.refId?"":" (sem referência)"}`;return}
+  try{const r=await api(`api/diretor/episodios/${encodeURIComponent(ep.id)}/gerar`,numeros?{numeros}:{});mostrarEp(r.episodio);toast(`${r.enviadas} cena${r.enviadas===1?"":"s"} na fila (${r.custo} créd.).`,"ok")}catch(e){toast(e.message,"err")}}
+async function cenaAcao(n,acao,body){try{mostrarEp(await api(`api/diretor/episodios/${encodeURIComponent(D.ep.id)}/cena/${n}/${acao}`,body||{}))}catch(e){toast(e.message,"err")}}
+async function refazer(n){const box=document.querySelector(`.dscene[data-sc="${n}"]`);const body={};box.querySelectorAll("[data-ce]").forEach(i=>body[i.dataset.k]=i.value);await cenaAcao(n,"refazer",body);toast(`Cena ${n} na fila de novo.`,"ok")}
+async function reescrever(n,btn){const nota=document.querySelector(`[data-nota="${n}"]`).value.trim();if(!nota){toast("Escreva o que precisa mudar.","err");return}btn.disabled=true;prog(true,`Reescrevendo a cena ${n}…`,"Depois é só tocar em Refazer");try{await cenaAcao(n,"reescrever",{nota});D.abertos.add(String(n));renderCenas();toast("Prompt reescrito. Confira e toque em Refazer.","ok")}finally{btn.disabled=false;prog(false)}}
+async function juntar(){const ep=D.ep;D.juntando=true;atualizarStatus();prog(true,"Juntando o episódio…","Pode levar 1 a 3 minutos");
+  try{const r=await api(`api/diretor/episodios/${encodeURIComponent(ep.id)}/juntar`,{});const t0=Date.now();
+    for(;;){await new Promise(z=>setTimeout(z,3000));let st;try{st=await api("api/juntar/"+r.job)}catch(e){if(e.status===404)throw e;if(Date.now()-t0>15*60e3)throw new Error("Demorou demais. Tente de novo.");continue}
+      if(st.status==="done"){const url="api/juntar/"+r.job+"/arquivo";$("dFinalVid").src=url;$("dFinalDl").href=url;$("dFinalDl").download=(ep.titulo||"episodio").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w-]+/g,"_")+".mp4";$("dFinal").hidden=false;$("dFinal").scrollIntoView({behavior:"smooth"});toast(st.puladas?`Pronto. ${st.puladas} cena(s) pulada(s) porque o vídeo não estava disponível.`:"Episódio pronto!","ok");break}
+      if(st.status==="fail")throw new Error(st.message||"Não consegui juntar.")}}
+  catch(e){toast(e.message,"err")}finally{D.juntando=false;prog(false);atualizarStatus()}}
+async function refGerar(){const ep=D.ep;const prompt=$("dRefPrompt").value.trim();if(!prompt){toast("Escreva a descrição da imagem.","err");return}
+  $("dRefGerarBtn").disabled=true;prog(true,"Gerando a imagem de referência…","Leva até 2 minutos");
+  try{const r=await api("api/diretor/referencia",{prompt,formato:ep.formato,nome:ep.titulo,baseRefId:$("dRefBase").checked?ep.refId:undefined});await usarRef(r.id);toast("Imagem pronta e marcada. Se não gostar, gere outra.","ok")}catch(e){toast(e.message,"err")}finally{$("dRefGerarBtn").disabled=false;prog(false)}}
+function encolher(file){return new Promise((ok,erro)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);ok(c.toDataURL("image/jpeg",.9).split(",")[1])};img.onerror=()=>erro(new Error("Imagem inválida."));img.src=URL.createObjectURL(file)})}
+async function refEnviar(file){prog(true,"Enviando a imagem…");try{const data_base64=await encolher(file);const r=await api("api/diretor/referencia",{modo:"enviar",mime_type:"image/jpeg",data_base64,nome:file.name.replace(/\.\w+$/,"")});await usarRef(r.id);toast("Foto salva como referência.","ok")}catch(e){toast(e.message,"err")}finally{prog(false)}}
+async function usarRef(id){await carregarRefs();if(D.ep){await salvarCampos({refId:id||null});mostrarEp(D.ep)}}
+
+document.addEventListener("click",e=>{const t=e.target.closest("[data-d]");if(!t)return;const v=t.dataset.v;
+  ({n:()=>{D.n=+v;pillsN()},
+    fmt:()=>{D.fmt=v;document.querySelectorAll("#dFmtPills .pill").forEach(b=>b.classList.toggle("on",b===t))},
+    "ref-novo":()=>{D.refNovo=v||null;$("dRefsNovo").innerHTML=refsHtml(D.refNovo,"ref-novo",true)},
+    "ref-ep":()=>usarRef(v),
+    roteiro:criarRoteiro,"gpt-copiar":gptCopiar,"gpt-usar":gptUsar,
+    "abrir-ep":()=>pegarEp(v),
+    voltar:()=>{clearTimeout(D.timer);D.ep=null;$("dEp").hidden=true;$("dIdeia").hidden=false;$("dLista").hidden=false;$("dFinal").hidden=true;listarEps();scrollTo({top:0})},
+    gerar:()=>gerar(),"gerar-uma":()=>gerar([+v]),refazer:()=>refazer(+v),reescrever:()=>reescrever(+v,t),
+    tomada:()=>cenaAcao(+v,"escolher",{qid:t.dataset.q}),
+    aprovar:()=>{const c=D.ep.cenas.find(x=>x.numero===+v);cenaAcao(+v,"escolher",{aprovada:c.aprovada===true?null:true})},
+    tirar:()=>{const c=D.ep.cenas.find(x=>x.numero===+v);cenaAcao(+v,"escolher",{aprovada:c.aprovada===false?null:false})},
+    cancelar:async()=>{try{const r=await api(`api/diretor/episodios/${encodeURIComponent(D.ep.id)}/cancelar`,{});mostrarEp(r.episodio);toast(`${r.cancelados} cena(s) cancelada(s), sem cobrança.`,"ok")}catch(e){toast(e.message,"err")}},
+    juntar,"ref-gerar":refGerar})[t.dataset.d]?.()});
+document.addEventListener("change",e=>{const t=e.target;if(!D.ep)return;
+  if(t.dataset.ce){const c=D.ep.cenas.find(x=>x.numero===+t.dataset.ce);if(c&&c[t.dataset.k]!==t.value){c[t.dataset.k]=t.value;salvarCampos({cenas:[{numero:c.numero,[t.dataset.k]:t.value}]})}}
+  else if(t.dataset.dp!=null){const ps=(D.ep.personagens||[]).map(p=>p.nome===t.dataset.dp?{...p,visual:t.value}:p);salvarCampos({personagens:ps})}
+  else if(t.id==="dTitIn"&&t.value.trim()){$("dEpTit").textContent=t.value;salvarCampos({titulo:t.value})}
+  else if(t.id==="dRefFile"&&t.files[0]){refEnviar(t.files[0]);t.value=""}
+  else if(t.id==="dRefBase")renderRef()});
+document.addEventListener("click",e=>{if(e.target.closest('[data-a="home"]'))clearTimeout(D.timer)});
+
+pillsN();
+fetch("api/status").then(r=>r.json()).then(s=>{const t=$("dIaTag");t.textContent=s.ia?"IA ligada":"IA desligada · use o ChatGPT";t.classList.toggle("off",!s.ia)}).catch(()=>{});
+}
+</script>
+
