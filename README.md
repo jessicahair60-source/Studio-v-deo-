@@ -22,7 +22,7 @@
    O painel usa o `Dockerfile` ou o `docker-compose.yml` sozinho.
 2. Nas **variáveis de ambiente** do painel, preencha:
    - `APP_USUARIO` e `APP_SENHA` (o login do app)
-   - `OPENROUTER_API_KEY` (IA das histórias: Gemini pelo OpenRouter; opcional `OPENROUTER_MODELO`, padrão `google/gemini-3.8-flash`)
+   - `OPENROUTER_API_KEY` (IA das histórias e análise de vídeos virais: Gemini pelo OpenRouter; opcional `OPENROUTER_MODELO`, padrão `google/gemini-3.8-flash`)
    - `VIDEOAPI_KEY` (chave da VIDEOAPI, começa com `sk-`)
 3. Porta do app: **3000**. Se o painel pedir, ligue o seu domínio nele.
 4. Clique em Deploy. Toda vez que o repositório mudar, é só fazer Deploy de novo.

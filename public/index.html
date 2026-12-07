@@ -1315,6 +1315,15 @@ select{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:12
       <span class="lbl" style="margin-top:0">Passo 1 · A ideia</span>
       <textarea id="dIdeiaIn" rows="2" placeholder="Tema (opcional). Ex.: traição na feira, herança, casamento"></textarea>
       <button class="btn dark" data-d="ideias" id="dIdeiasBtn" style="margin-top:8px">Criar 3 ideias</button>
+      <details class="more" id="dViral"><summary>Ou copie a fórmula de uma novela que viralizou</summary>
+        <input id="dLinkIn" placeholder="Cole o link do YouTube, Instagram ou TikTok" inputmode="url">
+        <div class="row" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+          <button class="btn dark" data-d="analisar" id="dAnalisarBtn" style="margin-top:0">Analisar o link</button>
+          <label class="btn" style="margin-top:0;text-align:center;display:grid;place-items:center;cursor:pointer">Enviar o vídeo<input type="file" accept="video/*" id="dVidFile" hidden></label>
+        </div>
+        <p class="note" style="margin:6px 0 0">A IA assiste, explica por que viralizou e cria 3 variações novas com a mesma fórmula. Se o link não abrir (Instagram às vezes pede login), baixe o vídeo e envie o arquivo.</p>
+        <div id="dAnaliseBox"></div>
+      </details>
       <div id="dIdeiasBox"></div>
       <div id="dP2" hidden>
         <span class="lbl">Passo 2 · Imagem de calibragem (pôster)</span>
@@ -1460,7 +1469,7 @@ async function criarManual(){const t=$("dMTexto").value.trim();if(!t){toast("Col
   const r=dividirTexto(t);if(!r.clipes.length){toast("Não achei nada para virar clipe.","err");return}if(r.clipes.length>20){toast("Texto grande demais: divida em Parte 1 e Parte 2 (máx. 20 clipes).","err");return}
   r.clipes[r.clipes.length-1].som=$("dMSom").value;const pers=$("dMPers").value.trim()||r.nomes.map(n=>n+":").join("\n");
   $("dManBtn").disabled=true;try{mostrarEp(await api("api/diretor/manual",{estilo:D.estilo,titulo:$("dMTit").value.trim()||r.titulo,personagens:pers,cenario:$("dMCen").value,formato:D.fmt,refId:D.refNovo,clipes:r.clipes}));limparIdeia();toast(`${r.clipes.length} clipes montados. Confira e gere os vídeos.`,"ok")}catch(e){toast(e.message,"err")}finally{$("dManBtn").disabled=false}}
-function setModo(m){D.modo=m;document.querySelectorAll("#dModo .pill").forEach(b=>b.classList.toggle("on",b.dataset.v===m));$("dManual").hidden=m!=="manual";$("dAuto").hidden=m==="manual";$("dManBtn").hidden=m!=="manual";$("dRotBtn").hidden=m==="manual"||!D.escolhida;$("dNBox").hidden=m==="manual"||!D.escolhida;$("dGpt").hidden=true;$("dSemIA").hidden=D.ia;$("dIdeiasBtn").disabled=!D.ia;renderClipes()}
+function setModo(m){D.modo=m;document.querySelectorAll("#dModo .pill").forEach(b=>b.classList.toggle("on",b.dataset.v===m));$("dManual").hidden=m!=="manual";$("dAuto").hidden=m==="manual";$("dManBtn").hidden=m!=="manual";$("dRotBtn").hidden=m==="manual"||!D.escolhida;$("dNBox").hidden=m==="manual"||!D.escolhida;$("dGpt").hidden=true;$("dSemIA").hidden=D.ia;$("dIdeiasBtn").disabled=!D.ia;$("dAnalisarBtn").disabled=!D.ia;renderClipes()}
 function pillsN(){$("dNPills").innerHTML=[4,6,8].map(n=>`<button class="pill${n===D.n?" on":""}" data-d="n" data-v="${n}">${n} clipes<small style="display:block;font-weight:500">${n*10}s · ~${n*D.custo} créd.</small></button>`).join("")}
 function refsHtml(sel,acao,comNenhuma){return(comNenhuma?`<button class="dref none${!sel?" on":""}" data-d="${acao}" data-v="">Sem referência</button>`:"")+D.refs.map(r=>`<button class="dref${r.id===sel?" on":""}" data-d="${acao}" data-v="${esc(r.id)}" title="${esc(r.nome)}"><img src="${esc(r.url)}" alt="" loading="lazy"><span>${esc(r.nome)}</span><span class="x" data-d="ref-del" data-v="${esc(r.id)}" title="Excluir imagem">×</span></button>`).join("")}
 async function carregarRefs(){try{D.refs=await api("api/diretor/referencias")}catch(e){D.refs=[]}$("dRefsNovo").innerHTML=refsHtml(D.refNovo,"ref-novo",true);if(D.ep)renderRef()}
@@ -1470,6 +1479,15 @@ function dadosIdeia(){const tema=$("dIdeiaIn").value.trim();return{ideia:D.escol
 async function criarIdeias(){$("dIdeiasBtn").disabled=true;prog(true,"Criando 3 ideias…","Passo 1 · A ideia");
   try{const r=await api("api/diretor/ideias",{tema:$("dIdeiaIn").value.trim(),estilo:D.estilo,evitar:D.ideias.map(i=>i.titulo).join("; ")});D.ideias=r.ideias;D.escolhida=null;$("dP2").hidden=true;$("dP3").hidden=true;setModo("ia");renderIdeias();$("dIdeiasBox").scrollIntoView({behavior:"smooth",block:"start"})}
   catch(e){toast(e.message,"err")}finally{$("dIdeiasBtn").disabled=!D.ia;prog(false)}}
+async function analisarViral(file){const link=$("dLinkIn").value.trim();if(!file&&!link){toast("Cole um link ou envie o vídeo.","err");return}
+  $("dAnalisarBtn").disabled=true;prog(true,file?"Enviando o vídeo e analisando…":"Assistindo ao vídeo e analisando…","Pode levar 1 ou 2 minutos");
+  try{let r;const tema=$("dIdeiaIn").value.trim();
+    if(file){const q=new URLSearchParams({estilo:D.estilo,tema});const x=await fetch("api/diretor/analisar-arquivo?"+q,{method:"POST",headers:{"Content-Type":file.type||"video/mp4"},body:file});r=await x.json().catch(()=>({}));if(!x.ok)throw new Error(r.message||"Falha no servidor ("+x.status+")")}
+    else r=await api("api/diretor/analisar",{link,estilo:D.estilo,tema});
+    D.analise=r;renderAnalise();D.ideias=r.ideias;D.escolhida=null;$("dP2").hidden=true;$("dP3").hidden=true;setModo("ia");renderIdeias();$("dAnaliseBox").scrollIntoView({behavior:"smooth",block:"start"})}
+  catch(e){toast(e.message,"err")}finally{$("dAnalisarBtn").disabled=!D.ia;prog(false)}}
+function renderAnalise(){const a=D.analise;if(!a){$("dAnaliseBox").innerHTML="";return}
+  $("dAnaliseBox").innerHTML=`<div class="dclip" style="margin-top:10px"><b>Por que viralizou</b><p class="note" style="margin:6px 0">${esc(a.resumo)}</p><ul class="note" style="margin:6px 0;padding-left:18px">${a.por_que_viralizou.map(m=>`<li>${esc(m)}</li>`).join("")}</ul><p class="note" style="margin:0"><b>Gancho do começo:</b> ${esc(a.gancho_inicial)}<br><b>Gancho do fim:</b> ${esc(a.gancho_final)}</p>${a.falas.length?`<details style="margin-top:8px"><summary class="note" style="cursor:pointer;font-weight:600">Falas do vídeo (${a.falas.length})</summary><p class="note" style="margin:6px 0 0">${a.falas.map(f=>`<b>${esc(f.personagem||"—")}:</b> ${esc(f.fala)}`).join("<br>")}</p></details>`:""}</div>`}
 function renderIdeias(){$("dIdeiasBox").innerHTML=D.ideias.length?`<span class="lbl">Qual das 3 você escolhe?</span>`+D.ideias.map((t,i)=>`<div class="dclip${D.escolhida===t?" gancho":""}"><b>${i+1}. ${esc(t.titulo)}</b><p class="note" style="margin:6px 0">${esc(t.resumo)}</p><p class="note" style="margin:0"><b>Protagonista:</b> ${esc(t.protagonista)}<br><b>Antagonista:</b> ${esc(t.antagonista)}<br><b>Conflito:</b> ${esc(t.conflito)}</p><button class="ghost" style="margin-top:8px" data-d="escolher-ideia" data-v="${i}">${D.escolhida===t?"Escolhida":"Escolher esta"}</button></div>`).join("")+`<button class="ghost" style="margin-top:10px" data-d="ideias">Outras 3 ideias</button>`:""}
 async function escolherIdeia(i){const t=D.ideias[i];if(!t)return;D.escolhida=t;renderIdeias();$("dP2").hidden=false;$("dP3").hidden=false;$("dEscolhida").innerHTML=`<b>${esc(t.titulo)}</b><br>${esc(t.conflito)}`;$("dPosterBox").hidden=true;setModo("ia");
   prog(true,"Criando o prompt do pôster…","Passo 2 · Imagem de calibragem");try{const r=await api("api/diretor/poster",{ideia:textoIdeia(t),estilo:D.estilo,formato:D.fmt});$("dPosterIn").value=r.poster_prompt;D.persPoster=r.personagens;$("dP2").scrollIntoView({behavior:"smooth",block:"start"})}catch(e){toast(e.message,"err")}finally{prog(false)}}
@@ -1537,7 +1555,7 @@ async function gerar(numeros){const ep=D.ep;const pend=numeros?numeros.length:ep
 async function cenaAcao(n,acao,body){try{mostrarEp(await api(`api/diretor/episodios/${encodeURIComponent(D.ep.id)}/cena/${n}/${acao}`,body||{}))}catch(e){toast(e.message,"err")}}
 async function refazer(n){const box=document.querySelector(`.dscene[data-sc="${n}"]`);const body={};box.querySelectorAll("[data-ce]").forEach(i=>body[i.dataset.k]=i.value);await cenaAcao(n,"refazer",body);toast(`Cena ${n} na fila de novo.`,"ok")}
 async function reescrever(n,btn){const el=document.querySelector(`[data-nota="${n}"]`);const nota=el?el.value.trim():"";btn.disabled=true;prog(true,`Regenerando o texto da cena ${n}…`,"Não gasta crédito da VIDEOAPI");try{await cenaAcao(n,"reescrever",{nota});D.abertos.add(String(n));renderCenas();const c=D.ep.cenas.find(x=>x.numero===n);toast(c&&c.situacao==="pronta"?"Texto novo pronto. Toque em Regenerar vídeo para usar.":"Texto novo pronto. Confira e gere o vídeo.","ok")}finally{btn.disabled=false;prog(false)}}
-function limparIdeia(){$("dRotBtn").hidden=true;$("dNBox").hidden=true;D.ideias=[];D.escolhida=null;D.persPoster=null;$("dIdeiasBox").innerHTML="";$("dP2").hidden=true;$("dP3").hidden=true;$("dPosterBox").hidden=true;$("dPosterIn").value="";["dIdeiaIn","dElencoIn","dAnteriorIn","dGptIn","dMTit","dMPers","dMCen","dMTexto"].forEach(i=>$(i).value="");renderClipes();D.refNovo=null;D.pedido=null;$("dGpt").hidden=true;$("dRefsNovo").innerHTML=refsHtml(null,"ref-novo",true)}
+function limparIdeia(){$("dRotBtn").hidden=true;$("dNBox").hidden=true;D.ideias=[];D.escolhida=null;D.persPoster=null;D.analise=null;$("dIdeiasBox").innerHTML="";$("dAnaliseBox").innerHTML="";$("dLinkIn").value="";$("dP2").hidden=true;$("dP3").hidden=true;$("dPosterBox").hidden=true;$("dPosterIn").value="";["dIdeiaIn","dElencoIn","dAnteriorIn","dGptIn","dMTit","dMPers","dMCen","dMTexto"].forEach(i=>$(i).value="");renderClipes();D.refNovo=null;D.pedido=null;$("dGpt").hidden=true;$("dRefsNovo").innerHTML=refsHtml(null,"ref-novo",true)}
 function telaInicial(){clearTimeout(D.timer);D.ep=null;$("dEp").hidden=true;$("dIdeia").hidden=false;$("dLista").hidden=false;$("dFinal").hidden=true;$("dFinalVid").removeAttribute("src");$("dFinalVid").load();listarEps();scrollTo({top:0})}
 function certeza(t,txt){if(t.classList.contains("sure"))return true;document.querySelectorAll(".ghost.del.sure").forEach(b=>{b.classList.remove("sure");b.textContent=b.dataset.txt});t.dataset.txt=t.textContent;t.classList.add("sure");t.textContent=txt;setTimeout(()=>{if(t.isConnected&&t.classList.contains("sure")){t.classList.remove("sure");t.textContent=t.dataset.txt}},5000);return false}
 async function excluirEp(id,t){if(!certeza(t,"Toque de novo para excluir"))return;try{await api(`api/diretor/episodios/${encodeURIComponent(id)}/excluir`,{});toast("Episódio excluído.","ok");if(D.ep&&D.ep.id===id)telaInicial();else listarEps()}catch(e){toast(e.message,"err")}}
@@ -1556,7 +1574,7 @@ async function refEnviar(file){prog(true,"Enviando a imagem…");try{const data_
 async function usarRef(id){await carregarRefs();if(D.ep){await salvarCampos({refId:id||null});mostrarEp(D.ep)}}
 
 document.addEventListener("click",e=>{const t=e.target.closest("[data-d]");if(!t)return;const v=t.dataset.v;
-  ({n:()=>{D.n=+v;pillsN();renderClipes()},modo:()=>setModo(v),manual:criarManual,ideias:criarIdeias,"escolher-ideia":()=>escolherIdeia(+v),"poster-gerar":posterGerar,"poster-ok":()=>{if(!D.refNovo){toast("Gere o pôster primeiro.","err");return}toast("Pôster aprovado como referência. Agora escreva o episódio.","ok");$("dRotBtn").scrollIntoView({behavior:"smooth",block:"center"})},estilo:()=>{D.estilo=v;document.querySelectorAll("#dEstPills .pill").forEach(b=>b.classList.toggle("on",b===t))},
+  ({n:()=>{D.n=+v;pillsN();renderClipes()},modo:()=>setModo(v),manual:criarManual,ideias:criarIdeias,analisar:()=>analisarViral(),"escolher-ideia":()=>escolherIdeia(+v),"poster-gerar":posterGerar,"poster-ok":()=>{if(!D.refNovo){toast("Gere o pôster primeiro.","err");return}toast("Pôster aprovado como referência. Agora escreva o episódio.","ok");$("dRotBtn").scrollIntoView({behavior:"smooth",block:"center"})},estilo:()=>{D.estilo=v;document.querySelectorAll("#dEstPills .pill").forEach(b=>b.classList.toggle("on",b===t))},
     fmt:()=>{D.fmt=v;document.querySelectorAll("#dFmtPills .pill").forEach(b=>b.classList.toggle("on",b===t))},
     "ref-novo":()=>{D.refNovo=v||null;$("dRefsNovo").innerHTML=refsHtml(D.refNovo,"ref-novo",true)},
     "ref-ep":()=>usarRef(v),
@@ -1575,6 +1593,7 @@ document.addEventListener("change",e=>{const t=e.target;if(!D.ep)return;
   else if(t.dataset.dp!=null){const ps=(D.ep.personagens||[]).map(p=>p.nome===t.dataset.dp?{...p,visual:t.value}:p);salvarCampos({personagens:ps}).then(()=>renderCenas())}
   else if(t.id==="dTitIn"&&t.value.trim()){$("dEpTit").textContent=t.value;salvarCampos({titulo:t.value})}
   else if(t.id==="dRefFile"&&t.files[0]){refEnviar(t.files[0]);t.value=""}
+  else if(t.id==="dVidFile"&&t.files[0]){if(!D.ia){toast("Coloque a chave do OpenRouter no Dokploy primeiro.","err")}else analisarViral(t.files[0]);t.value=""}
   else if(t.id==="dRefBase")renderRef()});
 document.addEventListener("click",e=>{if(e.target.closest('[data-a="home"]'))clearTimeout(D.timer)});
 
