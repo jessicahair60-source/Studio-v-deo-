@@ -473,10 +473,8 @@ async function codificar(entradas, W, H, formato, capricho) {
   return saida;
 }
 const montagens = new Map(); // id -> { status, saida, nome, puladas, message }
-app.post("/api/juntar", async (req, res) => {
-  const { clips, formato = "9:16", titulo = "novela", capricho = true } = req.body || {};
-  if (!Array.isArray(clips) || !clips.length) return res.status(400).json({ message: "Nenhum bloco para juntar." });
-  if (juntando) return res.status(429).json({ message: "Já estou juntando outro vídeo. Espere terminar." });
+// Começa uma montagem em segundo plano. Devolve { id, m, p } (a tela pergunta o andamento em /api/juntar/:id).
+function iniciarMontagem({ clips, formato = "9:16", titulo = "novela", capricho = true }) {
   const nome = `${String(titulo).replace(/[^\wÀ-ú]+/g, "_").slice(0, 60) || "novela"}_${formato.replace(":", "x")}.mp4`;
   const id = crypto.randomUUID(); const m = { status: "run", nome }; montagens.set(id, m);
   juntando = true;
@@ -485,6 +483,13 @@ app.post("/api/juntar", async (req, res) => {
   const p = (rapido ? juntarRapido(clips, formato).catch(e => { if (/mais disponível/.test(e.message)) throw e; console.error("Juntar rápido falhou, indo pelo caminho completo:", String(e.message).slice(-300)); return montar({ clips, formato, capricho }); }) : montar({ clips, formato, capricho })).catch(e => { if (!capricho || /mais disponível/.test(e.message)) throw e; console.error("Juntar (caprichado) falhou, tentando simples:", String(e.message).slice(-400)); return montar({ clips, formato, capricho: false }); }).then(r => { m.status = "done"; m.saida = r.saida; m.puladas = r.puladas; })
     .catch(e => { console.error("Juntar:", String(e.message).slice(-800)); m.status = "fail"; const det = String(e.message || "").trim().split("\n").filter(Boolean).slice(-1)[0] || ""; m.message = /mais disponível/.test(e.message) ? e.message : "Não consegui juntar os vídeos. Detalhe: " + det.slice(0, 160); })
     .finally(() => { juntando = false; setTimeout(() => montagens.delete(id), 3 * 3600e3); });
+  return { id, m, p, nome };
+}
+app.post("/api/juntar", async (req, res) => {
+  const { clips, formato = "9:16", titulo = "novela", capricho = true } = req.body || {};
+  if (!Array.isArray(clips) || !clips.length) return res.status(400).json({ message: "Nenhum bloco para juntar." });
+  if (juntando) return res.status(429).json({ message: "Já estou juntando outro vídeo. Espere terminar." });
+  const { id, m, p, nome } = iniciarMontagem({ clips, formato, titulo, capricho });
   if (req.body.async) return res.json({ job: id });
   await p; // jeito antigo: espera e devolve o arquivo
   if (m.status !== "done") return res.status(500).json({ message: m.message });
@@ -568,7 +573,7 @@ async function girarFila() {
       const it = fila.find(x => x.status === "fila"); if (!it) break;
       it.status = "enviando"; salvarFila();
       try {
-        const r = await api("POST", "/v1/videos", corpoPedido({ prompt: it.prompt, duration_seconds: it.dur, aspect_ratio: it.fmt, conversation_id: it.convo, images: fotosFila.get(it.qid) }, true));
+        const r = await api("POST", "/v1/videos", corpoPedido({ prompt: it.prompt, duration_seconds: it.dur, aspect_ratio: it.fmt, conversation_id: it.convo, images: fotosFila.get(it.qid) || imagensReferencia(it.refId) }, true));
         it.jobId = r.id; it.status = "run"; fotosFila.delete(it.qid); salvarFila(); filaHist(it); seguir(it);
       } catch (e) { if (e.code === "daily_limit" || ehLimite(e.message)) { pausar(it, e.message); salvarFila(); break; } it.status = "fail"; it.erro = e.message || "Falha ao pedir a cena"; salvarFila(); }
     }
@@ -578,14 +583,17 @@ setInterval(girarFila, 15000); setTimeout(girarFila, 3000);
 app.post("/api/fila", (req, res) => {
   const itens = (req.body && req.body.itens) || [];
   if (!Array.isArray(itens) || !itens.length || itens.length > 400) return res.status(400).json({ message: itens.length > 400 ? "Muitas cenas de uma vez (máx. 400)." : "Nada para gerar." });
+  res.json(enfileirar(itens));
+});
+function enfileirar(itens) {
   const novos = itens.map(x => {
-    const it = { qid: crypto.randomUUID(), convo: String(x.convo || "").slice(0, 64), key: String(x.key || x.convo || ""), title: String(x.title || "").slice(0, 120), idx: +x.idx || 0, label: String(x.label || "").slice(0, 60), prompt: String(x.prompt || "").slice(0, 5000), dur: +x.dur || 10, fmt: String(x.fmt || "9:16"), status: "fila", criado: Date.now() };
+    const it = { qid: crypto.randomUUID(), convo: String(x.convo || "").slice(0, 64), key: String(x.key || x.convo || ""), title: String(x.title || "").slice(0, 120), idx: +x.idx || 0, label: String(x.label || "").slice(0, 60), prompt: String(x.prompt || "").slice(0, 5000), dur: +x.dur === 0 ? 0 : (+x.dur || 10), fmt: String(x.fmt || "9:16"), refId: x.refId ? idSeguro(x.refId) : undefined, status: "fila", criado: Date.now() };
     if (Array.isArray(x.images) && x.images.length) fotosFila.set(it.qid, x.images.slice(0, 3));
     return it;
   });
   fila.push(...novos); salvarFila(); girarFila();
-  res.json(novos);
-});
+  return novos;
+}
 app.get("/api/fila", (req, res) => { const c = String(req.query.convo || ""); res.json(fila.filter(x => !c || x.convo === c).map(x => ({ ...semFotos(x), pausa: x.status === "fila" && pausaAte > Date.now() ? pausaAte : 0 }))); });
 app.post("/api/fila/cancelar", (req, res) => {
   const c = String((req.body || {}).convo || ""); let n = 0;
@@ -647,6 +655,360 @@ app.post("/api/ficha", async (req, res) => {
     await fsp.writeFile(dest, Buffer.from(await resp.arrayBuffer()));
     res.json({ id: r.id, url: `fichas/${encodeURIComponent(idSeguro(r.id))}.jpg` });
   } catch (e) { res.status(e.status || 500).json({ message: e.message || "Não consegui criar a foto." }); }
+});
+
+// =====================================================================
+// ---------- DIRETOR DE NOVELAS VIRAIS ----------
+// Ideia → roteiro em JSON (clipes de 10s) → imagem de referência (âncora visual)
+// → fila de cenas na VIDEOAPI (com a referência) → revisar/refazer → juntar com ffmpeg.
+// Episódios ficam em dados/episodios, referências em dados/referencias.
+// =====================================================================
+const EPISODIOS = path.join(DATA, "episodios");
+const REFERENCIAS = path.join(DATA, "referencias");
+for (const d of [EPISODIOS, REFERENCIAS]) fs.mkdirSync(d, { recursive: true });
+app.use("/referencias", express.static(REFERENCIAS, { maxAge: "30d" }));
+
+const CENA_SEG = 10; // cada clipe tem 10s (duração aceita pela VIDEOAPI)
+const DIR_FORMATOS = ["9:16", "16:9", "1:1"];
+const DIR_CENAS = [4, 5, 6, 7, 8, 10, 12];
+
+// Regras fixas da produção (vão em todo pedido de roteiro)
+const REGRAS_DIRETOR = `Você é o DIRETOR DE NOVELAS VIRAIS: roteirista e diretor de fotografia de micro-novelas brasileiras para Reels, TikTok e Shorts.
+
+REGRAS FIXAS DA PRODUÇÃO
+1. Formato vertical 9:16 (a não ser que o pedido diga outro), estética cinematográfica HIPER-REALISTA e DRAMÁTICA: iluminação marcante (luz dura lateral, contraluz, sombras profundas, neon ou luz de janela), lentes de cinema, profundidade de campo rasa, textura de pele real, cor com contraste de novela premium.
+2. Brasilidade sutil no cenário, sem caricatura: escolha 1 ou 2 elementos por cena que façam sentido no lugar (filtro de barro, cachorro caramelo, boteco com mesa de plástico, muro de tijolo baiano, azulejo português, garrafa térmica, rádio de pilha, varal, piso de caquinho, fio de poste, santinho na parede, toalha de crochê…). Não repita o mesmo elemento em todas as cenas.
+3. Episódio curto em clipes de EXATAMENTE 10 segundos cada. Cada clipe é UM plano contínuo, com UMA ação principal e falas que somem de 12 a 20 palavras (no máximo 2 falas), para caber com naturalidade em 10s: frase completa, sem atropelar a ação e sem ser cortada no fim. Deixe ~1s de ação sem fala no começo ou no fim.
+4. O ÚLTIMO clipe é OBRIGATORIAMENTE o GANCHO (cliffhanger) para a Parte 2: termina em CORTE SECO marcado pelo ÁUDIO — um som alto e repentino (batida seca, impacto grave, porta batendo, copo quebrando, notificação de celular, tiro de festa, freada, trovão) no instante final, sem resolver o mistério.
+5. NÃO existe narrador. Só os personagens falam. As falas são em português do Brasil, naturais, com emoção.
+
+CONSISTÊNCIA (ÂNCORA VISUAL)
+- Existe UMA imagem de referência aprovada (imagem de calibragem) com os personagens e o cenário. Todo image_prompt e todo video_prompt começa com: "Using the attached reference image, keep the exact same faces, hair, clothing and set." e chama os personagens SEMPRE pelo mesmo nome e pela mesma descrição curta de figurino (a mesma em todas as cenas).
+- Não troque roupa, penteado, idade, nem cenário entre as cenas, a não ser que a história mande.
+
+COMO ESCREVER CADA CENA
+- resumo_cena: 1 frase em português do que acontece.
+- image_prompt (INGLÊS): o quadro inicial da cena — enquadramento, quem está, onde, pose, luz, elemento brasileiro do cenário, formato.
+- video_prompt (INGLÊS, UM ÚNICO BLOCO de texto corrido, sem listas): movimento de câmera (ex.: slow push-in, handheld, whip pan, low angle dolly), ação física, falas EXATAS em português entre aspas duplas com quem fala e a emoção entre parênteses (ex.: Dona Lúcia (furious, trembling voice) says: "Você mentiu pra mim esse tempo todo!"), sound design específico (sons do ambiente e efeitos com momento certo), atmosfera da trilha (ex.: low tense strings, distant samba from a radio). Termine com "10 seconds, single continuous shot, hyper-realistic cinematic, dramatic lighting, no subtitles, no on-screen text."
+- Na cena de gancho, o video_prompt descreve o som final alto e o corte seco ("hard cut to black on the loud impact").`;
+
+// Esquema do JSON de saída (structured outputs)
+const ESQUEMA_ROTEIRO = {
+  type: "object", additionalProperties: false,
+  required: ["titulo", "logline", "personagens", "referencia_prompt", "cenas"],
+  properties: {
+    titulo: { type: "string" },
+    logline: { type: "string" },
+    personagens: { type: "array", items: { type: "object", additionalProperties: false, required: ["nome", "visual"], properties: { nome: { type: "string" }, visual: { type: "string" } } } },
+    referencia_prompt: { type: "string" },
+    cenas: {
+      type: "array",
+      items: {
+        type: "object", additionalProperties: false,
+        required: ["numero", "duracao_segundos", "resumo_cena", "e_gancho_final", "image_prompt", "video_prompt"],
+        properties: {
+          numero: { type: "integer" }, duracao_segundos: { type: "integer" }, resumo_cena: { type: "string" },
+          e_gancho_final: { type: "boolean" }, image_prompt: { type: "string" }, video_prompt: { type: "string" },
+        },
+      },
+    },
+  },
+};
+const ESQUEMA_CENA = ESQUEMA_ROTEIRO.properties.cenas.items;
+
+function pedidoRoteiro({ ideia, nCenas, formato, elenco, temReferencia, anterior }) {
+  return `Crie o roteiro de um episódio a partir desta ideia:
+"""${String(ideia).slice(0, 4000)}"""
+${elenco ? `\nPersonagens e cenário já definidos (respeite nomes e aparência):\n"""${String(elenco).slice(0, 2000)}"""\n` : ""}${anterior ? `\nEste episódio é a CONTINUAÇÃO direta. Resumo do episódio anterior e do gancho:\n"""${String(anterior).slice(0, 2000)}"""\nComece resolvendo o som/gancho anterior nos primeiros segundos.\n` : ""}
+- Número de clipes: EXATAMENTE ${nCenas} (cada um com duracao_segundos = 10 e falas de 12 a 20 palavras no total). Total: ${nCenas * CENA_SEG} segundos.
+- Formato: ${formato}.
+- ${temReferencia ? "Já existe uma imagem de referência aprovada: escreva referencia_prompt mesmo assim (descrição em inglês do que ela deve mostrar), e faça todos os prompts se apoiarem nela." : "Ainda não existe imagem de referência: referencia_prompt é o prompt em INGLÊS para gerar essa imagem de calibragem — todos os personagens principais juntos, de corpo inteiro ou meio corpo, no cenário principal, com o figurino fixo de cada um, luz cinematográfica dramática, hiper-realista, formato " + formato + "."}
+- personagens: nome + visual fixo em inglês (idade, rosto, cabelo, pele, figurino de cor marcante).
+- Só a última cena tem e_gancho_final = true.
+- Português do Brasil em titulo, logline, resumo_cena e nas falas; inglês no resto dos prompts.
+
+Responda somente com o JSON no esquema pedido.`;
+}
+
+// Texto para colar no ChatGPT quando a IA do servidor não está ligada
+function pedidoParaColar(dados) {
+  return `${REGRAS_DIRETOR}\n\n${pedidoRoteiro(dados)}\n\nFormato do JSON (responda SÓ o JSON, sem texto antes ou depois):\n{"titulo":"","logline":"","personagens":[{"nome":"","visual":""}],"referencia_prompt":"","cenas":[{"numero":1,"duracao_segundos":10,"resumo_cena":"","e_gancho_final":false,"image_prompt":"","video_prompt":""}]}`;
+}
+
+async function iaJSON(prompt, esquema) {
+  const stream = ia.beta.messages.stream({
+    model: IA_MODELO,
+    max_tokens: 32000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: IA_ESFORCO, format: { type: "json_schema", schema: esquema } },
+    system: REGRAS_DIRETOR,
+    messages: [{ role: "user", content: prompt }],
+  });
+  const msg = await stream.finalMessage();
+  if (msg.stop_reason === "refusal") throw new ErroDiretor(422, "A IA recusou esta ideia. Mude o tema e tente de novo.");
+  if (msg.stop_reason === "max_tokens") throw new ErroDiretor(502, "O roteiro ficou grande demais. Peça menos cenas.");
+  const txt = msg.content.filter(b => b.type === "text").map(b => b.text).join("");
+  return lerJSON(txt);
+}
+class ErroDiretor extends Error { constructor(status, message) { super(message); this.status = status; } }
+function lerJSON(txt) {
+  if (txt && typeof txt === "object") return txt;
+  const t = String(txt || "").replace(/```(?:json)?/gi, "").trim();
+  const m = t.match(/[\[{][\s\S]*[\]}]/);
+  try { return JSON.parse(m ? m[0] : t); } catch { throw new ErroDiretor(400, "Não consegui ler o JSON do roteiro. Confira se copiou a resposta inteira."); }
+}
+const txt = (v, n = 5000) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+function normalizarCena(c, i, total) {
+  return {
+    numero: i + 1,
+    duracao_segundos: CENA_SEG,
+    resumo_cena: txt(c.resumo_cena || c.resumo, 400),
+    e_gancho_final: i === total - 1,
+    image_prompt: txt(c.image_prompt, 2000),
+    video_prompt: txt(c.video_prompt, 3500),
+  };
+}
+// Confere e arruma o roteiro (vindo da IA ou colado do ChatGPT)
+function normalizarRoteiro(r) {
+  if (Array.isArray(r)) r = { cenas: r };
+  const cenas = Array.isArray(r && r.cenas) ? r.cenas.filter(c => c && (c.video_prompt || c.image_prompt)) : [];
+  if (!cenas.length) throw new ErroDiretor(400, "O roteiro veio sem cenas.");
+  if (cenas.length > 20) throw new ErroDiretor(400, "Roteiro com cenas demais (máx. 20).");
+  return {
+    titulo: txt(r.titulo, 120) || "Episódio",
+    logline: txt(r.logline, 600),
+    personagens: (Array.isArray(r.personagens) ? r.personagens : []).slice(0, 8).map(p => ({ nome: txt(p.nome, 60), visual: txt(p.visual, 600) })).filter(p => p.nome),
+    referencia_prompt: txt(r.referencia_prompt, 2500),
+    cenas: cenas.map((c, i) => normalizarCena(c, i, cenas.length)),
+  };
+}
+
+// ---------- referências (imagem de calibragem) ----------
+const REF_INDEX = path.join(REFERENCIAS, "index.json");
+const lerRefs = () => { try { return JSON.parse(fs.readFileSync(REF_INDEX, "utf8")); } catch { return []; } };
+const arqRef = id => path.join(REFERENCIAS, idSeguro(id) + ".jpg");
+// Deixa a imagem leve (até 1280px, JPEG) para caber no limite de 4,5 MB do pedido da VIDEOAPI
+async function normalizarImagem(entrada, saida) {
+  await roda("ffmpeg", ["-y", "-i", entrada, "-frames:v", "1", "-vf", "scale='min(1280,iw)':'min(1280,ih)':force_original_aspect_ratio=decrease", "-q:v", "3", saida]);
+}
+async function salvarRef({ buffer, nome, origem, prompt }) {
+  const id = "ref_" + Date.now().toString(36) + crypto.randomBytes(3).toString("hex");
+  const tmp = path.join(TMP, id + ".src");
+  await fsp.writeFile(tmp, buffer);
+  try { await normalizarImagem(tmp, arqRef(id)); } finally { fsp.unlink(tmp).catch(() => {}); }
+  const refs = lerRefs();
+  const r = { id, nome: txt(nome, 80) || "Referência", origem, prompt: txt(prompt, 2500), criado: Date.now(), url: `referencias/${id}.jpg` };
+  refs.unshift(r); await gravar(REF_INDEX, refs.slice(0, 200));
+  return r;
+}
+// Usada pela fila: lê a referência do disco (não fica na memória, sobrevive a reinício)
+function imagensReferencia(refId) {
+  if (!refId) return undefined;
+  try { return [{ mime_type: "image/jpeg", data_base64: fs.readFileSync(arqRef(refId)).toString("base64") }]; } catch { return undefined; }
+}
+
+app.get("/api/diretor/referencias", (req, res) => res.json(lerRefs().filter(r => fs.existsSync(arqRef(r.id)))));
+app.post("/api/diretor/referencia", async (req, res) => {
+  const b = req.body || {};
+  try {
+    if (b.modo === "enviar") {
+      const data = String(b.data_base64 || "").replace(/^data:[^,]+,/, "");
+      if (!/^image\/(png|jpe?g|webp)$/.test(b.mime_type || "") || data.length < 100) return res.status(400).json({ message: "Envie uma imagem PNG, JPG ou WEBP." });
+      return res.json(await salvarRef({ buffer: Buffer.from(data, "base64"), nome: b.nome, origem: "enviada" }));
+    }
+    const prompt = txt(b.prompt, 4000);
+    if (!prompt) return res.status(400).json({ message: "Escreva como a imagem de referência deve ser." });
+    const formato = DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16";
+    // Pode partir de uma referência já aprovada (para ajustar sem perder os rostos)
+    const base = imagensReferencia(b.baseRefId);
+    const r = await api("POST", "/v1/images", corpoPedido({ prompt, aspect_ratio: formato, images: base }, false));
+    const j = await Promise.race([acompanhar(r.id, "images"), sleep(180000).then(() => null)]) || await api("GET", `/v1/images/${encodeURIComponent(r.id)}`);
+    if (!j || j.status !== "done") return res.status(502).json({ message: j && j.status === "failed" ? "A VIDEOAPI não conseguiu criar a imagem (créditos devolvidos). Tente de novo." : "A imagem está demorando. Tente de novo em 1 minuto." });
+    const resp = await fetch(j.download_url || j.url); if (!resp.ok) throw new Error("Não consegui baixar a imagem (HTTP " + resp.status + ").");
+    res.json(await salvarRef({ buffer: Buffer.from(await resp.arrayBuffer()), nome: b.nome, origem: "gerada", prompt }));
+  } catch (e) { console.error("Referência:", e.message); res.status(e.status && e.status < 600 ? e.status : 500).json({ message: e.message || "Não consegui salvar a referência." }); }
+});
+app.post("/api/diretor/referencia/:id/excluir", async (req, res) => {
+  const id = idSeguro(req.params.id);
+  await gravar(REF_INDEX, lerRefs().filter(r => r.id !== id)); await fsp.unlink(arqRef(id)).catch(() => {});
+  res.json({ ok: true });
+});
+
+// ---------- episódios ----------
+const arqEp = id => path.join(EPISODIOS, idSeguro(id) + ".json");
+function lerEp(id) { try { return JSON.parse(fs.readFileSync(arqEp(id), "utf8")); } catch { return null; } }
+async function gravarEp(ep) { ep.atualizado = Date.now(); await gravar(arqEp(ep.id), ep); return ep; }
+function novoEp({ roteiro, ideia, formato, refId, elenco }) {
+  const id = "ep_" + Date.now().toString(36) + crypto.randomBytes(3).toString("hex");
+  return { id, criado: Date.now(), ideia: txt(ideia, 4000), elenco: txt(elenco, 2000), formato, refId: refId || null, ...roteiro, cenas: roteiro.cenas.map(c => ({ ...c, tomadas: [], escolhida: null, aprovada: null })) };
+}
+// Situação ao vivo de cada tomada (vem da fila do servidor)
+function comSituacao(ep) {
+  const porQid = new Map(fila.map(x => [x.qid, x]));
+  const cenas = ep.cenas.map(c => {
+    const tomadas = (c.tomadas || []).map(t => {
+      const f = porQid.get(t.qid) || {};
+      const jobId = f.jobId || t.jobId || null;
+      const status = f.status || t.status || "fail";
+      return { ...t, jobId, status, erro: f.erro || t.erro || null, pausa: f.status === "fila" && pausaAte > Date.now() ? pausaAte : 0, local: status === "done" && jobId ? `videos/${encodeURIComponent(jobId)}.mp4` : null };
+    });
+    const prontas = tomadas.filter(t => t.status === "done");
+    const escolhida = prontas.find(t => t.qid === c.escolhida) || prontas[prontas.length - 1] || null;
+    const ultima = tomadas[tomadas.length - 1];
+    const situacao = !ultima ? "nova" : ["fila", "enviando", "run"].includes(ultima.status) ? (ultima.status === "run" ? "gerando" : "fila") : ultima.status === "done" ? "pronta" : escolhida ? "pronta" : ultima.status === "cancelado" ? "nova" : "falhou";
+    return { ...c, tomadas, situacao, escolhida: escolhida ? escolhida.qid : null, video: escolhida ? escolhida.local : null };
+  });
+  return { ...ep, cenas, referencia: ep.refId ? lerRefs().find(r => r.id === ep.refId) || null : null, custoCena: precoCena() };
+}
+// Guarda o estado final das tomadas no episódio (a fila apaga itens com mais de 5 dias)
+function fixarTomadas(ep) {
+  const porQid = new Map(fila.map(x => [x.qid, x]));
+  for (const c of ep.cenas) for (const t of c.tomadas || []) { const f = porQid.get(t.qid); if (f) { t.status = f.status; t.jobId = f.jobId || t.jobId; t.erro = f.erro || null; } }
+}
+let precosVideo = null;
+function precoCena() { const p = precosVideo || {}; return +(p["10"] ?? p[10]) || 10; }
+api("GET", "/v1/key").then(k => { if (k && k.video_prices) precosVideo = k.video_prices; }).catch(() => {});
+
+// Prompt final mandado à VIDEOAPI para uma cena
+function promptVideo(ep, c) {
+  const elenco = (ep.personagens || []).map(p => `${p.nome}: ${p.visual}`).join(" | ");
+  const fmt = ep.formato === "16:9" ? "horizontal 16:9" : ep.formato === "1:1" ? "square 1:1" : "vertical 9:16";
+  return [
+    c.video_prompt,
+    c.image_prompt ? `OPENING FRAME: ${c.image_prompt}` : "",
+    elenco ? `FIXED CAST (never change faces, hair or clothes): ${elenco}` : "",
+    `RULES: ${fmt}, 10 seconds, one continuous shot, hyper-realistic cinematic look with dramatic high-contrast lighting, subtle Brazilian everyday details in the set. ${ep.refId ? "Match the attached reference image exactly for faces, wardrobe and set. " : ""}Dialogue spoken in Brazilian Portuguese exactly as written in quotes. No narrator, no subtitles, no on-screen text, no watermark.${c.e_gancho_final ? " CLIFFHANGER: end on a sudden loud sound (hard impact) and a hard cut to black." : ""}`,
+  ].filter(Boolean).join("\n\n").slice(0, 5000);
+}
+function mandarCenas(ep, numeros) {
+  const itens = [], alvo = [];
+  for (const c of ep.cenas) {
+    if (!numeros.includes(c.numero)) continue;
+    itens.push({ convo: ep.id, key: ep.id, title: ep.titulo, idx: c.numero - 1, label: `Cena ${c.numero}${c.e_gancho_final ? " (gancho)" : ""}`, prompt: promptVideo(ep, c), dur: CENA_SEG, fmt: ep.formato, refId: ep.refId || undefined });
+    alvo.push(c);
+  }
+  const novos = itens.length ? enfileirar(itens) : [];
+  novos.forEach((n, i) => { alvo[i].tomadas = [...(alvo[i].tomadas || []), { qid: n.qid, criado: n.criado, prompt: n.prompt }]; alvo[i].aprovada = null; });
+  return novos.length;
+}
+function exigeEp(req, res) { const ep = lerEp(req.params.id); if (!ep) res.status(404).json({ message: "Episódio não encontrado." }); return ep; }
+function exigeCena(ep, req, res) { const c = ep.cenas.find(x => x.numero === +req.params.n); if (!c) res.status(404).json({ message: "Cena não encontrada." }); return c; }
+const responde = (res, e, onde) => { console.error(onde + ":", e?.message || e); res.status(e.status && e.status < 600 ? e.status : 502).json({ message: e instanceof ErroDiretor ? e.message : erroIA(e) }); };
+
+// Roteiro pela IA do servidor (ou o texto para colar no ChatGPT, se ela estiver desligada)
+app.post("/api/diretor/roteiro", async (req, res) => {
+  const b = req.body || {};
+  const dados = { ideia: txt(b.ideia, 4000), nCenas: DIR_CENAS.includes(+b.nCenas) ? +b.nCenas : 6, formato: DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16", elenco: txt(b.elenco, 2000), temReferencia: !!b.refId, anterior: txt(b.anterior, 2000) };
+  if (!dados.ideia) return res.status(400).json({ message: "Escreva a ideia do episódio." });
+  if (!process.env.ANTHROPIC_API_KEY) return res.status(409).json({ semIA: true, pedido: pedidoParaColar(dados), message: "A IA do servidor está desligada. Copie o pedido, cole no ChatGPT e traga a resposta." });
+  try {
+    const roteiro = normalizarRoteiro(await iaJSON(pedidoRoteiro(dados), ESQUEMA_ROTEIRO));
+    const ep = await gravarEp(novoEp({ roteiro, ideia: dados.ideia, formato: dados.formato, refId: b.refId && fs.existsSync(arqRef(b.refId)) ? idSeguro(b.refId) : null, elenco: dados.elenco }));
+    res.json(comSituacao(ep));
+  } catch (e) { responde(res, e, "Diretor roteiro"); }
+});
+app.post("/api/diretor/pedido", (req, res) => {
+  const b = req.body || {};
+  res.json({ pedido: pedidoParaColar({ ideia: txt(b.ideia, 4000) || "(escreva aqui a ideia)", nCenas: DIR_CENAS.includes(+b.nCenas) ? +b.nCenas : 6, formato: DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16", elenco: txt(b.elenco, 2000), temReferencia: !!b.refId, anterior: txt(b.anterior, 2000) }) });
+});
+// JSON colado do ChatGPT
+app.post("/api/diretor/importar", async (req, res) => {
+  const b = req.body || {};
+  try {
+    const roteiro = normalizarRoteiro(lerJSON(b.json));
+    const formato = DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16";
+    const ep = await gravarEp(novoEp({ roteiro, ideia: b.ideia, formato, refId: b.refId && fs.existsSync(arqRef(b.refId)) ? idSeguro(b.refId) : null, elenco: b.elenco }));
+    res.json(comSituacao(ep));
+  } catch (e) { responde(res, e, "Diretor importar"); }
+});
+
+app.get("/api/diretor/episodios", (req, res) => {
+  const lista = fs.readdirSync(EPISODIOS).filter(f => f.endsWith(".json")).map(f => lerEp(f.slice(0, -5))).filter(Boolean)
+    .sort((a, b) => (b.atualizado || b.criado) - (a.atualizado || a.criado)).slice(0, 100)
+    .map(ep => { const s = comSituacao(ep); return { id: ep.id, titulo: ep.titulo, criado: ep.criado, cenas: s.cenas.length, prontas: s.cenas.filter(c => c.situacao === "pronta").length, formato: ep.formato }; });
+  res.json(lista);
+});
+app.get("/api/diretor/episodios/:id", async (req, res) => { const ep = exigeEp(req, res); if (!ep) return; fixarTomadas(ep); await gravar(arqEp(ep.id), ep).catch(() => {}); res.json(comSituacao(ep)); });
+// Salva edições (título, referência, textos das cenas)
+app.post("/api/diretor/episodios/:id", async (req, res) => {
+  const ep = exigeEp(req, res); if (!ep) return;
+  const b = req.body || {};
+  if (b.titulo != null) ep.titulo = txt(b.titulo, 120) || ep.titulo;
+  if (b.refId !== undefined) ep.refId = b.refId && fs.existsSync(arqRef(b.refId)) ? idSeguro(b.refId) : null;
+  if (Array.isArray(b.personagens)) ep.personagens = b.personagens.slice(0, 8).map(p => ({ nome: txt(p.nome, 60), visual: txt(p.visual, 600) })).filter(p => p.nome);
+  for (const e of Array.isArray(b.cenas) ? b.cenas : []) {
+    const c = ep.cenas.find(x => x.numero === +e.numero); if (!c) continue;
+    for (const k of ["resumo_cena", "image_prompt", "video_prompt"]) if (e[k] != null) c[k] = txt(e[k], k === "video_prompt" ? 3500 : 2000);
+  }
+  res.json(comSituacao(await gravarEp(ep)));
+});
+app.post("/api/diretor/episodios/:id/excluir", async (req, res) => { await fsp.unlink(arqEp(req.params.id)).catch(() => {}); res.json({ ok: true }); });
+
+// Gera as cenas (todas as que ainda não têm vídeo, ou só as números pedidos)
+app.post("/api/diretor/episodios/:id/gerar", async (req, res) => {
+  const ep = exigeEp(req, res); if (!ep) return;
+  const atual = comSituacao(ep);
+  const pedidas = Array.isArray(req.body && req.body.numeros) ? req.body.numeros.map(Number) : null;
+  const numeros = atual.cenas.filter(c => pedidas ? pedidas.includes(c.numero) && !["fila", "gerando"].includes(c.situacao) : ["nova", "falhou"].includes(c.situacao)).map(c => c.numero);
+  if (!numeros.length) return res.status(400).json({ message: "Não há cena para gerar." });
+  const n = mandarCenas(ep, numeros); await gravarEp(ep);
+  res.json({ enviadas: n, custo: n * precoCena(), episodio: comSituacao(ep) });
+});
+// Refaz uma cena (com os textos novos, se vierem)
+app.post("/api/diretor/episodios/:id/cena/:n/refazer", async (req, res) => {
+  const ep = exigeEp(req, res); if (!ep) return; const c = exigeCena(ep, req, res); if (!c) return;
+  const b = req.body || {};
+  for (const k of ["resumo_cena", "image_prompt", "video_prompt"]) if (b[k] != null && String(b[k]).trim()) c[k] = txt(b[k], k === "video_prompt" ? 3500 : 2000);
+  mandarCenas(ep, [c.numero]); c.escolhida = null; await gravarEp(ep);
+  res.json(comSituacao(ep));
+});
+// Pede à IA para reescrever só esta cena, seguindo uma correção
+app.post("/api/diretor/episodios/:id/cena/:n/reescrever", async (req, res) => {
+  const ep = exigeEp(req, res); if (!ep) return; const c = exigeCena(ep, req, res); if (!c) return;
+  const nota = txt((req.body || {}).nota, 1000);
+  if (!nota) return res.status(400).json({ message: "Escreva o que precisa mudar na cena." });
+  if (!process.env.ANTHROPIC_API_KEY) return res.status(409).json({ message: "A IA do servidor está desligada. Edite o prompt à mão e toque em Refazer." });
+  try {
+    const contexto = ep.cenas.map(x => `${x.numero}. ${x.resumo_cena}${x.e_gancho_final ? " (GANCHO)" : ""}`).join("\n");
+    const novo = await iaJSON(`Episódio "${ep.titulo}". Personagens: ${(ep.personagens || []).map(p => `${p.nome} = ${p.visual}`).join(" | ")}.
+Cenas do episódio:
+${contexto}
+
+Reescreva SOMENTE a cena ${c.numero}${c.e_gancho_final ? " (é o gancho final)" : ""}. Versão atual:
+${JSON.stringify({ resumo_cena: c.resumo_cena, image_prompt: c.image_prompt, video_prompt: c.video_prompt })}
+
+Correção pedida pela diretora: """${nota}"""
+Mantenha numero=${c.numero}, duracao_segundos=10, falas de 12 a 20 palavras, e_gancho_final=${c.e_gancho_final}. Responda só com o JSON da cena.`, ESQUEMA_CENA);
+    const n = normalizarCena(novo, c.numero - 1, ep.cenas.length);
+    Object.assign(c, { resumo_cena: n.resumo_cena || c.resumo_cena, image_prompt: n.image_prompt || c.image_prompt, video_prompt: n.video_prompt || c.video_prompt });
+    res.json(comSituacao(await gravarEp(ep)));
+  } catch (e) { responde(res, e, "Diretor reescrever"); }
+});
+// Escolhe qual tomada vale e aprova/reprova a cena
+app.post("/api/diretor/episodios/:id/cena/:n/escolher", async (req, res) => {
+  const ep = exigeEp(req, res); if (!ep) return; const c = exigeCena(ep, req, res); if (!c) return;
+  const b = req.body || {};
+  if (b.qid) c.escolhida = String(b.qid);
+  if (b.aprovada !== undefined) c.aprovada = b.aprovada === null ? null : !!b.aprovada;
+  res.json(comSituacao(await gravarEp(ep)));
+});
+app.post("/api/diretor/episodios/:id/cancelar", async (req, res) => {
+  const ep = exigeEp(req, res); if (!ep) return; let n = 0;
+  for (const it of fila) if (it.convo === ep.id && it.status === "fila") { it.status = "cancelado"; n++; }
+  salvarFila(); fixarTomadas(ep); await gravarEp(ep);
+  res.json({ cancelados: n, episodio: comSituacao(ep) });
+});
+// Junta as cenas prontas (a tomada escolhida de cada uma, sem as reprovadas) no servidor
+app.post("/api/diretor/episodios/:id/juntar", async (req, res) => {
+  const ep = exigeEp(req, res); if (!ep) return;
+  const s = comSituacao(ep); fixarTomadas(ep); await gravarEp(ep);
+  const usar = s.cenas.filter(c => c.situacao === "pronta" && c.aprovada !== false);
+  const clips = usar.map(c => ({ id: c.tomadas.find(t => t.qid === c.escolhida).jobId }));
+  if (!clips.length) return res.status(400).json({ message: "Nenhuma cena pronta para juntar." });
+  if (juntando) return res.status(429).json({ message: "Já estou juntando outro vídeo. Espere terminar." });
+  const { id } = iniciarMontagem({ clips, formato: ep.formato, titulo: ep.titulo, capricho: true });
+  res.json({ job: id, cenas: clips.length, faltando: s.cenas.length - clips.length });
 });
 
 app.use(express.static(path.join(DIR, "public"), { index: "index.html" }));
