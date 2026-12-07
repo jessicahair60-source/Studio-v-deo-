@@ -41,14 +41,65 @@ app.use(express.json({ limit: "25mb" }));
 // Checagem de saúde para o painel de deploy (sem senha, não mostra nada).
 app.get(["/health", "/healthz"], (req, res) => res.json({ ok: true }));
 
-// ---------- senha de acesso (protege seus créditos) ----------
+// ---------- login (protege seus créditos) ----------
+// Tela de login própria. Depois de entrar, o navegador fica lembrado por 30 dias (cookie assinado),
+// sem pedir senha de novo. Trocar a APP_SENHA no painel desconecta todo mundo.
+const SESSAO_DIAS = 30;
+const SEGREDO = (() => {
+  const f = path.join(DATA, "segredo-sessao");
+  let s = ""; try { s = fs.readFileSync(f, "utf8").trim(); } catch {}
+  if (!s) { s = crypto.randomBytes(32).toString("hex"); try { fs.writeFileSync(f, s, { mode: 0o600 }); } catch {} }
+  return crypto.createHash("sha256").update(s + "|" + USUARIO + "|" + SENHA).digest();
+})();
+const assinar = v => crypto.createHmac("sha256", SEGREDO).update(v).digest("base64url");
+const igual = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+function lerCookie(req, nome) { const m = String(req.headers.cookie || "").match(new RegExp("(?:^|;\\s*)" + nome + "=([^;]+)")); return m ? decodeURIComponent(m[1]) : ""; }
+function sessaoValida(req) { const [exp, sig] = lerCookie(req, "ev_sessao").split("."); return !!exp && +exp > Date.now() && igual(sig || "", assinar(exp)); }
+function criarSessao(res) {
+  const exp = String(Date.now() + SESSAO_DIAS * 864e5);
+  res.set("Set-Cookie", `ev_sessao=${exp}.${assinar(exp)}; Path=/; Max-Age=${SESSAO_DIAS * 86400}; HttpOnly; SameSite=Lax`);
+}
+const PAGINA_LOGIN = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Entrar · Estúdio Vídeos</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#FAF8F6;color:#17131A;font:15px/1.5 Inter,system-ui,sans-serif;padding:20px}
+.box{width:100%;max-width:380px;background:#fff;border:1px solid #E9E3DE;border-radius:22px;padding:28px;box-shadow:0 12px 32px rgba(168,35,90,.08)}
+.logo{width:44px;height:44px;border-radius:12px;background:#17131A;color:#fff;display:grid;place-items:center;font-weight:800;margin-bottom:14px}
+h1{margin:0 0 4px;font:800 26px/1.1 "Plus Jakarta Sans",Inter,sans-serif}h1 span{color:#A8235A;font-style:italic}p{margin:0 0 18px;color:#7A7379}
+label{display:block;font-size:13px;font-weight:600;color:#7A7379;margin:12px 0 6px}input{width:100%;font:inherit;font-size:16px;border:1px solid #E9E3DE;border-radius:12px;padding:12px 13px}
+input:focus{outline:2px solid #A8235A;outline-offset:1px}button{width:100%;margin-top:18px;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:700;font-size:16px;color:#fff;background:#A8235A;cursor:pointer}
+button:disabled{opacity:.6}.erro{color:#B91C1C;font-size:14px;margin-top:12px;min-height:20px}</style></head><body>
+<form class="box" id="f"><div class="logo">EV</div><h1>Estúdio <span>Vídeos</span></h1><p>Entre para continuar. Este aparelho fica lembrado por ${SESSAO_DIAS} dias.</p>
+<label for="u">Usuário</label><input id="u" autocomplete="username" autocapitalize="off" required>
+<label for="s">Senha</label><input id="s" type="password" autocomplete="current-password" required>
+<button id="b">Entrar</button><div class="erro" id="e"></div></form>
+<script>document.getElementById("f").addEventListener("submit",async ev=>{ev.preventDefault();const b=document.getElementById("b"),e=document.getElementById("e");b.disabled=true;e.textContent="";
+try{const r=await fetch("api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({usuario:document.getElementById("u").value.trim(),senha:document.getElementById("s").value})});
+const d=await r.json().catch(()=>({}));if(r.ok){location.replace("./");return}e.textContent=d.message||"Não consegui entrar."}catch(x){e.textContent="Sem conexão com o servidor."}b.disabled=false});</script></body></html>`;
+
+const tentativas = new Map(); // ip -> { n, ate }
+app.get("/login", (req, res) => { if (!SENHA || sessaoValida(req)) return res.redirect("./"); res.set("Cache-Control", "no-store").type("html").send(PAGINA_LOGIN); });
+app.post("/api/login", (req, res) => {
+  const ip = req.ip || "?"; const t = tentativas.get(ip) || { n: 0, ate: 0 };
+  if (t.ate > Date.now()) return res.status(429).json({ message: "Muitas tentativas. Espere 1 minuto." });
+  const { usuario = "", senha = "" } = req.body || {};
+  if (!SENHA || (igual(String(usuario).toLowerCase(), USUARIO.toLowerCase()) && igual(senha, SENHA))) { tentativas.delete(ip); criarSessao(res); return res.json({ ok: true }); }
+  t.n++; if (t.n >= 5) { t.n = 0; t.ate = Date.now() + 60e3; } tentativas.set(ip, t);
+  res.status(401).json({ message: "Usuário ou senha errados." });
+});
+app.post("/api/logout", (req, res) => { res.set("Set-Cookie", "ev_sessao=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"); res.json({ ok: true }); });
 app.use((req, res, next) => {
   if (!SENHA) return next();
+  if (sessaoValida(req)) {
+    // renova sozinho: quem usa o app não precisa entrar de novo
+    const exp = +lerCookie(req, "ev_sessao").split(".")[0];
+    if (exp - Date.now() < (SESSAO_DIAS - 7) * 864e5) criarSessao(res);
+    return next();
+  }
+  // ainda aceita o login antigo (usuário:senha no cabeçalho), sem abrir a janelinha do navegador
   const h = req.headers.authorization || "";
   const [u, s] = Buffer.from(h.replace(/^Basic /, ""), "base64").toString().split(/:(.*)/s);
-  const ok = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
-  if (h.startsWith("Basic ") && ok(u || "", USUARIO) && ok(s || "", SENHA)) return next();
-  res.set("WWW-Authenticate", 'Basic realm="Estudio Videos", charset="UTF-8"').status(401).send("Senha necessária");
+  if (h.startsWith("Basic ") && igual(u || "", USUARIO) && igual(s || "", SENHA)) return next();
+  if (req.method === "GET" && (req.path === "/" || req.path.endsWith(".html"))) return res.redirect("login");
+  res.set("X-Login", "1").status(401).json({ code: "login", message: "Entre de novo para continuar." });
 });
 
 // ---------- IA (Claude) para histórias e falas ----------

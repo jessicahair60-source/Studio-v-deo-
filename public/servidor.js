@@ -4,6 +4,15 @@
 (function () {
   window.ESTUDIO_SERVIDOR = true;
 
+  // Sessão vencida: volta para a tela de login em vez de mostrar erro.
+  const fetchOriginal = window.fetch.bind(window);
+  window.fetch = async function (url, opts) {
+    const r = await fetchOriginal(url, opts);
+    if (r.status === 401 && r.headers.get("X-Login")) { location.href = "login"; }
+    return r;
+  };
+  window.sairDoEstudio = async function () { await fetchOriginal("api/logout", { method: "POST" }).catch(() => {}); location.href = "login"; };
+
   async function paraBase64(file) {
     const url = await new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = erro; r.readAsDataURL(file); });
     const [cab, data] = String(url).split(",");
