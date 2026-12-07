@@ -9,6 +9,8 @@ services:
     environment:
       APP_USUARIO: ${APP_USUARIO:-jessica}
       APP_SENHA: ${APP_SENHA}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      OPENROUTER_MODELO: ${OPENROUTER_MODELO:-google/gemini-3.8-flash}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
       VIDEOAPI_KEY: ${VIDEOAPI_KEY}
     volumes:

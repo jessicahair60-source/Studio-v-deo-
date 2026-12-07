@@ -31,7 +31,10 @@ let chaveTela = lerConfig().videoapiKey || "";
 const chave = () => chaveTela || process.env.VIDEOAPI_KEY || "";
 
 if (!SENHA) console.warn("⚠ APP_SENHA vazia: qualquer pessoa com o link pode gastar seus créditos. Defina no arquivo .env.");
-if (!process.env.ANTHROPIC_API_KEY) console.warn("⚠ ANTHROPIC_API_KEY vazia: a IA das histórias não vai funcionar.");
+const OR_KEY = () => process.env.OPENROUTER_API_KEY || "";
+const OR_MODELO = process.env.OPENROUTER_MODELO || "google/gemini-3.8-flash";
+const temIA = () => !!(OR_KEY() || process.env.ANTHROPIC_API_KEY);
+if (!temIA()) console.warn("⚠ OPENROUTER_API_KEY (ou ANTHROPIC_API_KEY) vazia: o Diretor IA não vai escrever as histórias.");
 if (!chave()) console.warn("⚠ VIDEOAPI_KEY vazia: a geração de vídeo não vai funcionar.");
 
 const app = express();
@@ -669,7 +672,7 @@ app.post("/api/historico/excluir", async (req, res) => {
   res.json({ ok: true, removidos: r });
 });
 
-app.get("/api/status", (req, res) => res.json({ ok: true, ia: !!process.env.ANTHROPIC_API_KEY, videoapi: !!chave() }));
+app.get("/api/status", (req, res) => res.json({ ok: true, ia: !!temIA(), videoapi: !!chave() }));
 
 // ---------- chave da VIDEOAPI pela tela ----------
 const mascara = k => k ? "••••" + k.slice(-4) : "";
@@ -808,7 +811,43 @@ function pedidoParaColar(dados) {
   return `${regrasDiretor(dados.estilo)}\n\n${pedidoRoteiro(dados)}\n\nFormato do JSON (responda SÓ o JSON, sem texto antes ou depois):\n{"titulo":"","logline":"","personagens":[{"nome":"","visual":""}],"referencia_prompt":"","cenas":[{"numero":1,"duracao_segundos":10,"resumo_cena":"","e_gancho_final":false,"image_prompt":"","video_prompt":""}]}`;
 }
 
+// Gemini (ou outro modelo) pelo OpenRouter, quando OPENROUTER_API_KEY existe
+async function iaJSONOpenRouter(prompt, esquema, estilo, simples, extra = {}) {
+  let r;
+  try {
+    r = await fetch(`${process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1"}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${OR_KEY()}`, "Content-Type": "application/json", "X-Title": "Estudio Videos" },
+      body: JSON.stringify({
+        model: OR_MODELO,
+        max_tokens: 16000,
+        ...(extra.provider ? { provider: extra.provider } : {}),
+        messages: [{ role: "system", content: regrasDiretor(estilo) }, { role: "user", content: [...(extra.video ? [{ type: "video_url", video_url: { url: extra.video } }] : []), { type: "text", text: simples ? `${prompt}\n\nResponda SÓ com um JSON válido que siga este esquema:\n${JSON.stringify(esquema)}` : prompt }] }],
+        response_format: simples ? { type: "json_object" } : { type: "json_schema", json_schema: { name: "resposta", strict: true, schema: esquema } },
+      }),
+      signal: AbortSignal.timeout(extra.video ? 300000 : 180000),
+    });
+  } catch { throw new ErroDiretor(502, "Sem conexão com a IA (OpenRouter). Tente de novo."); }
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 400 && !simples) return iaJSONOpenRouter(prompt, esquema, estilo, true, extra); // modelo sem esquema estrito
+  if (!r.ok) {
+    const m = d && d.error && d.error.message ? String(d.error.message).slice(0, 200) : "";
+    if (r.status === 401) throw new ErroDiretor(502, "Chave do OpenRouter inválida (OPENROUTER_API_KEY).");
+    if (r.status === 402) throw new ErroDiretor(402, "Sem saldo no OpenRouter. Coloque créditos lá e tente de novo.");
+    if (r.status === 429) throw new ErroDiretor(429, "A IA está ocupada agora. Tente de novo em 1 minuto.");
+    throw new ErroDiretor(502, `A IA recusou (${r.status})${m ? ": " + m : ""}.`);
+  }
+  const ch = d.choices && d.choices[0];
+  if (!ch) throw new ErroDiretor(502, "A IA não respondeu. Tente de novo.");
+  if (ch.finish_reason === "length") throw new ErroDiretor(502, "O roteiro ficou grande demais. Peça menos cenas.");
+  const c = ch.message && ch.message.content;
+  const texto = Array.isArray(c) ? c.map(x => x.text || "").join("") : c;
+  if (!texto) throw new ErroDiretor(422, "A IA recusou esta ideia. Mude o tema e tente de novo.");
+  return lerJSON(texto);
+}
+
 async function iaJSON(prompt, esquema, estilo) {
+  if (OR_KEY()) return iaJSONOpenRouter(prompt, esquema, estilo);
   const stream = ia.beta.messages.stream({
     model: IA_MODELO,
     max_tokens: 32000,
@@ -975,7 +1014,7 @@ app.post("/api/diretor/roteiro", async (req, res) => {
   const elenco = Array.isArray(b.personagens) && b.personagens.length ? b.personagens.map(p => `${txt(p.nome, 60)}: ${txt(p.visual, 600)}`).join("\n") : b.elenco;
   const dados = { ideia: txt(b.ideia, 4000), nCenas: DIR_CENAS.includes(+b.nCenas) ? +b.nCenas : 6, formato: DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16", elenco: txt(elenco, 2000), temReferencia: !!b.refId, anterior: txt(b.anterior, 2000), estilo: estiloDe(b.estilo) };
   if (!dados.ideia) return res.status(400).json({ message: "Escolha ou escreva a ideia do episódio." });
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(409).json({ semIA: true, pedido: pedidoParaColar(dados), message: "A IA do servidor está desligada: coloque a ANTHROPIC_API_KEY no Dokploy." });
+  if (!temIA()) return res.status(409).json({ semIA: true, pedido: pedidoParaColar(dados), message: "A IA do servidor está desligada: coloque a OPENROUTER_API_KEY no Dokploy." });
   try {
     const roteiro = normalizarRoteiro(await iaJSON(pedidoRoteiro(dados), ESQUEMA_ROTEIRO, dados.estilo));
     // personagens definidos no pôster valem mais que os que a IA reescreveu
@@ -990,7 +1029,7 @@ app.post("/api/diretor/roteiro", async (req, res) => {
 const ESQUEMA_IDEIAS = { type: "object", additionalProperties: false, required: ["ideias"], properties: { ideias: { type: "array", items: { type: "object", additionalProperties: false, required: ["titulo", "resumo", "protagonista", "antagonista", "conflito"], properties: { titulo: { type: "string" }, resumo: { type: "string" }, protagonista: { type: "string" }, antagonista: { type: "string" }, conflito: { type: "string" } } } } } };
 app.post("/api/diretor/ideias", async (req, res) => {
   const b = req.body || {}; const estilo = estiloDe(b.estilo);
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(409).json({ semIA: true, message: "A IA do servidor está desligada: coloque a ANTHROPIC_API_KEY no Dokploy." });
+  if (!temIA()) return res.status(409).json({ semIA: true, message: "A IA do servidor está desligada: coloque a OPENROUTER_API_KEY no Dokploy." });
   try {
     const r = await iaJSON(`PASSO 1 — A IDEIA. Crie EXATAMENTE 3 ideias diferentes de enredos curtos e dramáticos (estilo novela ou thriller)${estilo === "frutas" ? " envolvendo frutas antropomórficas" : ""}.${b.tema ? `\nTema ou pedido da diretora: """${txt(b.tema, 1500)}"""` : ""}${b.evitar ? `\nNão repita estas ideias: ${txt(b.evitar, 1500)}` : ""}
 Para cada ideia: titulo curto e chamativo; resumo de 3 linhas (3 frases curtas); protagonista (nome + quem é); antagonista (nome + quem é); conflito (o grande conflito em 1 frase). Tudo em português do Brasil.`, ESQUEMA_IDEIAS, estilo);
@@ -999,11 +1038,88 @@ Para cada ideia: titulo curto e chamativo; resumo de 3 linhas (3 frases curtas);
     res.json({ ideias });
   } catch (e) { responde(res, e, "Diretor ideias"); }
 });
+
+// ---------- Analisar uma novela que viralizou (link ou vídeo enviado) ----------
+const ESQUEMA_ANALISE = { type: "object", additionalProperties: false, required: ["resumo", "por_que_viralizou", "gancho_inicial", "gancho_final", "falas", "ideias"], properties: {
+  resumo: { type: "string" }, por_que_viralizou: { type: "array", items: { type: "string" } }, gancho_inicial: { type: "string" }, gancho_final: { type: "string" },
+  falas: { type: "array", items: { type: "object", additionalProperties: false, required: ["personagem", "fala"], properties: { personagem: { type: "string" }, fala: { type: "string" } } } },
+  ideias: ESQUEMA_IDEIAS.properties.ideias } };
+function idYoutube(u) {
+  try {
+    const x = new URL(u); const h = x.hostname.replace(/^(www|m)\./, "");
+    if (h === "youtu.be") return x.pathname.slice(1, 12);
+    if (h === "youtube.com" || h === "music.youtube.com") return x.searchParams.get("v") || (x.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]{6,})/) || [])[1] || null;
+  } catch {}
+  return null;
+}
+const MAX_VIDEO_MB = 20;
+// deixa o vídeo pequeno (480p, até 3 min) para mandar à IA
+async function videoParaIA(entrada) {
+  const saida = entrada + ".ia.mp4";
+  await rodaVideo(entrada, saida);
+  const buf = await fsp.readFile(saida); fsp.rm(saida, { force: true }).catch(() => {});
+  if (buf.length > MAX_VIDEO_MB * 1024 * 1024) throw new ErroDiretor(413, "O vídeo é grande demais. Mande um trecho menor (até 3 minutos).");
+  return `data:video/mp4;base64,${buf.toString("base64")}`;
+}
+async function rodaVideo(entrada, saida) {
+  try { await roda("ffmpeg", ["-hide_banner", "-y", "-i", entrada, "-t", "180", "-vf", "scale=-2:480", "-r", "24", "-c:v", "libx264", "-preset", "veryfast", "-crf", "32", "-c:a", "aac", "-b:a", "64k", "-ac", "1", "-movflags", "+faststart", saida]); }
+  catch { throw new ErroDiretor(422, "Não consegui ler esse vídeo. Tente outro arquivo (MP4)."); }
+}
+async function baixarLink(link, pasta) {
+  const modelo = path.join(pasta, "video.%(ext)s");
+  try {
+    await roda(process.env.YTDLP || "yt-dlp", ["--no-playlist", "--no-warnings", "-f", "b[height<=720][ext=mp4]/b[height<=720]/b", "--max-filesize", "150M", "-o", modelo, link]);
+  } catch (e) {
+    if (e.code === "ENOENT") throw new ErroDiretor(501, "O servidor ainda não sabe baixar vídeos desse site. Faça Deploy de novo ou envie o arquivo do vídeo.");
+    throw new ErroDiretor(422, "Não consegui baixar esse link (o site pode pedir login). Baixe o vídeo no celular e envie o arquivo.");
+  }
+  const f = (await fsp.readdir(pasta)).find(n => n.startsWith("video."));
+  if (!f) throw new ErroDiretor(422, "Não consegui baixar esse link. Envie o arquivo do vídeo.");
+  return path.join(pasta, f);
+}
+// vídeo enviado do celular: corpo cru (até 200 MB), opções na URL
+app.post("/api/diretor/analisar-arquivo", express.raw({ type: () => true, limit: "200mb" }), (req, res) => analisar(req, res, { estilo: req.query.estilo, tema: req.query.tema, arquivo: req.body }));
+app.post("/api/diretor/analisar", (req, res) => analisar(req, res, req.body || {}));
+async function analisar(req, res, b) {
+  const estilo = estiloDe(b.estilo);
+  if (!OR_KEY()) return res.status(409).json({ semIA: true, message: "Para analisar vídeos, coloque a OPENROUTER_API_KEY (Gemini) no Dokploy." });
+  const link = txt(b.link, 500);
+  if (!link && !(b.arquivo && b.arquivo.length)) return res.status(400).json({ message: "Cole um link ou envie um vídeo." });
+  if (link && !/^https?:\/\//i.test(link)) return res.status(400).json({ message: "Esse link não parece válido. Ele começa com https://" });
+  const pasta = await fsp.mkdtemp(path.join(DATA, "tmp-analise-"));
+  try {
+    let video, provider;
+    const yt = link && idYoutube(link);
+    if (yt) { video = `https://www.youtube.com/watch?v=${yt}`; provider = { only: ["google-ai-studio"] }; }
+    else if (link) video = await videoParaIA(await baixarLink(link, pasta));
+    else {
+      const f = path.join(pasta, "enviado"); await fsp.writeFile(f, b.arquivo);
+      video = await videoParaIA(f);
+    }
+    const r = await iaJSONOpenRouter(`ANÁLISE DE NOVELINHA VIRAL. Assista ao vídeo anexado (uma novelinha curta que viralizou) e responda em português do Brasil:
+- resumo: a história em 2 ou 3 frases.
+- por_que_viralizou: de 4 a 6 motivos concretos (gancho dos primeiros segundos, emoção, conflito, ritmo, falas marcantes, virada, gancho final, elementos visuais), cada um em 1 frase curta.
+- gancho_inicial: o que prende nos primeiros 3 segundos.
+- gancho_final: como termina e por que dá vontade de ver o próximo.
+- falas: as falas principais na ordem, com quem fala (transcreva o que ouvir; se não houver falas, descreva as ações principais).
+- ideias: EXATAMENTE 3 variações NOVAS que usam a mesma fórmula que fez esse vídeo viralizar, mas com outra história, outros nomes e outras falas (não copie)${estilo === "frutas" ? ", com frutas antropomórficas como personagens" : ""}. Para cada uma: titulo curto e chamativo; resumo de 3 frases curtas; protagonista (nome + quem é); antagonista (nome + quem é); conflito (1 frase).${b.tema ? `\nPedido da diretora para as variações: """${txt(b.tema, 1000)}"""` : ""}`, ESQUEMA_ANALISE, estilo, false, { video, provider });
+    const lim = (a, n, f) => (Array.isArray(a) ? a : []).slice(0, n).map(f);
+    const out = {
+      resumo: txt(r.resumo, 800), gancho_inicial: txt(r.gancho_inicial, 400), gancho_final: txt(r.gancho_final, 400),
+      por_que_viralizou: lim(r.por_que_viralizou, 8, x => txt(x, 300)).filter(Boolean),
+      falas: lim(r.falas, 40, f => ({ personagem: txt(f && f.personagem, 60), fala: txt(f && f.fala, 400) })).filter(f => f.fala),
+      ideias: lim(r.ideias, 3, i => ({ titulo: txt(i.titulo, 120), resumo: txt(i.resumo, 600), protagonista: txt(i.protagonista, 200), antagonista: txt(i.antagonista, 200), conflito: txt(i.conflito, 300) })),
+    };
+    if (!out.ideias.length) throw new ErroDiretor(502, "A IA não mandou as variações. Tente de novo.");
+    res.json(out);
+  } catch (e) { responde(res, e, "Diretor analisar"); }
+  finally { fsp.rm(pasta, { recursive: true, force: true }).catch(() => {}); }
+}
 // PASSO 2 — prompt do Pôster Promocional (imagem de calibragem) com os personagens lado a lado
 const ESQUEMA_POSTER = { type: "object", additionalProperties: false, required: ["poster_prompt", "personagens"], properties: { poster_prompt: { type: "string" }, personagens: ESQUEMA_ROTEIRO.properties.personagens } };
 app.post("/api/diretor/poster", async (req, res) => {
   const b = req.body || {}; const estilo = estiloDe(b.estilo); const formato = DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16";
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(409).json({ semIA: true, message: "A IA do servidor está desligada: coloque a ANTHROPIC_API_KEY no Dokploy." });
+  if (!temIA()) return res.status(409).json({ semIA: true, message: "A IA do servidor está desligada: coloque a OPENROUTER_API_KEY no Dokploy." });
   if (!txt(b.ideia)) return res.status(400).json({ message: "Escolha uma ideia primeiro." });
   try {
     const r = await iaJSON(`PASSO 2 — A IMAGEM DE CALIBRAGEM. A ideia escolhida foi:
@@ -1165,13 +1281,13 @@ app.post("/api/diretor/episodios/:id/cena/:n/refazer", async (req, res) => {
 app.post("/api/diretor/episodios/:id/cena/:n/reescrever", async (req, res) => {
   const ep = exigeEp(req, res); if (!ep) return; const c = exigeCena(ep, req, res); if (!c) return;
   const notaDada = txt((req.body || {}).nota, 1000);
-  if (ep.manual && (!process.env.ANTHROPIC_API_KEY || !notaDada)) {
+  if (ep.manual && (!temIA() || !notaDada)) {
     c.variacao = (c.variacao || 0) + 1;
     Object.assign(c, montarCenaManual(ep, c, c.numero - 1, ep.cenas.length, c.variacao), { numero: c.numero });
     return res.json(comSituacao(await gravarEp(ep)));
   }
   const nota = notaDada || "Escreva uma versão nova e melhor desta cena, com outra ação e outro enquadramento, mantendo a história, os personagens e o papel da cena no episódio.";
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(409).json({ message: "A IA do servidor está desligada. Edite o prompt à mão e toque em Refazer." });
+  if (!temIA()) return res.status(409).json({ message: "A IA do servidor está desligada. Edite o prompt à mão e toque em Refazer." });
   try {
     const contexto = ep.cenas.map(x => `${x.numero}. ${x.resumo_cena}${x.e_gancho_final ? " (GANCHO)" : ""}`).join("\n");
     const novo = await iaJSON(`Episódio "${ep.titulo}". Personagens: ${(ep.personagens || []).map(p => `${p.nome} = ${p.visual}`).join(" | ")}.
