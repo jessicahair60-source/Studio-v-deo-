@@ -31,7 +31,10 @@ let chaveTela = lerConfig().videoapiKey || "";
 const chave = () => chaveTela || process.env.VIDEOAPI_KEY || "";
 
 if (!SENHA) console.warn("⚠ APP_SENHA vazia: qualquer pessoa com o link pode gastar seus créditos. Defina no arquivo .env.");
-if (!process.env.ANTHROPIC_API_KEY) console.warn("⚠ ANTHROPIC_API_KEY vazia: a IA das histórias não vai funcionar.");
+const OR_KEY = () => process.env.OPENROUTER_API_KEY || "";
+const OR_MODELO = process.env.OPENROUTER_MODELO || "google/gemini-3.8-flash";
+const temIA = () => !!(OR_KEY() || process.env.ANTHROPIC_API_KEY);
+if (!temIA()) console.warn("⚠ OPENROUTER_API_KEY (ou ANTHROPIC_API_KEY) vazia: o Diretor IA não vai escrever as histórias.");
 if (!chave()) console.warn("⚠ VIDEOAPI_KEY vazia: a geração de vídeo não vai funcionar.");
 
 const app = express();
@@ -669,7 +672,7 @@ app.post("/api/historico/excluir", async (req, res) => {
   res.json({ ok: true, removidos: r });
 });
 
-app.get("/api/status", (req, res) => res.json({ ok: true, ia: !!process.env.ANTHROPIC_API_KEY, videoapi: !!chave() }));
+app.get("/api/status", (req, res) => res.json({ ok: true, ia: !!temIA(), videoapi: !!chave() }));
 
 // ---------- chave da VIDEOAPI pela tela ----------
 const mascara = k => k ? "••••" + k.slice(-4) : "";
@@ -808,7 +811,42 @@ function pedidoParaColar(dados) {
   return `${regrasDiretor(dados.estilo)}\n\n${pedidoRoteiro(dados)}\n\nFormato do JSON (responda SÓ o JSON, sem texto antes ou depois):\n{"titulo":"","logline":"","personagens":[{"nome":"","visual":""}],"referencia_prompt":"","cenas":[{"numero":1,"duracao_segundos":10,"resumo_cena":"","e_gancho_final":false,"image_prompt":"","video_prompt":""}]}`;
 }
 
+// Gemini (ou outro modelo) pelo OpenRouter, quando OPENROUTER_API_KEY existe
+async function iaJSONOpenRouter(prompt, esquema, estilo, simples) {
+  let r;
+  try {
+    r = await fetch(`${process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1"}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${OR_KEY()}`, "Content-Type": "application/json", "X-Title": "Estudio Videos" },
+      body: JSON.stringify({
+        model: OR_MODELO,
+        max_tokens: 16000,
+        messages: [{ role: "system", content: regrasDiretor(estilo) }, { role: "user", content: simples ? `${prompt}\n\nResponda SÓ com um JSON válido que siga este esquema:\n${JSON.stringify(esquema)}` : prompt }],
+        response_format: simples ? { type: "json_object" } : { type: "json_schema", json_schema: { name: "resposta", strict: true, schema: esquema } },
+      }),
+      signal: AbortSignal.timeout(180000),
+    });
+  } catch { throw new ErroDiretor(502, "Sem conexão com a IA (OpenRouter). Tente de novo."); }
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 400 && !simples) return iaJSONOpenRouter(prompt, esquema, estilo, true); // modelo sem esquema estrito
+  if (!r.ok) {
+    const m = d && d.error && d.error.message ? String(d.error.message).slice(0, 200) : "";
+    if (r.status === 401) throw new ErroDiretor(502, "Chave do OpenRouter inválida (OPENROUTER_API_KEY).");
+    if (r.status === 402) throw new ErroDiretor(402, "Sem saldo no OpenRouter. Coloque créditos lá e tente de novo.");
+    if (r.status === 429) throw new ErroDiretor(429, "A IA está ocupada agora. Tente de novo em 1 minuto.");
+    throw new ErroDiretor(502, `A IA recusou (${r.status})${m ? ": " + m : ""}.`);
+  }
+  const ch = d.choices && d.choices[0];
+  if (!ch) throw new ErroDiretor(502, "A IA não respondeu. Tente de novo.");
+  if (ch.finish_reason === "length") throw new ErroDiretor(502, "O roteiro ficou grande demais. Peça menos cenas.");
+  const c = ch.message && ch.message.content;
+  const texto = Array.isArray(c) ? c.map(x => x.text || "").join("") : c;
+  if (!texto) throw new ErroDiretor(422, "A IA recusou esta ideia. Mude o tema e tente de novo.");
+  return lerJSON(texto);
+}
+
 async function iaJSON(prompt, esquema, estilo) {
+  if (OR_KEY()) return iaJSONOpenRouter(prompt, esquema, estilo);
   const stream = ia.beta.messages.stream({
     model: IA_MODELO,
     max_tokens: 32000,
@@ -975,7 +1013,7 @@ app.post("/api/diretor/roteiro", async (req, res) => {
   const elenco = Array.isArray(b.personagens) && b.personagens.length ? b.personagens.map(p => `${txt(p.nome, 60)}: ${txt(p.visual, 600)}`).join("\n") : b.elenco;
   const dados = { ideia: txt(b.ideia, 4000), nCenas: DIR_CENAS.includes(+b.nCenas) ? +b.nCenas : 6, formato: DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16", elenco: txt(elenco, 2000), temReferencia: !!b.refId, anterior: txt(b.anterior, 2000), estilo: estiloDe(b.estilo) };
   if (!dados.ideia) return res.status(400).json({ message: "Escolha ou escreva a ideia do episódio." });
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(409).json({ semIA: true, pedido: pedidoParaColar(dados), message: "A IA do servidor está desligada: coloque a ANTHROPIC_API_KEY no Dokploy." });
+  if (!temIA()) return res.status(409).json({ semIA: true, pedido: pedidoParaColar(dados), message: "A IA do servidor está desligada: coloque a OPENROUTER_API_KEY no Dokploy." });
   try {
     const roteiro = normalizarRoteiro(await iaJSON(pedidoRoteiro(dados), ESQUEMA_ROTEIRO, dados.estilo));
     // personagens definidos no pôster valem mais que os que a IA reescreveu
@@ -990,7 +1028,7 @@ app.post("/api/diretor/roteiro", async (req, res) => {
 const ESQUEMA_IDEIAS = { type: "object", additionalProperties: false, required: ["ideias"], properties: { ideias: { type: "array", items: { type: "object", additionalProperties: false, required: ["titulo", "resumo", "protagonista", "antagonista", "conflito"], properties: { titulo: { type: "string" }, resumo: { type: "string" }, protagonista: { type: "string" }, antagonista: { type: "string" }, conflito: { type: "string" } } } } } };
 app.post("/api/diretor/ideias", async (req, res) => {
   const b = req.body || {}; const estilo = estiloDe(b.estilo);
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(409).json({ semIA: true, message: "A IA do servidor está desligada: coloque a ANTHROPIC_API_KEY no Dokploy." });
+  if (!temIA()) return res.status(409).json({ semIA: true, message: "A IA do servidor está desligada: coloque a OPENROUTER_API_KEY no Dokploy." });
   try {
     const r = await iaJSON(`PASSO 1 — A IDEIA. Crie EXATAMENTE 3 ideias diferentes de enredos curtos e dramáticos (estilo novela ou thriller)${estilo === "frutas" ? " envolvendo frutas antropomórficas" : ""}.${b.tema ? `\nTema ou pedido da diretora: """${txt(b.tema, 1500)}"""` : ""}${b.evitar ? `\nNão repita estas ideias: ${txt(b.evitar, 1500)}` : ""}
 Para cada ideia: titulo curto e chamativo; resumo de 3 linhas (3 frases curtas); protagonista (nome + quem é); antagonista (nome + quem é); conflito (o grande conflito em 1 frase). Tudo em português do Brasil.`, ESQUEMA_IDEIAS, estilo);
@@ -1003,7 +1041,7 @@ Para cada ideia: titulo curto e chamativo; resumo de 3 linhas (3 frases curtas);
 const ESQUEMA_POSTER = { type: "object", additionalProperties: false, required: ["poster_prompt", "personagens"], properties: { poster_prompt: { type: "string" }, personagens: ESQUEMA_ROTEIRO.properties.personagens } };
 app.post("/api/diretor/poster", async (req, res) => {
   const b = req.body || {}; const estilo = estiloDe(b.estilo); const formato = DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16";
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(409).json({ semIA: true, message: "A IA do servidor está desligada: coloque a ANTHROPIC_API_KEY no Dokploy." });
+  if (!temIA()) return res.status(409).json({ semIA: true, message: "A IA do servidor está desligada: coloque a OPENROUTER_API_KEY no Dokploy." });
   if (!txt(b.ideia)) return res.status(400).json({ message: "Escolha uma ideia primeiro." });
   try {
     const r = await iaJSON(`PASSO 2 — A IMAGEM DE CALIBRAGEM. A ideia escolhida foi:
@@ -1165,13 +1203,13 @@ app.post("/api/diretor/episodios/:id/cena/:n/refazer", async (req, res) => {
 app.post("/api/diretor/episodios/:id/cena/:n/reescrever", async (req, res) => {
   const ep = exigeEp(req, res); if (!ep) return; const c = exigeCena(ep, req, res); if (!c) return;
   const notaDada = txt((req.body || {}).nota, 1000);
-  if (ep.manual && (!process.env.ANTHROPIC_API_KEY || !notaDada)) {
+  if (ep.manual && (!temIA() || !notaDada)) {
     c.variacao = (c.variacao || 0) + 1;
     Object.assign(c, montarCenaManual(ep, c, c.numero - 1, ep.cenas.length, c.variacao), { numero: c.numero });
     return res.json(comSituacao(await gravarEp(ep)));
   }
   const nota = notaDada || "Escreva uma versão nova e melhor desta cena, com outra ação e outro enquadramento, mantendo a história, os personagens e o papel da cena no episódio.";
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(409).json({ message: "A IA do servidor está desligada. Edite o prompt à mão e toque em Refazer." });
+  if (!temIA()) return res.status(409).json({ message: "A IA do servidor está desligada. Edite o prompt à mão e toque em Refazer." });
   try {
     const contexto = ep.cenas.map(x => `${x.numero}. ${x.resumo_cena}${x.e_gancho_final ? " (GANCHO)" : ""}`).join("\n");
     const novo = await iaJSON(`Episódio "${ep.titulo}". Personagens: ${(ep.personagens || []).map(p => `${p.nome} = ${p.visual}`).join(" | ")}.
