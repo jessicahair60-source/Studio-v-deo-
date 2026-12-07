@@ -1298,10 +1298,16 @@ select{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:12
     <div class="head"><div><span class="step">Diretor de Novelas Virais</span><h2>Novo episódio</h2></div><span class="ai-tag" id="dIaTag">IA</span></div>
     <div class="pills" id="dModo" style="margin-bottom:6px" hidden><button class="pill on" data-d="modo" data-v="manual">Eu escrevo</button><button class="pill" data-d="modo" data-v="ia">A IA escreve</button></div>
     <div id="dManual">
-      <span class="lbl" style="margin-top:0">Título do episódio</span><input id="dMTit" placeholder="Ex.: O segredo do bolo">
-      <span class="lbl">Personagens (um por linha: nome: aparência e roupa)</span>
-      <textarea id="dMPers" rows="3" placeholder="Lúcia: 60 anos, cabelo grisalho preso, vestido verde&#10;Bia: 25 anos, cabelo cacheado, blusa vermelha"></textarea>
-      <span class="lbl">Cenário principal</span><input id="dMCen" placeholder="Ex.: cozinha simples de casa no interior, à noite">
+      <span class="lbl" style="margin-top:0">Sua história (texto corrido)</span>
+      <textarea id="dMTexto" rows="10" placeholder="Cole ou escreva a história inteira, do jeito que quiser.&#10;&#10;Ex.: Bia entra na cozinha com o bolo e vê Lúcia escondendo um papel.&#10;Lúcia (nervosa): Você não devia ter chegado agora, Bia.&#10;Bia: O que é esse papel na sua mão, tia?&#10;Lúcia abre o envelope e fica pálida..."></textarea>
+      <div class="info" id="dMInfo" style="display:block">O app divide sozinho em clipes de 10 segundos.</div>
+      <span class="lbl">Som alto no corte final (gancho)</span><select id="dMSom"></select>
+      <details class="more"><summary>Título, personagens e cenário (opcional)</summary>
+        <span class="lbl">Título do episódio</span><input id="dMTit" placeholder="Se deixar vazio, uso a primeira frase">
+        <span class="lbl">Personagens (um por linha: nome: aparência e roupa)</span>
+        <textarea id="dMPers" rows="3" placeholder="Lúcia: 60 anos, cabelo grisalho preso, vestido verde&#10;Bia: 25 anos, cabelo cacheado, blusa vermelha"></textarea>
+        <span class="lbl">Cenário principal</span><input id="dMCen" placeholder="Ex.: cozinha simples de casa no interior, à noite">
+      </details>
     </div>
     <div id="dAuto" hidden>
     <span class="lbl" style="margin-top:0">Ideia do episódio</span>
@@ -1314,7 +1320,7 @@ select{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:12
     </details>
     </div>
     <div class="grid2">
-      <div><span class="lbl">Clipes de 10 segundos</span><div class="pills" id="dNPills"></div></div>
+      <div id="dNBox"><span class="lbl">Clipes de 10 segundos</span><div class="pills" id="dNPills"></div></div>
       <div><span class="lbl">Formato</span><div class="pills" id="dFmtPills">
         <button class="pill on" data-d="fmt" data-v="9:16">Vertical 9:16</button><button class="pill" data-d="fmt" data-v="16:9">16:9</button><button class="pill" data-d="fmt" data-v="1:1">1:1</button></div></div>
     </div>
@@ -1405,16 +1411,39 @@ const SONS=[["batida","Batida seca"],["impacto","Impacto grave"],["notificacao",
 const somSel=(v,attr)=>`<select ${attr}>${SONS.map(([k,l])=>`<option value="${k}"${k===(v||"batida")?" selected":""}>${l}</option>`).join("")}</select>`;
 function contaPalavras(t){return String(t||"").split(/\n+/).map(l=>l.replace(/^[^:]{1,40}:/,"")).join(" ").match(/[\p{L}\p{N}]+/gu)?.length||0}
 function wcHtml(n){return `<span class="dwc ${n>=12&&n<=20?"ok":n?"bad":""}">${n} palavra${n===1?"":"s"}${n&&(n<12||n>20)?" · o ideal é 12 a 20":n?" · cabe em 10s":""}</span>`}
-function renderClipes(){if(D.modo!=="manual"){$("dClipes").innerHTML="";return}
-  while(D.clipes.length<D.n)D.clipes.push({acao:"",falas:"",som:"batida"});
-  $("dClipes").innerHTML=`<span class="lbl">Seus clipes (10s cada)</span>`+Array.from({length:D.n},(_,i)=>{const c=D.clipes[i];const g=i===D.n-1;return `<div class="dclip${g?" gancho":""}"><div class="dscene-h"><b>Clipe ${i+1}</b>${g?'<span class="dtag gancho">Gancho final</span>':""}</div>
-    <span class="lbl">O que acontece</span><input data-mc="${i}" data-k="acao" value="${esc(c.acao)}" placeholder="${i===0?"Ex.: Bia entra na cozinha com o bolo e vê Lúcia escondendo um papel":"O que a câmera mostra"}">
-    <span class="lbl">Falas (uma por linha: Nome (emoção): fala)</span><textarea rows="3" data-mc="${i}" data-k="falas" placeholder="${i===0?"Lúcia (nervosa): Você não devia ter chegado agora, Bia.":"Nome (emoção): fala"}">${esc(c.falas)}</textarea>
-    <div data-wcm="${i}">${wcHtml(contaPalavras(c.falas))}</div>
-    ${g?`<span class="lbl">Som alto no corte final</span>${somSel(c.som,`data-mc="${i}" data-k="som"`)}`:""}</div>`}).join("")}
-function setModo(m){D.modo=m;document.querySelectorAll("#dModo .pill").forEach(b=>b.classList.toggle("on",b.dataset.v===m));$("dManual").hidden=m!=="manual";$("dAuto").hidden=m==="manual";$("dManBtn").hidden=m!=="manual";$("dRotBtn").hidden=m==="manual";$("dGpt").hidden=true;renderClipes()}
-async function criarManual(){const clipes=D.clipes.slice(0,D.n);if(!clipes.some(c=>c.acao.trim()||c.falas.trim())){toast("Escreva pelo menos o primeiro clipe.","err");return}
-  $("dManBtn").disabled=true;try{mostrarEp(await api("api/diretor/manual",{titulo:$("dMTit").value,personagens:$("dMPers").value,cenario:$("dMCen").value,formato:D.fmt,refId:D.refNovo,clipes}));limparIdeia();toast("Clipes montados. Confira e gere os vídeos.","ok")}catch(e){toast(e.message,"err")}finally{$("dManBtn").disabled=false}}
+function renderClipes(){const el=$("dMInfo");if(!el)return;const t=$("dMTexto").value.trim();if(!t){el.textContent="O app divide sozinho em clipes de 10 segundos.";return}
+  const r=dividirTexto(t);const n=r.clipes.length;el.innerHTML=n>20?`Ficou grande: dá ${n} clipes e o máximo é 20. Divida em Parte 1 e Parte 2.`:`Vai virar <b>${n} clipe${n===1?"":"s"}</b> de 10s (${n*10}s · ${n*D.custo} créditos). O último é o gancho.`}
+// Divide o texto corrido em clipes de 10s (falas de até ~20 palavras por clipe)
+function dividirTexto(texto){const nw=t=>(String(t).match(/[\p{L}\p{N}]+/gu)||[]).length;let titulo="";const itens=[];const nomes=new Set();
+  const linhas=String(texto).replace(/\r/g,"").split("\n").map(l=>l.replace(/[*#_>]+/g,"").trim()).filter(Boolean);
+  const FALA=/^([A-ZÀ-Ý][\p{L}.]*(?:\s+[A-ZÀ-Ýa-zà-ý][\p{L}.]*){0,2})\s*(?:\(([^)]{1,40})\))?\s*[:—–]\s*(.+)$/u;
+  for(const l of linhas){let m;
+    if((m=l.match(/^t[íi]tulo\s*[:\-–]\s*(.+)$/i))){titulo=m[1];continue}
+    if(/^(personagens|elenco|cen[áa]rio)\s*:?\s*$/i.test(l))continue;
+    if(/^(cena|parte|cap[íi]tulo)\s*\d+/i.test(l)){itens.push({tipo:"quebra"});continue}
+    if((m=l.match(FALA))&&nw(m[1])<=3&&!/^(ent[ãa]o|depois|quando|mas|e)$/i.test(m[1])){nomes.add(m[1].trim());itens.push({tipo:"fala",quem:m[1].trim(),emo:(m[2]||"").trim(),txt:m[3].replace(/^["“—–-]\s*|["”]$/g,"").trim()});continue}
+    if((m=l.match(/^[—–-]\s*(.+)$/))){itens.push({tipo:"fala",quem:"",emo:"",txt:m[1]});continue}
+    // texto corrido: separa as frases; fala entre aspas vira fala de quem foi citado na frase
+    for(const f of l.match(/[^.!?…]+[.!?…]+["”]?|[^.!?…]+$/g)||[l]){const q=f.match(/["“]([^"”]{3,})["”]/);
+      if(q){const quem=[...nomes].find(n=>f.includes(n))||(f.match(/^\s*([A-ZÀ-Ý][\p{L}]+)/u)||[])[1]||"";if(quem)nomes.add(quem);const resto=f.replace(q[0],"").replace(/\s*[:,]\s*$/,"").trim();if(nw(resto)>2)itens.push({tipo:"acao",txt:resto});itens.push({tipo:"fala",quem,emo:"",txt:q[1].trim()})}
+      else if(f.trim())itens.push({tipo:"acao",txt:f.trim()})}}
+  // fala longa: quebra em pedaços de até 20 palavras
+  for(const it of itens)if(it.tipo==="fala")it.txt=it.txt.replace(/["“”]/g,"").replace(/\s+/g," ").trim();
+  const parts=[];for(const it of itens){if(it.tipo!=="fala"||nw(it.txt)<=22){parts.push(it);continue}
+    let buf="";for(const fr of it.txt.match(/[^.!?…,;]+[.!?…,;]*/g)||[it.txt]){if(buf&&nw(buf+" "+fr)>20){parts.push({...it,txt:buf.replace(/\s+/g," ").trim()});buf=""}
+      if(nw(fr)>20){const w=fr.trim().split(/\s+/);for(let i=0;i<w.length;i+=18)parts.push({...it,txt:w.slice(i,i+18).join(" ")})}else buf+=" "+fr}
+    if(buf.trim())parts.push({...it,txt:buf.replace(/\s+/g," ").trim()})}
+  const clipes=[];let cur=null;const novo=()=>{if(cur&&(cur.acao.length||cur.falas.length))clipes.push(cur);cur={acao:[],falas:[],w:0}};novo();
+  for(const it of parts){if(it.tipo==="quebra"){novo();continue}
+    if(it.tipo==="acao"){if(cur.falas.length||nw(cur.acao.join(" ")+" "+it.txt)>30)novo();cur.acao.push(it.txt);continue}
+    const w=nw(it.txt);if(cur.falas.length&&cur.w+w>20)novo();cur.falas.push(`${it.quem||"Personagem"}${it.emo?` (${it.emo})`:""}: ${it.txt}`);cur.w+=w}
+  novo();
+  return{titulo:titulo||((clipes[0]&&(clipes[0].acao[0]||""))||"").split(/\s+/).slice(0,6).join(" "),nomes:[...nomes].filter(n=>n!=="Personagem"),clipes:clipes.map(c=>({acao:c.acao.join(" "),falas:c.falas.join("\n"),som:"batida"}))}}
+async function criarManual(){const t=$("dMTexto").value.trim();if(!t){toast("Cole ou escreva a história.","err");$("dMTexto").focus();return}
+  const r=dividirTexto(t);if(!r.clipes.length){toast("Não achei nada para virar clipe.","err");return}if(r.clipes.length>20){toast("Texto grande demais: divida em Parte 1 e Parte 2 (máx. 20 clipes).","err");return}
+  r.clipes[r.clipes.length-1].som=$("dMSom").value;const pers=$("dMPers").value.trim()||r.nomes.map(n=>n+":").join("\n");
+  $("dManBtn").disabled=true;try{mostrarEp(await api("api/diretor/manual",{titulo:$("dMTit").value.trim()||r.titulo,personagens:pers,cenario:$("dMCen").value,formato:D.fmt,refId:D.refNovo,clipes:r.clipes}));limparIdeia();toast(`${r.clipes.length} clipes montados. Confira e gere os vídeos.`,"ok")}catch(e){toast(e.message,"err")}finally{$("dManBtn").disabled=false}}
+function setModo(m){D.modo=m;document.querySelectorAll("#dModo .pill").forEach(b=>b.classList.toggle("on",b.dataset.v===m));$("dManual").hidden=m!=="manual";$("dAuto").hidden=m==="manual";$("dManBtn").hidden=m!=="manual";$("dRotBtn").hidden=m==="manual";$("dNBox").hidden=m==="manual";$("dGpt").hidden=true;renderClipes()}
 function pillsN(){$("dNPills").innerHTML=[4,6,8].map(n=>`<button class="pill${n===D.n?" on":""}" data-d="n" data-v="${n}">${n} clipes<small style="display:block;font-weight:500">${n*10}s · ~${n*D.custo} créd.</small></button>`).join("")}
 function refsHtml(sel,acao,comNenhuma){return(comNenhuma?`<button class="dref none${!sel?" on":""}" data-d="${acao}" data-v="">Sem referência</button>`:"")+D.refs.map(r=>`<button class="dref${r.id===sel?" on":""}" data-d="${acao}" data-v="${esc(r.id)}" title="${esc(r.nome)}"><img src="${esc(r.url)}" alt="" loading="lazy"><span>${esc(r.nome)}</span><span class="x" data-d="ref-del" data-v="${esc(r.id)}" title="Excluir imagem">×</span></button>`).join("")}
 async function carregarRefs(){try{D.refs=await api("api/diretor/referencias")}catch(e){D.refs=[]}$("dRefsNovo").innerHTML=refsHtml(D.refNovo,"ref-novo",true);if(D.ep)renderRef()}
@@ -1482,7 +1511,7 @@ async function gerar(numeros){const ep=D.ep;const pend=numeros?numeros.length:ep
 async function cenaAcao(n,acao,body){try{mostrarEp(await api(`api/diretor/episodios/${encodeURIComponent(D.ep.id)}/cena/${n}/${acao}`,body||{}))}catch(e){toast(e.message,"err")}}
 async function refazer(n){const box=document.querySelector(`.dscene[data-sc="${n}"]`);const body={};box.querySelectorAll("[data-ce]").forEach(i=>body[i.dataset.k]=i.value);await cenaAcao(n,"refazer",body);toast(`Cena ${n} na fila de novo.`,"ok")}
 async function reescrever(n,btn){const el=document.querySelector(`[data-nota="${n}"]`);const nota=el?el.value.trim():"";btn.disabled=true;prog(true,`Regenerando o texto da cena ${n}…`,"Não gasta crédito da VIDEOAPI");try{await cenaAcao(n,"reescrever",{nota});D.abertos.add(String(n));renderCenas();const c=D.ep.cenas.find(x=>x.numero===n);toast(c&&c.situacao==="pronta"?"Texto novo pronto. Toque em Regenerar vídeo para usar.":"Texto novo pronto. Confira e gere o vídeo.","ok")}finally{btn.disabled=false;prog(false)}}
-function limparIdeia(){["dIdeiaIn","dElencoIn","dAnteriorIn","dGptIn","dMTit","dMPers","dMCen"].forEach(i=>$(i).value="");D.clipes=[];renderClipes();D.refNovo=null;D.pedido=null;$("dGpt").hidden=true;$("dRefsNovo").innerHTML=refsHtml(null,"ref-novo",true)}
+function limparIdeia(){["dIdeiaIn","dElencoIn","dAnteriorIn","dGptIn","dMTit","dMPers","dMCen","dMTexto"].forEach(i=>$(i).value="");renderClipes();D.refNovo=null;D.pedido=null;$("dGpt").hidden=true;$("dRefsNovo").innerHTML=refsHtml(null,"ref-novo",true)}
 function telaInicial(){clearTimeout(D.timer);D.ep=null;$("dEp").hidden=true;$("dIdeia").hidden=false;$("dLista").hidden=false;$("dFinal").hidden=true;$("dFinalVid").removeAttribute("src");$("dFinalVid").load();listarEps();scrollTo({top:0})}
 function certeza(t,txt){if(t.classList.contains("sure"))return true;document.querySelectorAll(".ghost.del.sure").forEach(b=>{b.classList.remove("sure");b.textContent=b.dataset.txt});t.dataset.txt=t.textContent;t.classList.add("sure");t.textContent=txt;setTimeout(()=>{if(t.isConnected&&t.classList.contains("sure")){t.classList.remove("sure");t.textContent=t.dataset.txt}},5000);return false}
 async function excluirEp(id,t){if(!certeza(t,"Toque de novo para excluir"))return;try{await api(`api/diretor/episodios/${encodeURIComponent(id)}/excluir`,{});toast("Episódio excluído.","ok");if(D.ep&&D.ep.id===id)telaInicial();else listarEps()}catch(e){toast(e.message,"err")}}
@@ -1524,9 +1553,10 @@ document.addEventListener("change",e=>{const t=e.target;if(!D.ep)return;
 document.addEventListener("click",e=>{if(e.target.closest('[data-a="home"]'))clearTimeout(D.timer)});
 
 pillsN();
+$("dMSom").innerHTML=SONS.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
 setModo("manual");
 fetch("api/status").then(r=>r.json()).then(s=>{const t=$("dIaTag");D.ia=!!s.ia;t.textContent=s.ia?"IA ligada":"Você escreve, o app monta";t.classList.toggle("off",!s.ia);$("dModo").hidden=!s.ia}).catch(()=>{});
-document.addEventListener("input",e=>{const t=e.target;if(t.dataset.mc!=null){const c=D.clipes[+t.dataset.mc];if(c)c[t.dataset.k]=t.value;if(t.dataset.k==="falas")document.querySelector(`[data-wcm="${t.dataset.mc}"]`).innerHTML=wcHtml(contaPalavras(t.value))}
+document.addEventListener("input",e=>{const t=e.target;if(t.id==="dMTexto"){clearTimeout(D.tTx);D.tTx=setTimeout(renderClipes,300)}if(t.dataset.mc!=null){const c=D.clipes[+t.dataset.mc];if(c)c[t.dataset.k]=t.value;if(t.dataset.k==="falas")document.querySelector(`[data-wcm="${t.dataset.mc}"]`).innerHTML=wcHtml(contaPalavras(t.value))}
   if(t.dataset.ce&&t.dataset.k==="falas"){const w=document.querySelector(`[data-wce="${t.dataset.ce}"]`);if(w)w.innerHTML=wcHtml(contaPalavras(t.value))}});
 }
 </script>
