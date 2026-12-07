@@ -822,7 +822,7 @@ async function iaJSONOpenRouter(prompt, esquema, estilo, simples, extra = {}) {
         model: OR_MODELO,
         max_tokens: 16000,
         ...(extra.provider ? { provider: extra.provider } : {}),
-        messages: [{ role: "system", content: regrasDiretor(estilo) }, { role: "user", content: [...(extra.video ? [{ type: "video_url", video_url: { url: extra.video } }] : []), { type: "text", text: simples ? `${prompt}\n\nResponda SÓ com um JSON válido que siga este esquema:\n${JSON.stringify(esquema)}` : prompt }] }],
+        messages: [{ role: "system", content: extra.system || regrasDiretor(estilo) }, { role: "user", content: [...(extra.video ? [{ type: "video_url", video_url: { url: extra.video } }] : []), { type: "text", text: simples ? `${prompt}\n\nResponda SÓ com um JSON válido que siga este esquema:\n${JSON.stringify(esquema)}` : prompt }] }],
         response_format: simples ? { type: "json_object" } : { type: "json_schema", json_schema: { name: "resposta", strict: true, schema: esquema } },
       }),
       signal: AbortSignal.timeout(extra.video ? 300000 : 180000),
@@ -1026,22 +1026,24 @@ app.post("/api/diretor/roteiro", async (req, res) => {
 
 
 // PASSO 1 — 3 ideias de enredo (protagonista, antagonista e conflito)
-const ESQUEMA_IDEIAS = { type: "object", additionalProperties: false, required: ["ideias"], properties: { ideias: { type: "array", items: { type: "object", additionalProperties: false, required: ["titulo", "resumo", "protagonista", "antagonista", "conflito"], properties: { titulo: { type: "string" }, resumo: { type: "string" }, protagonista: { type: "string" }, antagonista: { type: "string" }, conflito: { type: "string" } } } } } };
+const ESQUEMA_IDEIAS = { type: "object", additionalProperties: false, required: ["ideias"], properties: { ideias: { type: "array", items: { type: "object", additionalProperties: false, required: ["titulo", "resumo", "protagonista", "antagonista", "conflito", "comeco", "meio", "fim"], properties: { titulo: { type: "string" }, resumo: { type: "string" }, protagonista: { type: "string" }, antagonista: { type: "string" }, conflito: { type: "string" }, comeco: { type: "string" }, meio: { type: "string" }, fim: { type: "string" } } } } } };
+const normIdeia = i => ({ titulo: txt(i.titulo, 120), resumo: txt(i.resumo, 600), protagonista: txt(i.protagonista, 200), antagonista: txt(i.antagonista, 200), conflito: txt(i.conflito, 300), comeco: txt(i.comeco, 1200), meio: txt(i.meio, 1200), fim: txt(i.fim, 1200) });
+const HISTORIA_TODA = "comeco, meio e fim: a HISTÓRIA COMPLETA contada em 3 partes, cada uma com 2 a 4 frases (quem, onde, o que acontece, o que dizem de mais forte). Começo apresenta a situação e o problema; meio traz a virada e o confronto; fim fecha a história de forma clara e termina num gancho forte para o próximo episódio";
 app.post("/api/diretor/ideias", async (req, res) => {
   const b = req.body || {}; const estilo = estiloDe(b.estilo);
   if (!temIA()) return res.status(409).json({ semIA: true, message: "A IA do servidor está desligada: coloque a OPENROUTER_API_KEY no Dokploy." });
   try {
     const r = await iaJSON(`PASSO 1 — A IDEIA. Crie EXATAMENTE 3 ideias diferentes de enredos curtos e dramáticos (estilo novela ou thriller)${estilo === "frutas" ? " envolvendo frutas antropomórficas" : ""}.${b.tema ? `\nTema ou pedido da diretora: """${txt(b.tema, 1500)}"""` : ""}${b.evitar ? `\nNão repita estas ideias: ${txt(b.evitar, 1500)}` : ""}
-Para cada ideia: titulo curto e chamativo; resumo de 3 linhas (3 frases curtas); protagonista (nome + quem é); antagonista (nome + quem é); conflito (o grande conflito em 1 frase). Tudo em português do Brasil.`, ESQUEMA_IDEIAS, estilo);
-    const ideias = (r.ideias || []).slice(0, 3).map(i => ({ titulo: txt(i.titulo, 120), resumo: txt(i.resumo, 600), protagonista: txt(i.protagonista, 200), antagonista: txt(i.antagonista, 200), conflito: txt(i.conflito, 300) }));
+Para cada ideia: titulo curto e chamativo; resumo de 3 linhas (3 frases curtas); protagonista (nome + quem é); antagonista (nome + quem é); conflito (o grande conflito em 1 frase); ${HISTORIA_TODA}. Tudo em português do Brasil.`, ESQUEMA_IDEIAS, estilo);
+    const ideias = (r.ideias || []).slice(0, 3).map(normIdeia);
     if (!ideias.length) throw new ErroDiretor(502, "A IA não mandou ideias. Tente de novo.");
     res.json({ ideias });
   } catch (e) { responde(res, e, "Diretor ideias"); }
 });
 
 // ---------- Analisar uma novela que viralizou (link ou vídeo enviado) ----------
-const ESQUEMA_ANALISE = { type: "object", additionalProperties: false, required: ["resumo", "por_que_viralizou", "gancho_inicial", "gancho_final", "falas", "ideias"], properties: {
-  resumo: { type: "string" }, por_que_viralizou: { type: "array", items: { type: "string" } }, gancho_inicial: { type: "string" }, gancho_final: { type: "string" },
+const ESQUEMA_ANALISE = { type: "object", additionalProperties: false, required: ["estilo_video", "resumo", "por_que_viralizou", "gancho_inicial", "gancho_final", "falas", "ideias"], properties: {
+  estilo_video: { type: "string", enum: ["frutas", "realista"] }, resumo: { type: "string" }, por_que_viralizou: { type: "array", items: { type: "string" } }, gancho_inicial: { type: "string" }, gancho_final: { type: "string" },
   falas: { type: "array", items: { type: "object", additionalProperties: false, required: ["personagem", "fala"], properties: { personagem: { type: "string" }, fala: { type: "string" } } } },
   ideias: ESQUEMA_IDEIAS.properties.ideias } };
 function idYoutube(u) {
@@ -1053,6 +1055,7 @@ function idYoutube(u) {
   return null;
 }
 const MAX_VIDEO_MB = 20;
+const SISTEMA_ANALISE = `Você é (Método ia) um Diretor de Cinema e Roteirista de Séries Virais para TikTok/Reels/Shorts. Você assiste novelinhas curtas que viralizaram, explica com clareza por que funcionaram e cria novas histórias com a mesma fórmula, sempre com começo, meio e fim e um gancho forte no final. Sem narrador: só os personagens falam, em português do Brasil. Mantenha sempre o mesmo universo visual do vídeo analisado (pessoas reais continuam pessoas reais; frutas continuam frutas).`;
 // deixa o vídeo pequeno (480p, até 3 min) para mandar à IA
 async function videoParaIA(entrada) {
   const saida = entrada + ".ia.mp4";
@@ -1102,13 +1105,18 @@ async function analisar(req, res, b) {
 - gancho_inicial: o que prende nos primeiros 3 segundos.
 - gancho_final: como termina e por que dá vontade de ver o próximo.
 - falas: as falas principais na ordem, com quem fala (transcreva o que ouvir; se não houver falas, descreva as ações principais).
-- ideias: EXATAMENTE 3 variações NOVAS que usam a mesma fórmula que fez esse vídeo viralizar, mas com outra história, outros nomes e outras falas (não copie)${estilo === "frutas" ? ", com frutas antropomórficas como personagens" : ""}. Para cada uma: titulo curto e chamativo; resumo de 3 frases curtas; protagonista (nome + quem é); antagonista (nome + quem é); conflito (1 frase).${b.tema ? `\nPedido da diretora para as variações: """${txt(b.tema, 1000)}"""` : ""}`, ESQUEMA_ANALISE, estilo, false, { video, provider });
+- estilo_video: "frutas" se os personagens são frutas (ou objetos/animais em animação 3D); "realista" se são pessoas reais.
+- ideias: EXATAMENTE 3, no MESMO universo do vídeo (se é realista com pessoas, as ideias são realistas com pessoas; se é com frutas, são com frutas). Não troque o universo.
+  • Ideia 1: a MESMA história do vídeo, recontada com título novo, nomes novos, cenário e detalhes diferentes e falas novas (mesma estrutura, mesmos ganchos, mesma emoção).
+  • Ideias 2 e 3: mais diferentes — outra história, usando a mesma fórmula que fez o vídeo viralizar.
+  Para cada uma: titulo curto e chamativo; resumo de 3 frases curtas; protagonista (nome + quem é); antagonista (nome + quem é); conflito (1 frase); ${HISTORIA_TODA}.${b.tema ? `\nPedido da diretora para as ideias: """${txt(b.tema, 1000)}"""` : ""}`, ESQUEMA_ANALISE, estilo, false, { video, provider, system: SISTEMA_ANALISE });
     const lim = (a, n, f) => (Array.isArray(a) ? a : []).slice(0, n).map(f);
     const out = {
       resumo: txt(r.resumo, 800), gancho_inicial: txt(r.gancho_inicial, 400), gancho_final: txt(r.gancho_final, 400),
       por_que_viralizou: lim(r.por_que_viralizou, 8, x => txt(x, 300)).filter(Boolean),
       falas: lim(r.falas, 40, f => ({ personagem: txt(f && f.personagem, 60), fala: txt(f && f.fala, 400) })).filter(f => f.fala),
-      ideias: lim(r.ideias, 3, i => ({ titulo: txt(i.titulo, 120), resumo: txt(i.resumo, 600), protagonista: txt(i.protagonista, 200), antagonista: txt(i.antagonista, 200), conflito: txt(i.conflito, 300) })),
+      estilo: r.estilo_video === "frutas" ? "frutas" : "realista",
+      ideias: lim(r.ideias, 3, normIdeia),
     };
     if (!out.ideias.length) throw new ErroDiretor(502, "A IA não mandou as variações. Tente de novo.");
     res.json(out);
