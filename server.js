@@ -943,7 +943,21 @@ app.post("/api/diretor/episodios/:id", async (req, res) => {
   }
   res.json(comSituacao(await gravarEp(ep)));
 });
-app.post("/api/diretor/episodios/:id/excluir", async (req, res) => { await fsp.unlink(arqEp(req.params.id)).catch(() => {}); res.json({ ok: true }); });
+// Exclui o episódio: cancela o que ainda está na fila, apaga os vídeos guardados e tira do Histórico
+app.post("/api/diretor/episodios/:id/excluir", async (req, res) => {
+  const ep = lerEp(req.params.id);
+  if (ep) {
+    for (const it of fila) if (it.convo === ep.id && it.status === "fila") it.status = "cancelado";
+    salvarFila();
+    const porQid = new Map(fila.map(x => [x.qid, x]));
+    const ids = ep.cenas.flatMap(c => (c.tomadas || []).map(t => (porQid.get(t.qid) || {}).jobId || t.jobId)).filter(Boolean);
+    for (const i of ids) { await fsp.unlink(arquivoVideo(i)).catch(() => {}); for (const fm of Object.keys(TAM)) await fsp.unlink(arqPronto(i, fm)).catch(() => {}); }
+    const r = lerRem(); r.keys = [...new Set([...r.keys, ep.id])]; r.ids = [...new Set([...r.ids, ...ids])].slice(-5000);
+    await gravar(REMOVIDOS, r).catch(() => {}); await gravar(HIST, filtrar(lerHistBruto())).catch(() => {});
+  }
+  await fsp.unlink(arqEp(req.params.id)).catch(() => {});
+  res.json({ ok: true });
+});
 
 // Gera as cenas (todas as que ainda não têm vídeo, ou só as números pedidos)
 app.post("/api/diretor/episodios/:id/gerar", async (req, res) => {
@@ -966,8 +980,7 @@ app.post("/api/diretor/episodios/:id/cena/:n/refazer", async (req, res) => {
 // Pede à IA para reescrever só esta cena, seguindo uma correção
 app.post("/api/diretor/episodios/:id/cena/:n/reescrever", async (req, res) => {
   const ep = exigeEp(req, res); if (!ep) return; const c = exigeCena(ep, req, res); if (!c) return;
-  const nota = txt((req.body || {}).nota, 1000);
-  if (!nota) return res.status(400).json({ message: "Escreva o que precisa mudar na cena." });
+  const nota = txt((req.body || {}).nota, 1000) || "Escreva uma versão nova e melhor desta cena, com outra ação e outro enquadramento, mantendo a história, os personagens e o papel da cena no episódio.";
   if (!process.env.ANTHROPIC_API_KEY) return res.status(409).json({ message: "A IA do servidor está desligada. Edite o prompt à mão e toque em Refazer." });
   try {
     const contexto = ep.cenas.map(x => `${x.numero}. ${x.resumo_cena}${x.e_gancho_final ? " (GANCHO)" : ""}`).join("\n");

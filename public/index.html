@@ -1282,6 +1282,9 @@ body:not([data-view=diretor]) .dir-only{display:none!important}
 .dep small{color:var(--muted)}
 .dfinal video{width:100%;max-height:70vh;border-radius:14px;background:#000;margin-top:10px}
 .dgpt textarea{font-size:12px}
+.depw{display:flex;gap:6px;align-items:stretch}.depw .dep{flex:1}
+.ghost.del{color:var(--danger)}.ghost.del.sure{background:var(--danger);border-color:var(--danger);color:#fff}
+.dref .x{position:absolute;top:4px;right:4px;left:auto;bottom:auto;width:26px;height:26px;border-radius:50%;background:rgba(23,19,26,.7);color:#fff;font-size:15px;line-height:26px;text-align:center;padding:0}
 @media(max-width:640px){.dbody{grid-template-columns:1fr}.dvid{max-width:170px;margin:0 auto;width:100%}.drefs{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}}
 </style>
 
@@ -1323,7 +1326,7 @@ body:not([data-view=diretor]) .dir-only{display:none!important}
   <section id="dEp" hidden>
     <div class="card">
       <div class="head"><div><span class="step" id="dEpSub">Episódio</span><h2 id="dEpTit">Título</h2></div>
-        <button class="ghost" data-d="voltar">Outro episódio</button></div>
+        <div class="drow"><button class="ghost" data-d="voltar">Outro episódio</button><button class="ghost del" data-d="excluir-ep">Excluir episódio</button></div></div>
       <span class="lbl" style="margin-top:0">Título</span><input id="dTitIn">
       <p class="note" id="dLogline"></p>
       <details class="more"><summary>Personagens (aparência fixa usada em todas as cenas)</summary><div id="dPers"></div></details>
@@ -1360,6 +1363,8 @@ body:not([data-view=diretor]) .dir-only{display:none!important}
       <div id="dFinal" hidden>
         <video id="dFinalVid" controls playsinline preload="metadata"></video>
         <a class="btn" id="dFinalDl" style="display:grid;place-items:center;text-decoration:none" download>Baixar o episódio</a>
+        <button class="btn dark" data-d="novo">Começar um episódio novo</button>
+        <p class="note">Baixe o vídeo antes. Depois a tela fica limpa para o próximo.</p>
       </div>
     </div>
   </section>
@@ -1382,17 +1387,17 @@ document.addEventListener("click",e=>{const t=e.target.closest('[data-a="open-di
 
 /* ---------- estado 1: ideia ---------- */
 function pillsN(){$("dNPills").innerHTML=[4,6,8].map(n=>`<button class="pill${n===D.n?" on":""}" data-d="n" data-v="${n}">${n} clipes<small style="display:block;font-weight:500">${n*10}s · ~${n*D.custo} créd.</small></button>`).join("")}
-function refsHtml(sel,acao,comNenhuma){return(comNenhuma?`<button class="dref none${!sel?" on":""}" data-d="${acao}" data-v="">Sem referência</button>`:"")+D.refs.map(r=>`<button class="dref${r.id===sel?" on":""}" data-d="${acao}" data-v="${esc(r.id)}" title="${esc(r.nome)}"><img src="${esc(r.url)}" alt="" loading="lazy"><span>${esc(r.nome)}</span></button>`).join("")}
+function refsHtml(sel,acao,comNenhuma){return(comNenhuma?`<button class="dref none${!sel?" on":""}" data-d="${acao}" data-v="">Sem referência</button>`:"")+D.refs.map(r=>`<button class="dref${r.id===sel?" on":""}" data-d="${acao}" data-v="${esc(r.id)}" title="${esc(r.nome)}"><img src="${esc(r.url)}" alt="" loading="lazy"><span>${esc(r.nome)}</span><span class="x" data-d="ref-del" data-v="${esc(r.id)}" title="Excluir imagem">×</span></button>`).join("")}
 async function carregarRefs(){try{D.refs=await api("api/diretor/referencias")}catch(e){D.refs=[]}$("dRefsNovo").innerHTML=refsHtml(D.refNovo,"ref-novo",true);if(D.ep)renderRef()}
-async function listarEps(){try{const l=await api("api/diretor/episodios");$("dEps").innerHTML=l.length?l.map(x=>`<button class="dep" data-d="abrir-ep" data-v="${esc(x.id)}"><span><b>${esc(x.titulo)}</b><br><small>${new Date(x.criado).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})} · ${x.formato}</small></span><span class="dtag${x.prontas===x.cenas?" pronta":""}">${x.prontas}/${x.cenas} prontas</span></button>`).join(""):`<p class="note">Nenhum episódio ainda.</p>`}catch(e){$("dEps").innerHTML=`<p class="note">${esc(e.message)}</p>`}}
+async function listarEps(){try{const l=await api("api/diretor/episodios");$("dEps").innerHTML=l.length?l.map(x=>`<div class="depw"><button class="dep" data-d="abrir-ep" data-v="${esc(x.id)}"><span><b>${esc(x.titulo)}</b><br><small>${new Date(x.criado).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})} · ${x.formato}</small></span><span class="dtag${x.prontas===x.cenas?" pronta":""}">${x.prontas}/${x.cenas} prontas</span></button><button class="ghost del" data-d="excluir-ep" data-v="${esc(x.id)}">Excluir</button></div>`).join(""):`<p class="note">Nenhum episódio ainda.</p>`}catch(e){$("dEps").innerHTML=`<p class="note">${esc(e.message)}</p>`}}
 function dadosIdeia(){return{ideia:$("dIdeiaIn").value.trim(),elenco:$("dElencoIn").value.trim(),anterior:$("dAnteriorIn").value.trim(),nCenas:D.n,formato:D.fmt,refId:D.refNovo}}
 async function criarRoteiro(){const d=dadosIdeia();if(!d.ideia){toast("Escreva a ideia do episódio.","err");$("dIdeiaIn").focus();return}
   $("dRotBtn").disabled=true;prog(true,"Escrevendo o roteiro…","O diretor está montando os clipes de 10s");
-  try{mostrarEp(await api("api/diretor/roteiro",d));toast("Roteiro pronto. Confira as cenas.","ok")}
+  try{mostrarEp(await api("api/diretor/roteiro",d));limparIdeia();toast("Roteiro pronto. Confira as cenas.","ok")}
   catch(e){if(e.dados&&e.dados.semIA){D.pedido=e.dados.pedido;$("dGpt").hidden=false;$("dGpt").scrollIntoView({behavior:"smooth"});toast("IA desligada: use o ChatGPT.")}else toast(e.message,"err")}
   finally{$("dRotBtn").disabled=false;prog(false)}}
 async function gptCopiar(){try{if(!D.pedido)D.pedido=(await api("api/diretor/pedido",dadosIdeia())).pedido;await navigator.clipboard.writeText(D.pedido);toast("Pedido copiado. Cole no ChatGPT.","ok")}catch(e){toast("Não consegui copiar. Tente de novo.","err")}}
-async function gptUsar(){const j=$("dGptIn").value.trim();if(!j){toast("Cole o JSON do ChatGPT.","err");return}try{mostrarEp(await api("api/diretor/importar",{...dadosIdeia(),json:j}));$("dGptIn").value="";$("dGpt").hidden=true}catch(e){toast(e.message,"err")}}
+async function gptUsar(){const j=$("dGptIn").value.trim();if(!j){toast("Cole o JSON do ChatGPT.","err");return}try{mostrarEp(await api("api/diretor/importar",{...dadosIdeia(),json:j}));limparIdeia()}catch(e){toast(e.message,"err")}}
 
 /* ---------- estados 2–4: episódio ---------- */
 async function pegarEp(id){try{mostrarEp(await api("api/diretor/episodios/"+encodeURIComponent(id)))}catch(e){toast(e.message,"err")}}
@@ -1418,12 +1423,13 @@ function renderCenas(){const ep=D.ep;const foco=document.activeElement&&$("dCena
         <details data-c="${n}"${D.abertos.has(String(n))?" open":""}><summary>Prompts da cena (dá para editar)</summary>
           <span class="lbl">image_prompt (quadro inicial)</span><textarea rows="3" data-ce="${n}" data-k="image_prompt">${esc(c.image_prompt)}</textarea>
           <span class="lbl">video_prompt (câmera, ação, som, trilha e falas)</span><textarea rows="7" data-ce="${n}" data-k="video_prompt">${esc(c.video_prompt)}</textarea>
-          <span class="lbl">Pedir ajuste à IA</span><div class="drow"><input data-nota="${n}" placeholder="Ex.: ela deve chorar e o som final é uma porta batendo" style="flex:1"><button class="ghost" data-d="reescrever" data-v="${n}">Reescrever</button></div>
+          <span class="lbl">Pedir ajuste à IA (opcional)</span><input data-nota="${n}" placeholder="Ex.: ela deve chorar e o som final é uma porta batendo"><p class="note">Escreva o ajuste e toque em “Regenerar texto da cena”. Vazio, a IA faz uma versão nova.</p>
         </details>
         ${prontas.length>1?`<span class="lbl">Tomada usada</span><div class="pills">${prontas.map((t,i)=>`<button class="pill${t.qid===c.escolhida?" on":""}" data-d="tomada" data-v="${n}" data-q="${esc(t.qid)}">Tomada ${i+1}</button>`).join("")}</div>`:""}
         <div class="dacts">
           ${c.situacao==="nova"||c.situacao==="falhou"?`<button class="ghost" data-d="gerar-uma" data-v="${n}">Gerar esta (${D.custo} créd.)</button>`:""}
-          ${c.situacao==="pronta"?`<button class="ghost" data-d="refazer" data-v="${n}">Refazer (${D.custo} créd.)</button>`:""}
+          ${c.situacao==="pronta"?`<button class="ghost" data-d="refazer" data-v="${n}">Regenerar vídeo (${D.custo} créd.)</button>`:""}
+          ${c.situacao==="fila"||c.situacao==="gerando"?"":`<button class="ghost" data-d="reescrever" data-v="${n}">Regenerar texto da cena (grátis)</button>`}
           ${c.situacao==="pronta"?`<button class="ghost${c.aprovada===true?" on":""}" data-d="aprovar" data-v="${n}">Aprovada</button><button class="ghost${c.aprovada===false?" off":""}" data-d="tirar" data-v="${n}">Tirar do episódio</button>`:""}
         </div>
       </div><div class="dvid${fmtCls(ep.formato)}">${vid}</div></div></div>`}).join("");
@@ -1444,7 +1450,12 @@ async function gerar(numeros){const ep=D.ep;const pend=numeros?numeros.length:ep
   try{const r=await api(`api/diretor/episodios/${encodeURIComponent(ep.id)}/gerar`,numeros?{numeros}:{});mostrarEp(r.episodio);toast(`${r.enviadas} cena${r.enviadas===1?"":"s"} na fila (${r.custo} créd.).`,"ok")}catch(e){toast(e.message,"err")}}
 async function cenaAcao(n,acao,body){try{mostrarEp(await api(`api/diretor/episodios/${encodeURIComponent(D.ep.id)}/cena/${n}/${acao}`,body||{}))}catch(e){toast(e.message,"err")}}
 async function refazer(n){const box=document.querySelector(`.dscene[data-sc="${n}"]`);const body={};box.querySelectorAll("[data-ce]").forEach(i=>body[i.dataset.k]=i.value);await cenaAcao(n,"refazer",body);toast(`Cena ${n} na fila de novo.`,"ok")}
-async function reescrever(n,btn){const nota=document.querySelector(`[data-nota="${n}"]`).value.trim();if(!nota){toast("Escreva o que precisa mudar.","err");return}btn.disabled=true;prog(true,`Reescrevendo a cena ${n}…`,"Depois é só tocar em Refazer");try{await cenaAcao(n,"reescrever",{nota});D.abertos.add(String(n));renderCenas();toast("Prompt reescrito. Confira e toque em Refazer.","ok")}finally{btn.disabled=false;prog(false)}}
+async function reescrever(n,btn){const el=document.querySelector(`[data-nota="${n}"]`);const nota=el?el.value.trim():"";btn.disabled=true;prog(true,`Regenerando o texto da cena ${n}…`,"Não gasta crédito da VIDEOAPI");try{await cenaAcao(n,"reescrever",{nota});D.abertos.add(String(n));renderCenas();const c=D.ep.cenas.find(x=>x.numero===n);toast(c&&c.situacao==="pronta"?"Texto novo pronto. Toque em Regenerar vídeo para usar.":"Texto novo pronto. Confira e gere o vídeo.","ok")}finally{btn.disabled=false;prog(false)}}
+function limparIdeia(){["dIdeiaIn","dElencoIn","dAnteriorIn","dGptIn"].forEach(i=>$(i).value="");D.refNovo=null;D.pedido=null;$("dGpt").hidden=true;$("dRefsNovo").innerHTML=refsHtml(null,"ref-novo",true)}
+function telaInicial(){clearTimeout(D.timer);D.ep=null;$("dEp").hidden=true;$("dIdeia").hidden=false;$("dLista").hidden=false;$("dFinal").hidden=true;$("dFinalVid").removeAttribute("src");$("dFinalVid").load();listarEps();scrollTo({top:0})}
+function certeza(t,txt){if(t.classList.contains("sure"))return true;document.querySelectorAll(".ghost.del.sure").forEach(b=>{b.classList.remove("sure");b.textContent=b.dataset.txt});t.dataset.txt=t.textContent;t.classList.add("sure");t.textContent=txt;setTimeout(()=>{if(t.isConnected&&t.classList.contains("sure")){t.classList.remove("sure");t.textContent=t.dataset.txt}},5000);return false}
+async function excluirEp(id,t){if(!certeza(t,"Toque de novo para excluir"))return;try{await api(`api/diretor/episodios/${encodeURIComponent(id)}/excluir`,{});toast("Episódio excluído.","ok");if(D.ep&&D.ep.id===id)telaInicial();else listarEps()}catch(e){toast(e.message,"err")}}
+async function excluirRef(id,t){if(!certeza(t,"?"))return;try{await api(`api/diretor/referencia/${encodeURIComponent(id)}/excluir`,{});if(D.refNovo===id)D.refNovo=null;if(D.ep&&D.ep.refId===id)await salvarCampos({refId:null});toast("Imagem excluída.","ok");await carregarRefs()}catch(e){toast(e.message,"err")}}
 async function juntar(){const ep=D.ep;D.juntando=true;atualizarStatus();prog(true,"Juntando o episódio…","Pode levar 1 a 3 minutos");
   try{const r=await api(`api/diretor/episodios/${encodeURIComponent(ep.id)}/juntar`,{});const t0=Date.now();
     for(;;){await new Promise(z=>setTimeout(z,3000));let st;try{st=await api("api/juntar/"+r.job)}catch(e){if(e.status===404)throw e;if(Date.now()-t0>15*60e3)throw new Error("Demorou demais. Tente de novo.");continue}
@@ -1465,7 +1476,8 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-d]");if(!t
     "ref-ep":()=>usarRef(v),
     roteiro:criarRoteiro,"gpt-copiar":gptCopiar,"gpt-usar":gptUsar,
     "abrir-ep":()=>pegarEp(v),
-    voltar:()=>{clearTimeout(D.timer);D.ep=null;$("dEp").hidden=true;$("dIdeia").hidden=false;$("dLista").hidden=false;$("dFinal").hidden=true;listarEps();scrollTo({top:0})},
+    voltar:telaInicial,novo:()=>{limparIdeia();telaInicial();toast("Tudo limpo para o próximo episódio.","ok")},
+    "excluir-ep":()=>excluirEp(v||D.ep.id,t),"ref-del":()=>excluirRef(v,t),
     gerar:()=>gerar(),"gerar-uma":()=>gerar([+v]),refazer:()=>refazer(+v),reescrever:()=>reescrever(+v,t),
     tomada:()=>cenaAcao(+v,"escolher",{qid:t.dataset.q}),
     aprovar:()=>{const c=D.ep.cenas.find(x=>x.numero===+v);cenaAcao(+v,"escolher",{aprovada:c.aprovada===true?null:true})},
