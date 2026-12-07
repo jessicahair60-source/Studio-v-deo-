@@ -908,6 +908,77 @@ app.post("/api/diretor/roteiro", async (req, res) => {
     res.json(comSituacao(ep));
   } catch (e) { responde(res, e, "Diretor roteiro"); }
 });
+
+// ---------- modo "Eu escrevo, o app monta" (sem IA) ----------
+// A diretora escreve o que acontece e as falas de cada clipe; o servidor monta os prompts em inglês
+// com as regras fixas. "variacao" muda câmera, luz e elemento brasileiro ao regenerar.
+const CAMERAS = ["slow push-in towards the faces", "handheld close-up following the action", "low angle slow dolly forward", "over-the-shoulder shot with rack focus", "slow orbit around the characters", "static wide shot that pushes in at the end", "whip pan between the two characters", "tight close-up on the eyes, then pull back"];
+const LUZES = ["hard side light with deep shadows", "warm practical lamp light against a dark background", "cold window light cutting through the room", "flickering fluorescent light", "golden late-afternoon light through blinds", "single bare bulb, strong contrast", "neon from the street mixing with warm interior light"];
+const BRASIL = ["a clay water filter (filtro de barro) on the counter", "a caramel street dog (vira-lata caramelo) lying nearby", "an exposed Brazilian hollow brick wall (tijolo baiano)", "a plastic table with beer bottles like a boteco", "Portuguese-style blue tiles on the wall", "a crocheted tablecloth and a coffee thermos", "a small saint figure and a calendar on the wall", "a clothesline with colorful clothes in the background", "an old battery radio playing softly", "tangled electric wires on a street pole outside the window"];
+const TRILHAS = ["low tense strings", "slow dramatic piano", "deep suspense drone", "melancholic cello", "distant samba from a neighbor's radio, almost muffled", "soft pulsing synth of tension"];
+const SONS_GANCHO = { batida: "a sudden loud dry hit (batida seca)", impacto: "a heavy deep cinematic impact boom", notificacao: "a loud phone notification sound", porta: "a door slamming violently", vidro: "a glass shattering on the floor", freada: "a car braking sharply", trovao: "a sudden thunderclap" };
+const pegar = (lista, i) => lista[((i % lista.length) + lista.length) % lista.length];
+function lerPersonagens(t) {
+  return String(t || "").split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => {
+    const m = l.match(/^([^:–-]{1,40})\s*[:–-]\s*(.+)$/);
+    return m ? { nome: txt(m[1].replace(/^[-*•]\s*/, ""), 60), visual: txt(m[2], 600) } : { nome: txt(l, 60), visual: "" };
+  }).filter(p => p.nome).slice(0, 8);
+}
+// "Nome (emoção): fala" → Nome (emoção) says in Brazilian Portuguese: "fala"
+function lerFalas(t) {
+  return String(t || "").split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => {
+    const m = l.match(/^([^:("]{1,40}?)\s*(?:\(([^)]{1,40})\))?\s*:\s*(.+)$/);
+    if (!m) return { quem: "", emocao: "", fala: l.replace(/^["“]|["”]$/g, "") };
+    return { quem: m[1].trim(), emocao: (m[2] || "").trim(), fala: m[3].trim().replace(/^["“]|["”]$/g, "") };
+  });
+}
+const palavras = t => (String(t || "").match(/[\p{L}\p{N}]+/gu) || []).length;
+function montarCenaManual(ep, c, i, total, variacao) {
+  const v = i + (variacao || 0) * 3;
+  const pers = ep.personagens || [];
+  const falas = lerFalas(c.falas);
+  const texto = `${c.acao || ""} ${c.falas || ""}`.toLowerCase();
+  const emCena = pers.filter(p => texto.includes(p.nome.toLowerCase()));
+  const quem = (emCena.length ? emCena : pers.slice(0, 2)).map(p => p.nome).join(" and ") || "the characters";
+  const cenario = ep.cenario || "a simple Brazilian home";
+  const elemento = pegar(BRASIL, v + (variacao || 0));
+  const luz = pegar(LUZES, v);
+  const gancho = i === total - 1;
+  const fmt = ep.formato === "16:9" ? "horizontal 16:9" : ep.formato === "1:1" ? "square 1:1" : "vertical 9:16";
+  const ditas = falas.map(f => f.quem ? `${f.quem} (${f.emocao || "emotional"}) says in Brazilian Portuguese: "${f.fala}"` : `someone says in Brazilian Portuguese: "${f.fala}"`).join(" Then ");
+  const som = SONS_GANCHO[c.som] || SONS_GANCHO.batida;
+  const ref = "Using the attached reference image, keep the exact same faces, hair, clothing and set.";
+  const image_prompt = `${ref} Opening frame of the scene: ${c.acao || "a tense moment"} (scene described in Portuguese). On screen: ${quem}. Set: ${cenario}, with ${elemento}. ${luz}. ${fmt}, hyper-realistic cinematic still, shallow depth of field, dramatic contrast.`;
+  const video_prompt = `${ref} ${pegar(CAMERAS, v)}. Action (described in Portuguese): ${c.acao || "the characters face each other in silence"}. Set: ${cenario}, with ${elemento}, ${luz}. ${ditas ? ditas + "." : "No dialogue, only expressions and breathing."} Leave about one second without dialogue at the start so the line fits naturally. Sound design: real room ambience, footsteps, breathing and small object sounds timed with the action. Music atmosphere: ${pegar(TRILHAS, v)}.${gancho ? ` CLIFFHANGER: in the very last second, ${som}, and a hard cut to black on the loud sound, leaving the mystery open for Part 2.` : ""} 10 seconds, single continuous shot, hyper-realistic cinematic, dramatic lighting, no subtitles, no on-screen text.`;
+  const resumo = txt(c.acao, 400) || (falas[0] ? `${falas[0].quem || "Fala"}: ${falas[0].fala}` : `Clipe ${i + 1}`);
+  return { numero: i + 1, duracao_segundos: CENA_SEG, resumo_cena: resumo, e_gancho_final: gancho, image_prompt: txt(image_prompt, 2000), video_prompt: txt(video_prompt, 3500), acao: txt(c.acao, 600), falas: String(c.falas || "").slice(0, 800), som: c.som || "batida", palavras: palavras(falas.map(f => f.fala).join(" ")) };
+}
+function montarManual(b) {
+  const clipes = (Array.isArray(b.clipes) ? b.clipes : []).slice(0, 20).filter(c => c && (String(c.acao || "").trim() || String(c.falas || "").trim()));
+  if (!clipes.length) throw new ErroDiretor(400, "Escreva pelo menos um clipe (o que acontece ou a fala).");
+  const formato = DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16";
+  const personagens = lerPersonagens(b.personagens);
+  const cenario = txt(b.cenario, 600);
+  const base = { formato, personagens, cenario };
+  const cenas = clipes.map((c, i) => montarCenaManual(base, c, i, clipes.length, 0));
+  const fmt = formato === "16:9" ? "horizontal 16:9" : formato === "1:1" ? "square 1:1" : "vertical 9:16";
+  return {
+    titulo: txt(b.titulo, 120) || "Episódio",
+    logline: "",
+    personagens, cenario, manual: true,
+    referencia_prompt: `Hyper-realistic cinematic reference photo, ${fmt}. ${personagens.length ? personagens.map(p => `${p.nome}: ${p.visual || "Brazilian, natural look"}`).join(". ") + "." : "The main characters of a Brazilian telenovela."} All of them together, standing in ${cenario || "a simple Brazilian home"}, with ${BRASIL[0]} and ${BRASIL[2]}. Dramatic high-contrast lighting, sharp faces, full outfits visible, no text.`,
+    cenas,
+  };
+}
+app.post("/api/diretor/manual", async (req, res) => {
+  const b = req.body || {};
+  try {
+    const roteiro = montarManual(b);
+    const ep = novoEp({ roteiro, ideia: "", formato: DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16", refId: b.refId && fs.existsSync(arqRef(b.refId)) ? idSeguro(b.refId) : null });
+    res.json(comSituacao(await gravarEp(ep)));
+  } catch (e) { responde(res, e, "Diretor manual"); }
+});
+
 app.post("/api/diretor/pedido", (req, res) => {
   const b = req.body || {};
   res.json({ pedido: pedidoParaColar({ ideia: txt(b.ideia, 4000) || "(escreva aqui a ideia)", nCenas: DIR_CENAS.includes(+b.nCenas) ? +b.nCenas : 6, formato: DIR_FORMATOS.includes(b.formato) ? b.formato : "9:16", elenco: txt(b.elenco, 2000), temReferencia: !!b.refId, anterior: txt(b.anterior, 2000) }) });
@@ -940,7 +1011,13 @@ app.post("/api/diretor/episodios/:id", async (req, res) => {
   for (const e of Array.isArray(b.cenas) ? b.cenas : []) {
     const c = ep.cenas.find(x => x.numero === +e.numero); if (!c) continue;
     for (const k of ["resumo_cena", "image_prompt", "video_prompt"]) if (e[k] != null) c[k] = txt(e[k], k === "video_prompt" ? 3500 : 2000);
+    // modo manual: mudou o que acontece, as falas ou o som → monta os prompts de novo (grátis)
+    if (ep.manual && (e.acao != null || e.falas != null || e.som != null)) {
+      if (e.acao != null) c.acao = txt(e.acao, 600); if (e.falas != null) c.falas = String(e.falas).slice(0, 800); if (e.som != null) c.som = String(e.som).slice(0, 20);
+      Object.assign(c, montarCenaManual(ep, c, c.numero - 1, ep.cenas.length, c.variacao || 0), { numero: c.numero });
+    }
   }
+  if (ep.manual && Array.isArray(b.personagens)) ep.cenas.forEach((c, i) => Object.assign(c, montarCenaManual(ep, c, i, ep.cenas.length, c.variacao || 0), { numero: c.numero }));
   res.json(comSituacao(await gravarEp(ep)));
 });
 // Exclui o episódio: cancela o que ainda está na fila, apaga os vídeos guardados e tira do Histórico
@@ -980,7 +1057,13 @@ app.post("/api/diretor/episodios/:id/cena/:n/refazer", async (req, res) => {
 // Pede à IA para reescrever só esta cena, seguindo uma correção
 app.post("/api/diretor/episodios/:id/cena/:n/reescrever", async (req, res) => {
   const ep = exigeEp(req, res); if (!ep) return; const c = exigeCena(ep, req, res); if (!c) return;
-  const nota = txt((req.body || {}).nota, 1000) || "Escreva uma versão nova e melhor desta cena, com outra ação e outro enquadramento, mantendo a história, os personagens e o papel da cena no episódio.";
+  const notaDada = txt((req.body || {}).nota, 1000);
+  if (ep.manual && (!process.env.ANTHROPIC_API_KEY || !notaDada)) {
+    c.variacao = (c.variacao || 0) + 1;
+    Object.assign(c, montarCenaManual(ep, c, c.numero - 1, ep.cenas.length, c.variacao), { numero: c.numero });
+    return res.json(comSituacao(await gravarEp(ep)));
+  }
+  const nota = notaDada || "Escreva uma versão nova e melhor desta cena, com outra ação e outro enquadramento, mantendo a história, os personagens e o papel da cena no episódio.";
   if (!process.env.ANTHROPIC_API_KEY) return res.status(409).json({ message: "A IA do servidor está desligada. Edite o prompt à mão e toque em Refazer." });
   try {
     const contexto = ep.cenas.map(x => `${x.numero}. ${x.resumo_cena}${x.e_gancho_final ? " (GANCHO)" : ""}`).join("\n");

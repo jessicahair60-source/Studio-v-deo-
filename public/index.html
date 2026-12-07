@@ -1282,6 +1282,9 @@ body:not([data-view=diretor]) .dir-only{display:none!important}
 .dep small{color:var(--muted)}
 .dfinal video{width:100%;max-height:70vh;border-radius:14px;background:#000;margin-top:10px}
 .dgpt textarea{font-size:12px}
+.dclip{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}.dclip.gancho{border-color:var(--ink)}.dclip b{font-size:14px}
+.dwc{font-size:12px;font-weight:600;color:var(--muted)}.dwc.ok{color:var(--ok)}.dwc.bad{color:var(--danger)}
+select{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);color:var(--ink);width:100%}
 .depw{display:flex;gap:6px;align-items:stretch}.depw .dep{flex:1}
 .ghost.del{color:var(--danger)}.ghost.del.sure{background:var(--danger);border-color:var(--danger);color:#fff}
 .dref .x{position:absolute;top:4px;right:4px;left:auto;bottom:auto;width:26px;height:26px;border-radius:50%;background:rgba(23,19,26,.7);color:#fff;font-size:15px;line-height:26px;text-align:center;padding:0}
@@ -1292,6 +1295,14 @@ body:not([data-view=diretor]) .dir-only{display:none!important}
   <!-- Estado 1: ideia -->
   <section class="card" id="dIdeia">
     <div class="head"><div><span class="step">Diretor de Novelas Virais</span><h2>Novo episódio</h2></div><span class="ai-tag" id="dIaTag">IA</span></div>
+    <div class="pills" id="dModo" style="margin-bottom:6px" hidden><button class="pill on" data-d="modo" data-v="manual">Eu escrevo</button><button class="pill" data-d="modo" data-v="ia">A IA escreve</button></div>
+    <div id="dManual">
+      <span class="lbl" style="margin-top:0">Título do episódio</span><input id="dMTit" placeholder="Ex.: O segredo do bolo">
+      <span class="lbl">Personagens (um por linha: nome: aparência e roupa)</span>
+      <textarea id="dMPers" rows="3" placeholder="Lúcia: 60 anos, cabelo grisalho preso, vestido verde&#10;Bia: 25 anos, cabelo cacheado, blusa vermelha"></textarea>
+      <span class="lbl">Cenário principal</span><input id="dMCen" placeholder="Ex.: cozinha simples de casa no interior, à noite">
+    </div>
+    <div id="dAuto" hidden>
     <span class="lbl" style="margin-top:0">Ideia do episódio</span>
     <textarea id="dIdeiaIn" rows="4" placeholder="Ex.: A empregada descobre que o patrão é o pai do filho da sobrinha da patroa, bem no dia do aniversário dela."></textarea>
     <details class="more"><summary>Personagens e cenário (opcional)</summary>
@@ -1300,14 +1311,17 @@ body:not([data-view=diretor]) .dir-only{display:none!important}
     <details class="more"><summary>É a Parte 2 de outro episódio? (opcional)</summary>
       <textarea id="dAnteriorIn" rows="3" placeholder="Resuma o episódio anterior e o gancho final."></textarea>
     </details>
+    </div>
     <div class="grid2">
       <div><span class="lbl">Clipes de 10 segundos</span><div class="pills" id="dNPills"></div></div>
       <div><span class="lbl">Formato</span><div class="pills" id="dFmtPills">
         <button class="pill on" data-d="fmt" data-v="9:16">Vertical 9:16</button><button class="pill" data-d="fmt" data-v="16:9">16:9</button><button class="pill" data-d="fmt" data-v="1:1">1:1</button></div></div>
     </div>
+    <div id="dClipes"></div>
     <span class="lbl">Imagem de referência (opcional agora, dá para escolher depois)</span>
     <div class="drefs" id="dRefsNovo"></div>
-    <button class="btn" data-d="roteiro" id="dRotBtn">Criar roteiro</button>
+    <button class="btn" data-d="manual" id="dManBtn">Montar os clipes</button>
+    <button class="btn" data-d="roteiro" id="dRotBtn" hidden>Criar roteiro</button>
     <p class="note">Criar o roteiro não gasta crédito da VIDEOAPI.</p>
     <div class="dgpt" id="dGpt" hidden>
       <div class="info" style="display:block">A IA do servidor está desligada. Copie o pedido, cole no ChatGPT e cole aqui a resposta (o JSON).</div>
@@ -1374,7 +1388,7 @@ body:not([data-view=diretor]) .dir-only{display:none!important}
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const D={n:6,fmt:"9:16",refNovo:null,refs:[],ep:null,timer:null,confirmAt:0,abertos:new Set(),custo:10,juntando:false};
+const D={modo:"manual",clipes:[],n:6,fmt:"9:16",refNovo:null,refs:[],ep:null,timer:null,confirmAt:0,abertos:new Set(),custo:10,juntando:false};
 function toast(m,t=""){const e=document.createElement("div");e.className="toast "+t;e.textContent=m;$("toasts").appendChild(e);setTimeout(()=>e.remove(),5000)}
 function prog(on,t="",s=""){$("prog").classList.toggle("on",on);if(on){$("progT").textContent=t;$("progS").textContent=s}}
 async function api(url,body,method){const r=await fetch(url,{method:method||(body?"POST":"GET"),headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.message||"Falha no servidor ("+r.status+")");e.dados=d;e.status=r.status;throw e}return d}
@@ -1386,6 +1400,20 @@ function abrir(){document.body.dataset.view="diretor";scrollTo({top:0});carregar
 document.addEventListener("click",e=>{const t=e.target.closest('[data-a="open-diretor"]');if(t){e.preventDefault();abrir()}},true);
 
 /* ---------- estado 1: ideia ---------- */
+const SONS=[["batida","Batida seca"],["impacto","Impacto grave"],["notificacao","Notificação de celular"],["porta","Porta batendo"],["vidro","Vidro quebrando"],["freada","Freada de carro"],["trovao","Trovão"]];
+const somSel=(v,attr)=>`<select ${attr}>${SONS.map(([k,l])=>`<option value="${k}"${k===(v||"batida")?" selected":""}>${l}</option>`).join("")}</select>`;
+function contaPalavras(t){return String(t||"").split(/\n+/).map(l=>l.replace(/^[^:]{1,40}:/,"")).join(" ").match(/[\p{L}\p{N}]+/gu)?.length||0}
+function wcHtml(n){return `<span class="dwc ${n>=12&&n<=20?"ok":n?"bad":""}">${n} palavra${n===1?"":"s"}${n&&(n<12||n>20)?" · o ideal é 12 a 20":n?" · cabe em 10s":""}</span>`}
+function renderClipes(){if(D.modo!=="manual"){$("dClipes").innerHTML="";return}
+  while(D.clipes.length<D.n)D.clipes.push({acao:"",falas:"",som:"batida"});
+  $("dClipes").innerHTML=`<span class="lbl">Seus clipes (10s cada)</span>`+Array.from({length:D.n},(_,i)=>{const c=D.clipes[i];const g=i===D.n-1;return `<div class="dclip${g?" gancho":""}"><div class="dscene-h"><b>Clipe ${i+1}</b>${g?'<span class="dtag gancho">Gancho final</span>':""}</div>
+    <span class="lbl">O que acontece</span><input data-mc="${i}" data-k="acao" value="${esc(c.acao)}" placeholder="${i===0?"Ex.: Bia entra na cozinha com o bolo e vê Lúcia escondendo um papel":"O que a câmera mostra"}">
+    <span class="lbl">Falas (uma por linha: Nome (emoção): fala)</span><textarea rows="3" data-mc="${i}" data-k="falas" placeholder="${i===0?"Lúcia (nervosa): Você não devia ter chegado agora, Bia.":"Nome (emoção): fala"}">${esc(c.falas)}</textarea>
+    <div data-wcm="${i}">${wcHtml(contaPalavras(c.falas))}</div>
+    ${g?`<span class="lbl">Som alto no corte final</span>${somSel(c.som,`data-mc="${i}" data-k="som"`)}`:""}</div>`}).join("")}
+function setModo(m){D.modo=m;document.querySelectorAll("#dModo .pill").forEach(b=>b.classList.toggle("on",b.dataset.v===m));$("dManual").hidden=m!=="manual";$("dAuto").hidden=m==="manual";$("dManBtn").hidden=m!=="manual";$("dRotBtn").hidden=m==="manual";$("dGpt").hidden=true;renderClipes()}
+async function criarManual(){const clipes=D.clipes.slice(0,D.n);if(!clipes.some(c=>c.acao.trim()||c.falas.trim())){toast("Escreva pelo menos o primeiro clipe.","err");return}
+  $("dManBtn").disabled=true;try{mostrarEp(await api("api/diretor/manual",{titulo:$("dMTit").value,personagens:$("dMPers").value,cenario:$("dMCen").value,formato:D.fmt,refId:D.refNovo,clipes}));limparIdeia();toast("Clipes montados. Confira e gere os vídeos.","ok")}catch(e){toast(e.message,"err")}finally{$("dManBtn").disabled=false}}
 function pillsN(){$("dNPills").innerHTML=[4,6,8].map(n=>`<button class="pill${n===D.n?" on":""}" data-d="n" data-v="${n}">${n} clipes<small style="display:block;font-weight:500">${n*10}s · ~${n*D.custo} créd.</small></button>`).join("")}
 function refsHtml(sel,acao,comNenhuma){return(comNenhuma?`<button class="dref none${!sel?" on":""}" data-d="${acao}" data-v="">Sem referência</button>`:"")+D.refs.map(r=>`<button class="dref${r.id===sel?" on":""}" data-d="${acao}" data-v="${esc(r.id)}" title="${esc(r.nome)}"><img src="${esc(r.url)}" alt="" loading="lazy"><span>${esc(r.nome)}</span><span class="x" data-d="ref-del" data-v="${esc(r.id)}" title="Excluir imagem">×</span></button>`).join("")}
 async function carregarRefs(){try{D.refs=await api("api/diretor/referencias")}catch(e){D.refs=[]}$("dRefsNovo").innerHTML=refsHtml(D.refNovo,"ref-novo",true);if(D.ep)renderRef()}
@@ -1408,8 +1436,8 @@ function mostrarEp(ep){D.ep=ep;D.custo=ep.custoCena||D.custo;pillsN();$("dIdeia"
   if(!$("dRefPrompt").value||$("dRefPrompt").dataset.ep!==ep.id){$("dRefPrompt").value=ep.referencia_prompt||"";$("dRefPrompt").dataset.ep=ep.id}
   renderRef();renderCenas();vigiar()}
 function renderRef(){const ep=D.ep;if(!ep)return;$("dRefsEp").innerHTML=refsHtml(ep.refId,"ref-ep",true);$("dRefAviso").hidden=!!ep.refId;$("dRefBase").disabled=!ep.refId;$("dRefCusto").textContent=$("dRefBase").checked&&ep.refId?5:2;if(!ep.refId&&!D.refs.length)$("dRefNova").open=true}
-function renderCenas(){const ep=D.ep;const foco=document.activeElement&&$("dCenas").contains(document.activeElement)?document.activeElement:null;
-  if(foco&&/TEXTAREA|INPUT/.test(foco.tagName)){atualizarStatus();return}
+function renderCenas(forcar){const ep=D.ep;const foco=document.activeElement&&$("dCenas").contains(document.activeElement)?document.activeElement:null;
+  if(!forcar&&foco&&/TEXTAREA|INPUT/.test(foco.tagName)){atualizarStatus();return}
   $("dCenas").querySelectorAll("details[data-c]").forEach(d=>{const k=d.dataset.c;d.open?D.abertos.add(k):D.abertos.delete(k)});
   $("dCenas").innerHTML=ep.cenas.map(c=>{const n=c.numero;const prontas=c.tomadas.filter(t=>t.status==="done");
     const vid=c.video?`<video src="${esc(c.video)}" controls playsinline preload="metadata"></video>`:(c.situacao==="gerando"||c.situacao==="fila")?`<div class="wait" style="border:0"><div class="spin"></div><span>${SIT[c.situacao]}</span></div>`:`<span>${c.situacao==="falhou"?"Falhou":"Sem vídeo"}</span>`;
@@ -1417,7 +1445,9 @@ function renderCenas(){const ep=D.ep;const foco=document.activeElement&&$("dCena
     return `<div class="dscene${c.e_gancho_final?" gancho":""}${c.aprovada===false?" out":""}" data-sc="${n}">
       <div class="dscene-h"><b>Clipe ${n} · 10s</b><span>${c.e_gancho_final?'<span class="dtag gancho">Gancho final</span> ':""}<span class="dtag ${c.situacao}" data-st="${n}">${SIT[c.situacao]}${c.tomadas.length>1?` · ${c.tomadas.length} tomadas`:""}</span></span></div>
       <div class="dbody"><div>
-        <input data-ce="${n}" data-k="resumo_cena" value="${esc(c.resumo_cena)}">
+        ${ep.manual?`<span class="lbl" style="margin-top:0">O que acontece</span><input data-ce="${n}" data-k="acao" value="${esc(c.acao||"")}">
+        <span class="lbl">Falas</span><textarea rows="2" data-ce="${n}" data-k="falas">${esc(c.falas||"")}</textarea><div data-wce="${n}">${wcHtml(contaPalavras(c.falas))}</div>
+        ${c.e_gancho_final?`<span class="lbl">Som alto no corte final</span>${somSel(c.som,`data-ce="${n}" data-k="som"`)}`:""}`:`<input data-ce="${n}" data-k="resumo_cena" value="${esc(c.resumo_cena)}">`}
         ${ultima&&ultima.status==="fail"&&ultima.erro?`<p class="note" style="color:var(--danger)">${esc(ultima.erro)}</p>`:""}
         ${ultima&&ultima.pausa?`<p class="note">A VIDEOAPI chegou no limite do dia. A fila tenta de novo sozinha às ${new Date(ultima.pausa).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}.</p>`:""}
         <details data-c="${n}"${D.abertos.has(String(n))?" open":""}><summary>Prompts da cena (dá para editar)</summary>
@@ -1429,7 +1459,7 @@ function renderCenas(){const ep=D.ep;const foco=document.activeElement&&$("dCena
         <div class="dacts">
           ${c.situacao==="nova"||c.situacao==="falhou"?`<button class="ghost" data-d="gerar-uma" data-v="${n}">Gerar esta (${D.custo} créd.)</button>`:""}
           ${c.situacao==="pronta"?`<button class="ghost" data-d="refazer" data-v="${n}">Regenerar vídeo (${D.custo} créd.)</button>`:""}
-          ${c.situacao==="fila"||c.situacao==="gerando"?"":`<button class="ghost" data-d="reescrever" data-v="${n}">Regenerar texto da cena (grátis)</button>`}
+          ${c.situacao==="fila"||c.situacao==="gerando"?"":`<button class="ghost" data-d="reescrever" data-v="${n}">${ep.manual&&!D.ia?"Regenerar texto (outra câmera e cenário, grátis)":"Regenerar texto da cena (grátis)"}</button>`}
           ${c.situacao==="pronta"?`<button class="ghost${c.aprovada===true?" on":""}" data-d="aprovar" data-v="${n}">Aprovada</button><button class="ghost${c.aprovada===false?" off":""}" data-d="tirar" data-v="${n}">Tirar do episódio</button>`:""}
         </div>
       </div><div class="dvid${fmtCls(ep.formato)}">${vid}</div></div></div>`}).join("");
@@ -1451,7 +1481,7 @@ async function gerar(numeros){const ep=D.ep;const pend=numeros?numeros.length:ep
 async function cenaAcao(n,acao,body){try{mostrarEp(await api(`api/diretor/episodios/${encodeURIComponent(D.ep.id)}/cena/${n}/${acao}`,body||{}))}catch(e){toast(e.message,"err")}}
 async function refazer(n){const box=document.querySelector(`.dscene[data-sc="${n}"]`);const body={};box.querySelectorAll("[data-ce]").forEach(i=>body[i.dataset.k]=i.value);await cenaAcao(n,"refazer",body);toast(`Cena ${n} na fila de novo.`,"ok")}
 async function reescrever(n,btn){const el=document.querySelector(`[data-nota="${n}"]`);const nota=el?el.value.trim():"";btn.disabled=true;prog(true,`Regenerando o texto da cena ${n}…`,"Não gasta crédito da VIDEOAPI");try{await cenaAcao(n,"reescrever",{nota});D.abertos.add(String(n));renderCenas();const c=D.ep.cenas.find(x=>x.numero===n);toast(c&&c.situacao==="pronta"?"Texto novo pronto. Toque em Regenerar vídeo para usar.":"Texto novo pronto. Confira e gere o vídeo.","ok")}finally{btn.disabled=false;prog(false)}}
-function limparIdeia(){["dIdeiaIn","dElencoIn","dAnteriorIn","dGptIn"].forEach(i=>$(i).value="");D.refNovo=null;D.pedido=null;$("dGpt").hidden=true;$("dRefsNovo").innerHTML=refsHtml(null,"ref-novo",true)}
+function limparIdeia(){["dIdeiaIn","dElencoIn","dAnteriorIn","dGptIn","dMTit","dMPers","dMCen"].forEach(i=>$(i).value="");D.clipes=[];renderClipes();D.refNovo=null;D.pedido=null;$("dGpt").hidden=true;$("dRefsNovo").innerHTML=refsHtml(null,"ref-novo",true)}
 function telaInicial(){clearTimeout(D.timer);D.ep=null;$("dEp").hidden=true;$("dIdeia").hidden=false;$("dLista").hidden=false;$("dFinal").hidden=true;$("dFinalVid").removeAttribute("src");$("dFinalVid").load();listarEps();scrollTo({top:0})}
 function certeza(t,txt){if(t.classList.contains("sure"))return true;document.querySelectorAll(".ghost.del.sure").forEach(b=>{b.classList.remove("sure");b.textContent=b.dataset.txt});t.dataset.txt=t.textContent;t.classList.add("sure");t.textContent=txt;setTimeout(()=>{if(t.isConnected&&t.classList.contains("sure")){t.classList.remove("sure");t.textContent=t.dataset.txt}},5000);return false}
 async function excluirEp(id,t){if(!certeza(t,"Toque de novo para excluir"))return;try{await api(`api/diretor/episodios/${encodeURIComponent(id)}/excluir`,{});toast("Episódio excluído.","ok");if(D.ep&&D.ep.id===id)telaInicial();else listarEps()}catch(e){toast(e.message,"err")}}
@@ -1470,7 +1500,7 @@ async function refEnviar(file){prog(true,"Enviando a imagem…");try{const data_
 async function usarRef(id){await carregarRefs();if(D.ep){await salvarCampos({refId:id||null});mostrarEp(D.ep)}}
 
 document.addEventListener("click",e=>{const t=e.target.closest("[data-d]");if(!t)return;const v=t.dataset.v;
-  ({n:()=>{D.n=+v;pillsN()},
+  ({n:()=>{D.n=+v;pillsN();renderClipes()},modo:()=>setModo(v),manual:criarManual,
     fmt:()=>{D.fmt=v;document.querySelectorAll("#dFmtPills .pill").forEach(b=>b.classList.toggle("on",b===t))},
     "ref-novo":()=>{D.refNovo=v||null;$("dRefsNovo").innerHTML=refsHtml(D.refNovo,"ref-novo",true)},
     "ref-ep":()=>usarRef(v),
@@ -1485,15 +1515,18 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-d]");if(!t
     cancelar:async()=>{try{const r=await api(`api/diretor/episodios/${encodeURIComponent(D.ep.id)}/cancelar`,{});mostrarEp(r.episodio);toast(`${r.cancelados} cena(s) cancelada(s), sem cobrança.`,"ok")}catch(e){toast(e.message,"err")}},
     juntar,"ref-gerar":refGerar})[t.dataset.d]?.()});
 document.addEventListener("change",e=>{const t=e.target;if(!D.ep)return;
-  if(t.dataset.ce){const c=D.ep.cenas.find(x=>x.numero===+t.dataset.ce);if(c&&c[t.dataset.k]!==t.value){c[t.dataset.k]=t.value;salvarCampos({cenas:[{numero:c.numero,[t.dataset.k]:t.value}]})}}
-  else if(t.dataset.dp!=null){const ps=(D.ep.personagens||[]).map(p=>p.nome===t.dataset.dp?{...p,visual:t.value}:p);salvarCampos({personagens:ps})}
+  if(t.dataset.ce){const c=D.ep.cenas.find(x=>x.numero===+t.dataset.ce);if(c&&c[t.dataset.k]!==t.value){c[t.dataset.k]=t.value;const manual=["acao","falas","som"].includes(t.dataset.k);salvarCampos({cenas:[{numero:c.numero,[t.dataset.k]:t.value}]}).then(()=>{if(manual){const sel=document.activeElement&&document.activeElement.dataset?[document.activeElement.dataset.ce,document.activeElement.dataset.k]:null;renderCenas(true);if(sel&&sel[0]){const el=document.querySelector(`[data-ce="${sel[0]}"][data-k="${sel[1]}"]`);el&&el.focus()}toast(c.situacao==="pronta"?"Texto atualizado. Toque em Regenerar vídeo para usar.":"Texto atualizado.","ok")}})}}
+  else if(t.dataset.dp!=null){const ps=(D.ep.personagens||[]).map(p=>p.nome===t.dataset.dp?{...p,visual:t.value}:p);salvarCampos({personagens:ps}).then(()=>renderCenas())}
   else if(t.id==="dTitIn"&&t.value.trim()){$("dEpTit").textContent=t.value;salvarCampos({titulo:t.value})}
   else if(t.id==="dRefFile"&&t.files[0]){refEnviar(t.files[0]);t.value=""}
   else if(t.id==="dRefBase")renderRef()});
 document.addEventListener("click",e=>{if(e.target.closest('[data-a="home"]'))clearTimeout(D.timer)});
 
 pillsN();
-fetch("api/status").then(r=>r.json()).then(s=>{const t=$("dIaTag");t.textContent=s.ia?"IA ligada":"IA desligada · use o ChatGPT";t.classList.toggle("off",!s.ia)}).catch(()=>{});
+setModo("manual");
+fetch("api/status").then(r=>r.json()).then(s=>{const t=$("dIaTag");D.ia=!!s.ia;t.textContent=s.ia?"IA ligada":"Você escreve, o app monta";t.classList.toggle("off",!s.ia);$("dModo").hidden=!s.ia}).catch(()=>{});
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset.mc!=null){const c=D.clipes[+t.dataset.mc];if(c)c[t.dataset.k]=t.value;if(t.dataset.k==="falas")document.querySelector(`[data-wcm="${t.dataset.mc}"]`).innerHTML=wcHtml(contaPalavras(t.value))}
+  if(t.dataset.ce&&t.dataset.k==="falas"){const w=document.querySelector(`[data-wce="${t.dataset.ce}"]`);if(w)w.innerHTML=wcHtml(contaPalavras(t.value))}});
 }
 </script>
 
